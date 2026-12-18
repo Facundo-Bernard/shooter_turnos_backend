@@ -2,12 +2,21 @@
 
 from typing import Any, Dict
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException, Request
 
 from app.core.dependencies import get_current_admin, get_current_user
+from app.core.rate_limit import rate_limit
 
+from .mercado_pago import (
+    TEMAS,
+    checkout_disponible,
+    iniciar_checkout,
+    sincronizar_notificacion,
+    validar_notificacion,
+)
 from .schemas import (
     CatalogoPlanes,
+    CheckoutRequest,
     ConfigSuscripcion,
     ConfigSuscripcionUpdate,
     PlanCreateRequest,
@@ -37,7 +46,41 @@ async def endpoint_planes_visibles(
 ):
     config = await obtener_config()
     planes = await listar_planes(solo_visibles=True)
-    return CatalogoPlanes(anual_habilitado=config.anual_habilitado, planes=planes)
+    return CatalogoPlanes(
+        anual_habilitado=config.anual_habilitado,
+        planes=planes,
+        checkout_disponible=checkout_disponible(),
+    )
+
+
+@router.post(
+    "/api/subscription/checkout",
+    dependencies=[Depends(rate_limit(max_requests=10))],
+    summary="Iniciar o retomar el checkout de Mercado Pago",
+)
+async def endpoint_checkout(
+    req: CheckoutRequest,
+    current_user: Dict[str, Any] = Depends(get_current_user),
+):
+    return {"checkout_url": await iniciar_checkout(current_user, req)}
+
+
+@router.post("/api/subscription/mercado-pago/webhook", include_in_schema=False)
+async def endpoint_mercado_pago(request: Request):
+    identificador = validar_notificacion(request)
+    try:
+        evento = await request.json()
+    except ValueError as exc:
+        raise HTTPException(400, "Notificación de Mercado Pago inválida.") from exc
+    if not isinstance(evento, dict) or not isinstance(evento.get("type"), str):
+        raise HTTPException(400, "Notificación de Mercado Pago inválida.")
+    tema = evento["type"]
+    if tema in TEMAS:
+        datos = evento.get("data")
+        if not isinstance(datos, dict) or str(datos.get("id", "")).lower() != identificador.lower():
+            raise HTTPException(400, "El identificador de la notificación no coincide.")
+        await sincronizar_notificacion(tema, identificador)
+    return {"received": True}
 
 
 @admin_router.get(

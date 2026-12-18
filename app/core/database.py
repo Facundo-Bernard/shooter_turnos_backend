@@ -122,6 +122,9 @@ async def init_indexes():
         await usuarios.create_index([("id", ASCENDING)], unique=True)
         await usuarios.create_index([("name", ASCENDING)])
         await usuarios.create_index([("date_start", ASCENDING)])
+        await usuarios.create_index([("mercado_pago.referencia", ASCENDING)], unique=True, sparse=True)
+        await usuarios.create_index([("mercado_pago.preapproval_id", ASCENDING)], unique=True, sparse=True)
+        await usuarios.create_index([("mercado_pago.pago_id", ASCENDING)], sparse=True)
 
         # Índices de Desafíos Diarios (daily_challenges)
         daily_challenges = db["daily_challenges"]

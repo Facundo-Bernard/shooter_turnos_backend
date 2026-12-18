@@ -111,6 +111,13 @@ async def obtener_config() -> ConfigSuscripcion:
     return _serializar_config(doc)
 
 
+async def obtener_plan_visible(codigo: str) -> PlanSuscripcion:
+    doc = await get_database()[COLL_PLANES].find_one({"codigo": codigo, "visible": True})
+    if not doc:
+        raise _no_encontrado(codigo)
+    return _serializar(doc)
+
+
 async def actualizar_config(req: ConfigSuscripcionUpdate) -> ConfigSuscripcion:
     cambios = {"anual_habilitado": req.anual_habilitado, "updated_at": _ahora_iso()}
     await get_database()[COLL_CONFIG].update_one(

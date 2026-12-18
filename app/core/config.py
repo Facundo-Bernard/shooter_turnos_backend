@@ -52,6 +52,10 @@ class Settings(BaseSettings):
     JWT_EXPIRATION_DAYS: int = 180
     GUEST_CREDENTIAL_EXPIRATION_DAYS: int = 30
     FRONTEND_URL: str = "http://localhost:5173"
+
+    MERCADO_PAGO_ACCESS_TOKEN: str = ""
+    MERCADO_PAGO_WEBHOOK_SECRET: str = ""
+    MERCADO_PAGO_BACK_URL: str = ""
 
     # Microservicio Autenticador Central (SSOT)
     AUTH_SERVICE_URL: str = "http://localhost:8000"

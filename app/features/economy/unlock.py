@@ -8,6 +8,7 @@ from fastapi import HTTPException, status
 from app.core.database import get_database
 from app.features.economy.config import get_economy_config
 from app.features.economy.points import debit_user_points
+from app.features.subscriptions.access import nivel_suscripcion
 
 logger = logging.getLogger("EconomyService")
 
@@ -34,7 +35,7 @@ async def unlock_historical_day(
             detail=f"Usuario {user_id} no encontrado.",
         )
 
-    suscripcion = str(user.get("suscripcion", "basica")).lower()
+    suscripcion = nivel_suscripcion(user)
     puntos_actuales = int(user.get("puntos", 0))
     dias_desbloqueados = user.get("dias_desbloqueados", [])
 

@@ -17,6 +17,7 @@ from app.features.economy.schemas import (
 )
 from app.shared.streak import registrar_ingreso_y_racha
 from app.shared.streak_rewards import tramos_puntos_diarios
+from app.features.subscriptions.access import nivel_suscripcion
 
 logger = logging.getLogger("EconomyService")
 
@@ -63,7 +64,7 @@ async def get_user_economy(user_id: int) -> UserEconomyResponse:
         racha_hoy_ingresada=racha.hoy_ingresada,
         racha_puntos_dia=racha.puntos_dia,
         racha_tramos_diarios=tramos_puntos_diarios(),
-        suscripcion=str(user.get("suscripcion", "basica")).lower(),
+        suscripcion=nivel_suscripcion(user),
         dias_desbloqueados=user.get("dias_desbloqueados", []),
         costo_pista_puntos=int(config.costo_pista_puntos or 20),
         costo_desbloqueo_dia_puntos=int(config.costo_desbloqueo_dia_puntos or 100),

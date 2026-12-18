@@ -1,6 +1,6 @@
 """Contratos del catálogo de planes de suscripción."""
 
-from typing import List, Optional
+from typing import List, Literal, Optional
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -51,6 +51,12 @@ class CatalogoPlanes(BaseModel):
         False, description="El jugador puede elegir el cobro anual en el catálogo"
     )
     planes: List[PlanSuscripcion] = Field(default_factory=list)
+    checkout_disponible: bool = False
+
+
+class CheckoutRequest(BaseModel):
+    codigo: str = Field(pattern=r"^[a-z0-9][a-z0-9_-]{1,31}$")
+    periodo: Literal["mensual", "anual"]
 
 
 class ConfigSuscripcion(BaseModel):
