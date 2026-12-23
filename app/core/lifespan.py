@@ -5,10 +5,12 @@ import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from pymongo.errors import PyMongoError
 
 from app.core.config import settings
 from app.core.database import close_mongo_connection, connect_to_mongo, get_database
 from app.features.daily_challenges.service import ensure_current_and_next_month_generated
+from app.features.shooter.catalogos_documentos import asegurar_catalogos
 from app.scripts.seed_challenges import seed_wordle_challenges
 from app.scripts.seed_sopa_letras import seed_sopa_letras_challenges
 from app.scripts.seed_sudoku import seed_sudoku_challenges
@@ -120,7 +122,15 @@ async def _seed_post_graph_catalogs() -> None:
         logger.warning(f"Aviso al sembrar finalizaciones por defecto: {e_fin}")
 
 
+async def _seed_shooter_catalogs() -> None:
+    try:
+        await asegurar_catalogos(get_database())
+    except PyMongoError:
+        logger.warning("No se pudieron registrar los catálogos del shooter al arrancar.", exc_info=True)
+
+
 async def _run_initial_seeds(app: FastAPI, autogen_lock: asyncio.Lock) -> None:
+    await _seed_shooter_catalogs()
     try:
         await _seed_static_challenges()
         await _seed_narrative_universe()

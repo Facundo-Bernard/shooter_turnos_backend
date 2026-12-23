@@ -1,0 +1,162 @@
+"""API administrativa de las cartas del shooter por turnos."""
+
+from uuid import uuid4
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+from motor.motor_asyncio import AsyncIOMotorDatabase
+from pymongo import ReturnDocument
+from pymongo.errors import PyMongoError
+
+from app.core.database import get_database
+from app.core.dependencies import get_current_admin
+
+from .catalogo import ACCIONES, CATEGORIAS, COMPARADORES, DURACIONES
+from .catalogos_documentos import COLECCION_CATALOGOS, asegurar_catalogo
+from .definiciones import EVENTOS, VARIABLES_CONDICION, VARIABLES_NUMERICAS
+from .estados import Preview, simular
+from .schemas import Carta, CartaEdicion, CartaResultado, Efecto, EfectoEdicion, EfectoResultado
+
+TAG = "Shooter por turnos - Administración"
+router = APIRouter(prefix="/api/admin/shooter", tags=[TAG], dependencies=[Depends(get_current_admin)])
+
+
+def coleccion(db: AsyncIOMotorDatabase = Depends(get_database)):
+    return db["shooter_cartas"]
+
+
+def coleccion_efectos(db: AsyncIOMotorDatabase = Depends(get_database)):
+    return db["shooter_efectos"]
+
+
+def efecto_respuesta(documento):
+    return EfectoResultado(id=documento["_id"], **{k: v for k, v in documento.items() if k != "_id"})
+
+
+def referencias_de_estado(acciones):
+    return {
+        (accion["parametros"]["estado_id"], accion["parametros"]["portador"])
+        for accion in acciones if accion["accion_id"] == "APLICAR_ESTADO"
+    }
+
+
+async def validar_referencias(acciones, efectos, anteriores=()):
+    referencias = referencias_de_estado(accion.model_dump() for accion in acciones)
+    ids = {id for id, _ in referencias - referencias_de_estado(anteriores)}
+    if ids:
+        conocidos = await efectos.count_documents({"_id": {"$in": list(ids)}})
+        if conocidos != len(ids):
+            raise HTTPException(422, "APLICAR_ESTADO referencia un efecto o pasiva que no existe")
+
+
+def coleccion_catalogos(db: AsyncIOMotorDatabase = Depends(get_database)):
+    return db[COLECCION_CATALOGOS]
+
+
+async def obtener_documento_catalogo(catalogos, id):
+    try:
+        documento = await catalogos.find_one({"_id": id})
+        if documento is None:
+            documento = await asegurar_catalogo(catalogos, id)
+    except PyMongoError as error:
+        raise HTTPException(503, "Catálogo temporalmente no disponible") from error
+    return {"id": documento["_id"], "version": documento["version"], "definiciones": documento["definiciones"]}
+
+
+@router.get("/momentos")
+async def obtener_momentos(catalogos=Depends(coleccion_catalogos)):
+    return await obtener_documento_catalogo(catalogos, "momentos")
+
+
+@router.get("/variables")
+async def obtener_variables(catalogos=Depends(coleccion_catalogos)):
+    return await obtener_documento_catalogo(catalogos, "variables")
+
+
+def carta_respuesta(documento):
+    return CartaResultado(id=documento["_id"], **{k: v for k, v in documento.items() if k != "_id"})
+
+
+@router.get("/catalogo")
+async def obtener_catalogo():
+    return {
+        "acciones": ACCIONES,
+        "categorias": CATEGORIAS,
+        "eventos": EVENTOS,
+        "duraciones": DURACIONES,
+        "comparadores": COMPARADORES,
+        "variables_numericas": VARIABLES_NUMERICAS,
+        "variables_condicion": VARIABLES_CONDICION,
+    }
+
+
+@router.get("/cartas", response_model=list[CartaResultado])
+async def listar_cartas(
+    skip: int = Query(0, ge=0), limit: int = Query(100, ge=1, le=100), cartas=Depends(coleccion),
+):
+    cursor = cartas.find().sort([("nombre", 1), ("_id", 1)]).skip(skip).limit(limit)
+    return [carta_respuesta(documento) async for documento in cursor]
+
+
+@router.post("/cartas", response_model=CartaResultado, status_code=201)
+async def crear_carta(carta: Carta, cartas=Depends(coleccion), efectos=Depends(coleccion_efectos)):
+    await validar_referencias(carta.acciones, efectos)
+    documento = {"_id": uuid4().hex, **carta.model_dump(), "version": 1}
+    await cartas.insert_one(documento)
+    return carta_respuesta(documento)
+
+
+@router.put("/cartas/{carta_id}", response_model=CartaResultado)
+async def editar_carta(carta_id: str, carta: CartaEdicion, cartas=Depends(coleccion), efectos=Depends(coleccion_efectos)):
+    if any(accion.accion_id == "APLICAR_ESTADO" for accion in carta.acciones):
+        anterior = await cartas.find_one({"_id": carta_id, "version": carta.version}, {"acciones": 1})
+        if anterior is not None:
+            await validar_referencias(carta.acciones, efectos, anterior["acciones"])
+    documento = await cartas.find_one_and_update(
+        {"_id": carta_id, "version": carta.version},
+        {"$set": carta.model_dump(exclude={"version"}), "$inc": {"version": 1}},
+        return_document=ReturnDocument.AFTER,
+    )
+    if documento is not None:
+        return carta_respuesta(documento)
+    if await cartas.find_one({"_id": carta_id}, {"_id": 1}) is None:
+        raise HTTPException(404, "Carta no encontrada")
+    raise HTTPException(409, "La carta cambió desde que la abriste. Volvé a cargarla.")
+
+@router.get("/efectos", response_model=list[EfectoResultado])
+async def listar_efectos(efectos=Depends(coleccion_efectos)):
+    return [efecto_respuesta(documento) async for documento in efectos.find().sort([("nombre", 1), ("_id", 1)])]
+
+
+@router.post("/efectos", response_model=EfectoResultado, status_code=201)
+async def crear_efecto(efecto: Efecto, efectos=Depends(coleccion_efectos)):
+    await validar_referencias(efecto.acciones, efectos)
+    documento = {"_id": uuid4().hex, **efecto.model_dump(), "version": 1}
+    await efectos.insert_one(documento)
+    return efecto_respuesta(documento)
+
+
+@router.put("/efectos/{efecto_id}", response_model=EfectoResultado)
+async def editar_efecto(efecto_id: str, efecto: EfectoEdicion, efectos=Depends(coleccion_efectos)):
+    await validar_referencias(efecto.acciones, efectos)
+    documento = await efectos.find_one_and_update(
+        {"_id": efecto_id, "version": efecto.version},
+        {"$set": efecto.model_dump(exclude={"version"}), "$inc": {"version": 1}},
+        return_document=ReturnDocument.AFTER,
+    )
+    if documento is not None:
+        return efecto_respuesta(documento)
+    if await efectos.find_one({"_id": efecto_id}, {"_id": 1}) is None:
+        raise HTTPException(404, "Efecto no encontrado")
+    raise HTTPException(409, "El efecto cambió desde que lo abriste. Volvé a cargarlo.")
+
+
+@router.post("/preview")
+async def previsualizar(preview: Preview, efectos=Depends(coleccion_efectos)):
+    catalogo = {
+        documento["_id"]: efecto_respuesta(documento)
+        async for documento in efectos.find()
+    }
+    for id in preview.pasivas:
+        if id not in catalogo or catalogo[id].tipo != "pasiva":
+            raise HTTPException(422, f"Pasiva desconocida: {id}")
+    return simular(preview, catalogo)

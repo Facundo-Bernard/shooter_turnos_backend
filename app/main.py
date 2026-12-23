@@ -20,6 +20,7 @@ from app.features.economy.router import router as economy_router
 from app.features.narrative.admin.router import router as narrative_admin_router
 from app.features.narrative.game.router import router as narrative_router, router_v2 as narrative_v2_router
 from app.features.profile.router import admin_router as profile_admin_router, router as profile_router
+from app.features.shooter.router import router as shooter_admin_router
 from app.features.sso.router import router as sso_router
 from app.features.subscriptions.router import admin_router as subscriptions_admin_router, router as subscriptions_router
 from app.features.user_attempts.router import router as user_attempts_router
@@ -114,6 +115,7 @@ for _router in (
     narrative_v2_router,
     narrative_admin_router,
     sso_router,
+    shooter_admin_router,
 ):
     app.include_router(_router)
 
