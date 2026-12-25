@@ -1,0 +1,33 @@
+name: cognijuegos-shooter-local
+
+services:
+  mongo:
+    image: mongo:8.0
+    volumes:
+      - shooter_data:/data/db
+    healthcheck:
+      test: [CMD, mongosh, --quiet, --eval, 'quit(db.adminCommand({ping: 1}).ok ? 0 : 1)']
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  backend:
+    build: .
+    command: [uvicorn, docker_local.server:app, --host, 0.0.0.0, --port, '8087', --no-access-log]
+    environment:
+      MONGO_HOST: mongo
+      MONGO_DB_NAME: cognijuegos_shooter_local
+      SHOOTER_LOCAL_PORT: ${SHOOTER_LOCAL_PORT:-8098}
+    ports:
+      - '127.0.0.1:${SHOOTER_LOCAL_PORT:-8098}:8087'
+    depends_on:
+      mongo:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8087/health', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+volumes:
+  shooter_data:
