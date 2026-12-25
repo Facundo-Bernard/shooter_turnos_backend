@@ -85,6 +85,8 @@ El generador combina un mapa de probabilidades pintado a mano con pasillos aleat
 
 Los valores son una configuración ilustrativa. El prototipo de recorrido usa unidades cuadradas, avance por distancia y curvas de 90°. El minimapa y el mundo 3D deben compartir las mismas conexiones.
 
+El apartado **Shooter · Mapas** del panel adapta el editor de grilla para guardar heatmaps en `shooter_heatmaps`. Cada plantilla conserva la pintura, las probabilidades y los parámetros de generación. **Generar y jugar** reutiliza la plantilla seleccionada para producir una instancia independiente en `shooter_mapas`. Se guardan los pasajes explícitos y la posición del jugador. La vista jugable actual permite recorrer esa instancia en 2D y retomar el recorrido al recargar su URL.
+
 En un encuentro narrativo, filtrar eventos por sus condiciones de aparición. Si ninguno es elegible, continuar explorando. Si hay candidatos, sortear uno, mostrar el nodo y evaluar la visibilidad de cada opción. Una tercera opción puede permanecer secreta hasta cumplir su requisito. Repetir la evaluación en cada nodo anidado. La decisión terminal determina las acciones, actualiza la partida y registra el evento resuelto (pp. 15–16, 24–25).
 
 ## Qué existe en SLOP
@@ -100,7 +102,7 @@ El diseño asigna las decisiones al backend y la presentación al cliente. Propo
 
 - MongoDB usa `shooter_cartas`, `shooter_efectos` y `shooter_catalogos`. El [arranque](../app/core/lifespan.py) asegura los [catálogos](../app/features/shooter/catalogos_documentos.py).
 - Las ediciones envían la versión leída. Ante un 409 hay que recargar antes de reintentar. Una referencia nueva a un estado inexistente puede producir un 422.
-- La [simulación](../app/features/shooter/estados.py) devuelve `pasos` y `estados`. El router todavía no expone una partida completa, elecciones simultáneas de dos combatientes, navegación del calabozo ni progresión de pisos.
+- La [simulación](../app/features/shooter/estados.py) devuelve `pasos` y `estados`. El [módulo de mapas](../app/features/shooter/mapas.py) permite recorrer una instancia desde el editor. El combate completo y la progresión de pisos siguen pendientes.
 - El editor de grafos de combate, la IA de enemigos, las pruebas de encuentros y la publicación de contenido son objetivos de diseño. El módulo narrativo de CogniJuegos tiene su propio ciclo de vida.
 
 ## Bases de arquitectura y programación

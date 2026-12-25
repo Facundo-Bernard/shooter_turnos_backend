@@ -22,6 +22,7 @@ from app.features.narrative.game.router import router as narrative_router, route
 from app.features.profile.router import admin_router as profile_admin_router, router as profile_router
 from app.features.shooter.router import router as shooter_admin_router
 from app.features.shooter.armas import router as armas_router
+from app.features.shooter.mapas import router as mapas_router
 from app.features.sso.router import router as sso_router
 from app.features.subscriptions.router import admin_router as subscriptions_admin_router, router as subscriptions_router
 from app.features.user_attempts.router import router as user_attempts_router
@@ -117,6 +118,7 @@ for _router in (
     narrative_admin_router,
     sso_router,
     shooter_admin_router,
+    mapas_router,
     armas_router,
 ):
     app.include_router(_router)

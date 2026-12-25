@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Shooter · Exploración</title>
+    <style>
+        :root{color-scheme:dark;font:16px system-ui;background:#111318;color:#eef1f6}
+        body{margin:0;padding:20px}main{max-width:920px;margin:auto}a{color:#63e1dc}
+        .exploracion{display:grid;grid-template-columns:minmax(0,1fr) minmax(200px,240px);gap:20px}
+        canvas{width:100%;background:#08090c;border:1px solid #343a42;border-radius:10px}
+        aside{background:#191d23;border:1px solid #343a42;border-radius:10px;padding:16px}
+        button{padding:10px;color:inherit;background:#242930;border:1px solid #596170;border-radius:6px;cursor:pointer}
+        button:disabled{opacity:.35;cursor:default} .direcciones{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+        [data-dx="0"][data-dy="-1"]{grid-column:2} [data-dx="-1"]{grid-column:1;grid-row:2}
+        [data-dy="1"]{grid-column:2;grid-row:2} [data-dx="1"]{grid-column:3;grid-row:2}
+        @media(max-width:640px){.exploracion{grid-template-columns:1fr}}
+    </style>
+</head>
+<body><main>
+    <p><a href="/admin/shooter-mapas.html">Volver a Mapas</a></p>
+    <h1 id="titulo">Exploración</h1>
+    <div class="exploracion">
+        <canvas id="mapa" aria-label="Mapa de la instancia jugable"></canvas>
+        <aside>
+            <h2>Recorrido</h2>
+            <p id="estado" role="status">Cargando instancia…</p>
+            <div class="direcciones">
+                <button data-dx="0" data-dy="-1" aria-label="Norte" disabled>↑</button>
+                <button data-dx="-1" data-dy="0" aria-label="Oeste" disabled>←</button>
+                <button data-dx="0" data-dy="1" aria-label="Sur" disabled>↓</button>
+                <button data-dx="1" data-dy="0" aria-label="Este" disabled>→</button>
+            </div>
+            <p>Usá las flechas para llegar a la salida roja. La entrada es verde y tu posición es amarilla.</p>
+        </aside>
+    </div>
+</main>
+<script src="/admin/shooter-mapas-api.js"></script>
+<script src="/admin/shooter-explorar.js"></script>
+</body>
+</html>

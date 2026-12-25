@@ -1,0 +1,150 @@
+"""Plantillas de probabilidad e instancias navegables del editor Shooter."""
+
+from typing import Annotated, Literal
+from uuid import uuid4
+
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, Field, StringConstraints, model_validator
+from pymongo import ReturnDocument
+
+from app.core.database import get_database
+from app.core.dependencies import get_current_admin
+
+router = APIRouter(prefix="/api/admin/shooter", tags=["Shooter por turnos - Mapas"],
+                   dependencies=[Depends(get_current_admin)])
+
+Celda = Annotated[int, Field(strict=True, ge=0, lt=2500)]
+Porcentaje = Annotated[int, Field(strict=True, ge=0, le=100)]
+Id = Annotated[str, StringConstraints(pattern=r"^[a-f0-9]{32}$")]
+
+
+class ParametrosMapa(BaseModel):
+    whitePaths: int = Field(ge=1, le=8)
+    separation: int = Field(ge=1, le=6)
+    variation: Porcentaje
+    branches: Porcentaje
+    branchLength: int = Field(ge=2, le=30)
+    reconnect: Porcentaje
+    gap: int = Field(ge=0, le=6)
+    spread: Porcentaje
+    turns: Porcentaje
+    autoPoints: bool
+    relocate: bool
+
+
+class Heatmap(BaseModel):
+    nombre: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
+    lado: int = Field(ge=8, le=50)
+    tonos: list[Literal[0, 5, 20, 100]] = Field(max_length=2500)
+    gris_oscuro: Porcentaje
+    gris_claro: Porcentaje
+    extremos: tuple[Celda, Celda] | None = None
+    parametros: ParametrosMapa
+
+    @model_validator(mode="after")
+    def validar_grilla(self):
+        if len(self.tonos) != self.lado**2:
+            raise ValueError("La grilla no coincide con el tamaño del heatmap")
+        if self.extremos is not None:
+            entrada, salida = self.extremos
+            if entrada == salida or max(entrada, salida) >= self.lado**2:
+                raise ValueError("Los extremos deben ser celdas distintas de la grilla")
+        return self
+
+
+class NuevoMapa(BaseModel):
+    heatmap_id: Id
+    entrada: Celda
+    salida: Celda
+    pasajes: list[tuple[Celda, Celda]] = Field(min_length=1, max_length=4900)
+
+
+class Movimiento(BaseModel):
+    destino: Celda
+    version: int = Field(ge=1)
+
+
+def respuesta(documento):
+    return {"id": documento["_id"], **{k: v for k, v in documento.items() if k != "_id"}}
+
+
+def validar_mapa(mapa: NuevoMapa, heatmap: Heatmap):
+    lado = heatmap.lado
+    chance = {0: 0, 5: heatmap.gris_oscuro, 20: heatmap.gris_claro, 100: 100}
+    vecinos: dict[int, set[int]] = {}
+    for a, b in mapa.pasajes:
+        if max(a, b) >= lado**2 or not (chance[heatmap.tonos[a]] and chance[heatmap.tonos[b]]):
+            raise HTTPException(422, "El mapa contiene un pasaje fuera del heatmap o sobre una celda bloqueada")
+        distancia = abs(a % lado - b % lado) + abs(a // lado - b // lado)
+        if distancia != 1 or b in vecinos.get(a, ()):
+            raise HTTPException(422, "Cada pasaje debe unir dos celdas vecinas y aparecer una sola vez")
+        vecinos.setdefault(a, set()).add(b)
+        vecinos.setdefault(b, set()).add(a)
+
+    pendientes = [mapa.entrada]
+    visitadas = {mapa.entrada}
+    for celda in pendientes:
+        for otra in vecinos.get(celda, ()):
+            if otra not in visitadas:
+                visitadas.add(otra)
+                pendientes.append(otra)
+    if mapa.entrada == mapa.salida or mapa.salida not in visitadas or len(visitadas) != len(vecinos):
+        raise HTTPException(422, "El mapa debe conectar la entrada y la salida con todos sus pasajes")
+
+
+@router.get("/heatmaps")
+async def listar_heatmaps(db=Depends(get_database)):
+    cursor = db.shooter_heatmaps.find({}, {"nombre": 1, "lado": 1}).sort([("nombre", 1), ("_id", 1)])
+    return [respuesta(documento) async for documento in cursor]
+
+
+@router.post("/heatmaps", status_code=201)
+async def guardar_heatmap(heatmap: Heatmap, db=Depends(get_database)):
+    documento = {"_id": uuid4().hex, **heatmap.model_dump(mode="json")}
+    await db.shooter_heatmaps.insert_one(documento)
+    return respuesta(documento)
+
+
+@router.get("/heatmaps/{heatmap_id}")
+async def cargar_heatmap(heatmap_id: Id, db=Depends(get_database)):
+    documento = await db.shooter_heatmaps.find_one({"_id": heatmap_id})
+    if documento is None:
+        raise HTTPException(404, "Heatmap no encontrado")
+    return respuesta(documento)
+
+
+@router.post("/mapas", status_code=201)
+async def crear_mapa(mapa: NuevoMapa, db=Depends(get_database)):
+    origen = await cargar_heatmap(mapa.heatmap_id, db)
+    heatmap = Heatmap.model_validate(origen)
+    validar_mapa(mapa, heatmap)
+    documento = {"_id": uuid4().hex, **mapa.model_dump(mode="json"),
+                 "lado": heatmap.lado, "nombre": heatmap.nombre, "posicion": mapa.entrada, "version": 1}
+    await db.shooter_mapas.insert_one(documento)
+    return respuesta(documento)
+
+
+@router.get("/mapas/{mapa_id}")
+async def cargar_mapa(mapa_id: Id, db=Depends(get_database)):
+    documento = await db.shooter_mapas.find_one({"_id": mapa_id})
+    if documento is None:
+        raise HTTPException(404, "Instancia de mapa no encontrada")
+    return respuesta(documento)
+
+
+@router.post("/mapas/{mapa_id}/movimientos")
+async def mover(mapa_id: Id, movimiento: Movimiento, db=Depends(get_database)):
+    mapa = await cargar_mapa(mapa_id, db)
+    if mapa["version"] != movimiento.version:
+        raise HTTPException(409, "La posición cambió. Volvé a cargar la instancia")
+    actual, destino = mapa["posicion"], movimiento.destino
+    if actual == mapa["salida"] or not any((a, b) in ((actual, destino), (destino, actual)) for a, b in mapa["pasajes"]):
+        raise HTTPException(422, "No hay un movimiento disponible hacia esa celda")
+    actualizado = await db.shooter_mapas.find_one_and_update(
+        {"_id": mapa_id, "version": movimiento.version},
+        {"$set": {"posicion": destino}, "$inc": {"version": 1}},
+        return_document=ReturnDocument.AFTER,
+    )
+    if actualizado is None:
+        raise HTTPException(409, "La posición cambió. Volvé a cargar la instancia")
+    return {"posicion": actualizado["posicion"], "version": actualizado["version"]}
