@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="es">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Armas · Shooter</title>
+<style>
+body{background:#14171c;color:#eee;font:16px system-ui;margin:0;padding:24px}
+main{max-width:850px;margin:auto}a{color:#a9ceff}form,article{background:#222730;padding:18px;border-radius:10px;margin:14px 0}
+label{display:block;margin:10px 0}input,button{font:inherit;padding:8px;border-radius:5px}
+input:not([type=file]){display:block;width:100%;box-sizing:border-box;background:#15191f;color:#fff;border:1px solid #555}
+button{cursor:pointer}img{max-width:180px;max-height:130px;object-fit:contain}#status{color:#ffcf80}
+</style></head>
+<body><main>
+<a href="/admin/">← Panel administrador</a>
+<h1>Armas del shooter</h1>
+<form id="form">
+<label>Nombre<input id="nombre" required maxlength="160"></label>
+<label>Daño base<input id="dano" type="number" min="0.01" step="any" required></label>
+<label>Balas base<input id="balas" type="number" min="1" step="1" required></label>
+<label>Imagen<input id="file" type="file" accept="image/png,image/jpeg,image/webp"></label>
+<img id="preview" hidden alt="Vista previa">
+<p><button id="save">Guardar arma</button> <button type="button" id="cancel">Limpiar</button></p>
+</form>
+<p id="status" role="status"></p>
+<h2>Armas guardadas</h2><section id="list"></section>
+<button id="more" hidden>Ver más</button>
+</main>
+<script>
+const $=id=>document.getElementById(id),base='/api/admin/shooter/armas';
+let editing=null, imageUrl='',offset=0;
+function headers(){
+  let token;
+  for(const storage of [localStorage,sessionStorage]){
+    try{token=JSON.parse(storage.getItem('asistodo_operador_session')||'null')?.token;if(token)break}catch{}
+  }
+  return token?{Authorization:'Bearer '+token}:{};
+}
+async function request(url,options={}){
+  const response=await fetch(url,{...options,headers:{...headers(),...options.headers}});
+  if(!response.ok){
+    let data;try{data=await response.json()}catch{}
+    throw Error(response.status===401||response.status===403?'Ingresá al panel con una cuenta administradora.':typeof data?.detail==='string'?data.detail:'Error '+response.status);
+  }
+  return response.json();
+}
+function status(message){$('status').textContent=message}
+function reset(){
+  editing=null;imageUrl='';$('form').reset();$('preview').hidden=true;$('preview').removeAttribute('src');
+  $('save').textContent='Guardar arma';
+}
+function edit(arma){
+  reset();editing=arma;imageUrl=arma.imagen;
+  $('nombre').value=arma.nombre;$('dano').value=arma.dano_base;$('balas').value=arma.balas_base;
+  if(imageUrl){$('preview').src=imageUrl;$('preview').hidden=false}
+  $('save').textContent='Guardar cambios';$('nombre').focus();
+}
+async function list(append=false){
+  if(!append){offset=0;$('list').replaceChildren()}
+  const data=await request(base+'?skip='+offset+'&limit=100');
+  for(const arma of data){
+    const card=document.createElement('article'),title=document.createElement('h3'),info=document.createElement('p'),button=document.createElement('button');
+    title.textContent=arma.nombre;info.textContent='Daño base '+arma.dano_base+' · Balas base '+arma.balas_base;
+    card.append(title,info);
+    if(arma.imagen){const img=document.createElement('img');img.src=arma.imagen;img.alt=arma.nombre;card.append(img)}
+    button.textContent='Editar';button.onclick=()=>edit(arma);card.append(button);$('list').append(card);
+  }
+  offset+=data.length;$('more').hidden=data.length<100;
+}
+let previewUrl;
+$('file').onchange=()=>{
+  if(previewUrl)URL.revokeObjectURL(previewUrl);
+  if($('file').files[0]){$('preview').src=previewUrl=URL.createObjectURL($('file').files[0]);$('preview').hidden=false}
+  else if(imageUrl){$('preview').src=imageUrl;$('preview').hidden=false}
+  else $('preview').hidden=true;
+};
+$('cancel').onclick=()=>{reset();status('')};
+$('form').onsubmit=async e=>{
+  e.preventDefault();$('save').disabled=true;
+  try{
+    const file=$('file').files[0];
+    if(file){
+      const form=new FormData();form.append('file',file);
+      const uploaded=await request(base+'/upload-imagen',{method:'POST',body:form});
+      imageUrl=uploaded.url;
+    }
+    const data={nombre:$('nombre').value,dano_base:Number($('dano').value),balas_base:Number($('balas').value),imagen:imageUrl};
+    if(editing)data.version=editing.version;
+    await request(base+(editing?'/'+encodeURIComponent(editing.id):''),{method:editing?'PUT':'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+    reset();status('Arma guardada.');await list();
+  }catch(err){status(err.message)}finally{$('save').disabled=false}
+};
+$('more').onclick=()=>list(true).catch(e=>status(e.message));
+list().catch(e=>status(e.message));
+</script></body></html>

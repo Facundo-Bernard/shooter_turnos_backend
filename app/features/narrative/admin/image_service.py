@@ -16,6 +16,7 @@ from typing import Dict, Any
 logger = logging.getLogger(__name__)
 
 CATEGORIAS_VALIDAS = {
+    "armas",
     "universos",
     "personajes",
     "cartas",
@@ -26,6 +27,7 @@ CATEGORIAS_VALIDAS = {
 }
 
 DIMENSIONES_MAX = {
+    "armas": (600, 450),
     "universos": (1200, 600),
     "personajes": (600, 750),
     "cartas": (450, 630),
