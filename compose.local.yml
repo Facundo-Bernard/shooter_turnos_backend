@@ -29,5 +29,21 @@ services:
       timeout: 5s
       retries: 12
 
+  mongo-express:
+    image: mongo-express:1.0.2
+    restart: unless-stopped
+    environment:
+      ME_CONFIG_MONGODB_URL: mongodb://mongo:27017/cognijuegos_shooter_local
+      ME_CONFIG_MONGODB_ENABLE_ADMIN: "true"
+      ME_CONFIG_BASICAUTH_ENABLED: "true"
+      ME_CONFIG_AUTH_STRATEGY: form
+      ME_CONFIG_BASICAUTH_USERNAME: ${MONGO_EXPRESS_USERNAME:-admin}
+      ME_CONFIG_BASICAUTH_PASSWORD: ${MONGO_EXPRESS_PASSWORD:?Set MONGO_EXPRESS_PASSWORD in .env}
+    ports:
+      - '127.0.0.1:8081:8081'
+    depends_on:
+      mongo:
+        condition: service_healthy
+
 volumes:
   shooter_data:

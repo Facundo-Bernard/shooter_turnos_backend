@@ -103,6 +103,20 @@ El diseño asigna las decisiones al backend y la presentación al cliente. Propo
 - La [simulación](../app/features/shooter/estados.py) devuelve `pasos` y `estados`. El router todavía no expone una partida completa, elecciones simultáneas de dos combatientes, navegación del calabozo ni progresión de pisos.
 - El editor de grafos de combate, la IA de enemigos, las pruebas de encuentros y la publicación de contenido son objetivos de diseño. El módulo narrativo de CogniJuegos tiene su propio ciclo de vida.
 
+## Bases de arquitectura y programación
+
+Usar el Notion como referencia de diseño. Verificar la rama actual antes de extender el backend. Las fórmulas de balance, cantidades y prototipos del documento son ejemplos o propuestas hasta que exista una decisión explícita. Si dos páginas discrepan, registrar la decisión pendiente y resolverla antes de codificar la regla.
+
+| Responsabilidad | Base para implementar |
+| --- | --- |
+| Autoría | Reusar `catalogo.py`, `definiciones.py` y `schemas.py` como vocabulario y validación de cartas, acciones, momentos y variables. Mantener la edición y la previsualización en `/api/admin/shooter`. |
+| Estado de combate | Mantener en el backend la fase, el turno, las zonas ordenadas de cartas y el estado de cada combatiente. Separar las definiciones de cartas de sus instancias en partida. Mantener ocultas las decisiones hasta la revelación conjunta (pp. 20–24). |
+| Resolución | Tomar el grafo del Notion como referencia para las transiciones. Primero comprometer las decisiones, después revelar y ejecutar en el orden previsto, y luego consolidar el daño pendiente de ambos lados. Reusar la semántica de disparadores y duración de `estados.py` donde corresponda. `preview` simula efectos y sirve como referencia para esa parte del futuro motor. |
+| Persistencia | Mantener los catálogos y documentos de autoría separados del estado de una partida. Conservar el control de versión del editor. Al diseñar la persistencia de partidas, prever cómo evitar que un reintento aplique dos veces la misma resolución. |
+| Cliente | Mostrar las fases, jugadas reveladas y resultados que entregue el backend. Mantener las animaciones fuera del cálculo de reglas. Si se implementan el mapa y los pasillos 3D, usar las mismas conexiones para ambos (pp. 30–32). |
+
+Primer paso propuesto para el juego ejecutable: resolver un combate aislado de punta a punta con manos desiguales, cartas o pases y consolidación del daño. La exploración, los eventos y la progresión pueden integrarse cuando ese flujo tenga un contrato estable.
+
 ## Decisiones abiertas
 
 | Tema | Qué falta definir |
