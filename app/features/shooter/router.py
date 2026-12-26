@@ -10,6 +10,9 @@ from pymongo.errors import PyMongoError
 from app.core.database import get_database
 from app.core.dependencies import get_current_admin
 
+from .armas import collection as coleccion_armas, resultado as arma_respuesta
+from .simulacion import GRAFO, Simulacion, simular_mano
+from .simulacion_ejemplo import ejemplo
 from .catalogo import ACCIONES, CATEGORIAS, COMPARADORES, DURACIONES
 from .catalogos_documentos import COLECCION_CATALOGOS, asegurar_catalogo
 from .definiciones import EVENTOS, VARIABLES_CONDICION, VARIABLES_NUMERICAS
@@ -160,3 +163,37 @@ async def previsualizar(preview: Preview, efectos=Depends(coleccion_efectos)):
         if id not in catalogo or catalogo[id].tipo != "pasiva":
             raise HTTPException(422, f"Pasiva desconocida: {id}")
     return simular(preview, catalogo)
+
+
+@router.get("/simulador/grafo")
+async def grafo_simulador():
+    return GRAFO
+
+
+@router.get("/simulador/ejemplo")
+async def ejemplo_simulador():
+    return ejemplo()
+
+
+@router.post("/simulador")
+async def ejecutar_simulador(
+    solicitud: Simulacion, cartas=Depends(coleccion), armas=Depends(coleccion_armas),
+    efectos=Depends(coleccion_efectos),
+):
+    if solicitud.ejemplo:
+        datos = ejemplo()
+        cartas_mano = {c.id: c for c in datos["cartas"]}
+        armas_mano = {a.id: a for a in datos["armas"]}
+        efectos_mano = {e.id: e for e in datos["pasivas"]}
+    else:
+        # Se leen una vez, antes de elegir cartas. El motor no consulta ni escribe Mongo.
+        try:
+            cartas_mano = {d["_id"]: carta_respuesta(d) async for d in cartas.find()}
+            armas_mano = {d["_id"]: arma_respuesta(d) async for d in armas.find()}
+            efectos_mano = {d["_id"]: efecto_respuesta(d) async for d in efectos.find()}
+        except PyMongoError as error:
+            raise HTTPException(503, "Catálogo temporalmente no disponible") from error
+    try:
+        return simular_mano(solicitud, cartas_mano, armas_mano, efectos_mano)
+    except ValueError as error:
+        raise HTTPException(422, str(error)) from error

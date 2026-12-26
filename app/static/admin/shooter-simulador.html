@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Simulador de una mano · Shooter</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/admin/shooter-panel.css">
+    <link rel="stylesheet" href="/admin/shooter-simulador.css">
+    <script src="/admin/shooter-shell.js" defer></script>
+    <script src="/admin/shooter-simulador.js" defer></script>
+</head>
+<body class="shooter-weapons shooter-simulator">
+<main>
+    <h1>Simulador de una mano</h1>
+    <p class="sim-intro">Prepará las dos manos y recorré la resolución del grafo. El jugador sigue el orden que armes; el rival elige al azar entre sus cartas válidas. La simulación termina al cerrar esta mano o el combate.</p>
+    <form id="sim-form" class="sim-form">
+        <div class="sim-toolbar">
+            <label>Semilla de azar<input id="seed" type="number" value="42" min="0" max="2147483647" step="1" required></label>
+            <button type="button" id="load-example">Cargar ejemplo</button>
+            <button type="button" id="reload-catalogs">Usar mis catálogos</button>
+            <button id="run-simulation" type="submit" class="sim-primary" disabled>Simular una mano</button>
+        </div>
+        <p id="catalog-status" role="status">Cargando cartas, armas y grafo…</p>
+        <div id="participants" class="sim-participants"></div>
+    </form>
+    <p id="sim-status" role="status" aria-live="polite"></p>
+    <section id="sim-result" class="sim-result" hidden aria-label="Resultado de la simulación">
+        <h2 id="result-title"></h2>
+        <p id="result-description"></p>
+    </section>
+    <section class="sim-workspace" aria-label="Recorrido del grafo">
+        <div class="sim-graph-panel">
+            <div class="sim-panel-heading"><h2>Grafo de resolución</h2><button type="button" id="fit-graph">Ajustar ancho</button><button type="button" id="center-node">Centrar nodo</button></div>
+            <p class="sim-hint">Los nodos dorados indican el paso actual; los recorridos quedan marcados. Podés elegir un nodo para inspeccionar su ejecución.</p>
+            <div id="graph-viewport" class="sim-graph-viewport" tabindex="0" aria-label="Diagrama desplazable del grafo de combate"><svg id="combat-graph" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Grafo de resolución de una mano"></svg></div>
+        </div>
+        <div class="sim-trace-panel">
+            <h2>Recorrido</h2>
+            <div class="sim-playback">
+                <button type="button" id="previous-step" disabled>Anterior</button>
+                <button type="button" id="next-step" disabled>Siguiente nodo</button>
+                <button type="button" id="end-step" disabled>Ver resultado</button>
+            </div>
+            <label class="sim-progress-label" for="step-range" id="step-label">Sin simulación</label>
+            <input id="step-range" type="range" min="0" max="0" value="0" disabled>
+            <p id="step-description" class="sim-step-description">Prepará una mano o cargá el ejemplo para comenzar.</p>
+            <p id="step-events" class="sim-hint"></p>
+            <ol id="trace-list" class="sim-trace-list" aria-label="Pasos de la simulación"></ol>
+        </div>
+    </section>
+    <section id="state-inspector" class="sim-state-panel" hidden aria-label="Estado del combate">
+        <h2>Estado en este paso</h2>
+        <div id="state-summary" class="sim-state-summary"></div>
+        <details><summary>Comparar estado antes y después</summary><div class="sim-snapshots"><div><h3>Antes</h3><pre id="state-before"></pre></div><div><h3>Después</h3><pre id="state-after"></pre></div></div></details>
+    </section>
+</main>
+</body>
+</html>

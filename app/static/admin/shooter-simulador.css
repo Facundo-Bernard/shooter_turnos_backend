@@ -1,0 +1,74 @@
+.shooter-simulator .sim-intro { max-width: 90ch; color: var(--muted); margin: 0 0 24px; }
+.shooter-simulator .sim-form { display: block; padding: 0; margin: 0 0 24px; border: 0; border-radius: 0; background: transparent; }
+.shooter-simulator .sim-toolbar { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
+.shooter-simulator .sim-toolbar label { max-width: 160px; }
+.shooter-simulator .sim-primary { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+.shooter-simulator .sim-primary:hover:not(:disabled) { background: #f4dcac; }
+.shooter-simulator #catalog-status { margin: 14px 0 20px; color: var(--muted); font-size: 14px; }
+.shooter-simulator #sim-status { color: var(--accent); white-space: pre-wrap; }
+.shooter-simulator #sim-status:empty { display: none; }
+.sim-participants { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.sim-participant { min-width: 0; margin: 0; padding: 20px; border: 1px solid var(--border); border-radius: 12px; background: var(--panel); }
+.sim-participant legend { padding: 0 8px; font-size: 18px; font-weight: 800; }
+.sim-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.shooter-simulator .sim-fields label { min-width: 0; grid-column: auto; font-size: 13px; }
+.shooter-simulator .sim-fields .sim-field-wide { grid-column: 1 / -1; }
+.shooter-simulator select { display: block; width: 100%; min-height: 42px; padding: 9px 10px; margin-top: 7px; background: var(--bg); border: 1px solid var(--border); color: var(--text); border-radius: 8px; }
+.shooter-simulator .sim-add-card { display: flex; gap: 8px; margin-top: 18px; align-items: end; }
+.shooter-simulator .sim-add-card label { flex: 1; min-width: 0; }
+.shooter-simulator .sim-add-card select { max-width: 100%; }
+.sim-hand { margin: 12px 0; padding: 0; list-style: none; }
+.sim-hand li { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.sim-hand .sim-hand-label { flex: 1; overflow-wrap: anywhere; min-width: 0; font-size: 14px; }
+.shooter-simulator .sim-hand button { min-height: 34px; padding: 5px 9px; font-size: 12px; }
+.sim-hint { color: var(--muted); font-size: 13px; line-height: 1.5; margin: 8px 0 14px; }
+.sim-passives { display: flex; flex-wrap: wrap; gap: 12px; }
+.shooter-simulator .sim-passives label { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; }
+.shooter-simulator .sim-passives input[type=checkbox] { display: inline-block; width: 17px; min-height: 17px; margin: 0; }
+.sim-result { margin: 24px 0; padding: 18px 20px; border: 1px solid var(--border); border-radius: 12px; background: var(--panel); }
+.shooter-simulator .sim-result h2 { margin: 0 0 6px; }
+.sim-result p { margin: 0; color: var(--muted); }
+.sim-workspace { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(300px, 1fr); gap: 20px; align-items: start; }
+.sim-graph-panel, .sim-trace-panel, .sim-state-panel { min-width: 0; border: 1px solid var(--border); border-radius: 12px; background: var(--panel); padding: 20px; }
+.shooter-simulator :is(.sim-graph-panel, .sim-trace-panel, .sim-state-panel) h2 { margin: 0 0 14px; }
+.sim-panel-heading { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.shooter-simulator .sim-panel-heading h2 { flex: 1; margin-bottom: 0; }
+.shooter-simulator .sim-panel-heading button { min-height: 34px; padding: 6px 10px; font-size: 12px; }
+.sim-graph-viewport { height: 600px; max-height: 70vh; overflow: auto; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); scrollbar-color: #536780 var(--bg); }
+#combat-graph { display: block; width: 100%; min-width: 600px; height: auto; }
+.sim-graph-edge { stroke: #62768e; fill: none; stroke-width: 1.5; }
+.sim-graph-edge.is-current { stroke: #ecd098; stroke-width: 3; }
+.sim-graph-edge-label { fill: #bec9d5; font: 12px "Nunito Sans", sans-serif; paint-order: stroke; stroke: #151e2b; stroke-width: 5px; }
+.sim-graph-node rect { fill: #203247; stroke: #526780; stroke-width: 1.5; }
+.sim-graph-node[data-type=decision] rect { stroke-dasharray: 4 3; fill: #162a3d; }
+.sim-graph-node[data-type=evento] rect { fill: #302e46; }
+.sim-graph-node[data-type=subgrafo] rect { fill: #203a36; }
+.sim-graph-node[data-type=fin] rect { fill: #304032; }
+.sim-graph-node text { fill: #e2e8f0; font: 700 13px "Nunito Sans", sans-serif; pointer-events: none; }
+.sim-graph-node { cursor: pointer; }
+.sim-graph-node.is-visited rect { stroke: #92acb1; }
+.sim-graph-node.is-current rect { fill: #4b4639; stroke: #ecd098; stroke-width: 3; }
+.sim-graph-node.is-current text { fill: #ffe7b7; }
+.sim-graph-node:focus { outline: none; }
+.sim-graph-node:focus-visible rect { stroke: #f4dcac; stroke-width: 4; }
+.sim-playback { display: flex; flex-wrap: wrap; gap: 8px; }
+.shooter-simulator .sim-playback button { padding: 7px 10px; font-size: 12px; }
+.sim-progress-label { display: block; color: var(--muted); margin-top: 18px; font-size: 13px; }
+.shooter-simulator #step-range { width: 100%; min-height: 24px; padding: 0; border: 0; background: transparent; }
+.sim-step-description { min-height: 48px; font-size: 14px; overflow-wrap: anywhere; }
+.sim-trace-list { max-height: 360px; padding: 0; margin: 0; overflow: auto; list-style: none; }
+.sim-trace-list li { margin: 0; }
+.shooter-simulator .sim-trace-list button { display: block; width: 100%; padding: 9px 10px; border: 1px solid transparent; border-radius: 7px; background: transparent; text-align: left; color: var(--muted); font-size: 12px; }
+.shooter-simulator .sim-trace-list button[aria-current=step] { border-color: #536780; background: var(--panel2); color: var(--accent); }
+.sim-state-panel { margin-top: 20px; }
+.sim-state-summary { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+.sim-side-state { min-width: 0; }
+.sim-side-state h3 { margin: 0 0 8px; font-size: 16px; }
+.sim-side-state p { margin: 5px 0; color: var(--muted); font-size: 14px; overflow-wrap: anywhere; }
+.sim-snapshots { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.sim-snapshots > div { min-width: 0; }
+.sim-snapshots pre { overflow: auto; max-height: 360px; padding: 14px; border-radius: 8px; background: var(--bg); font: 12px/1.5 ui-monospace, monospace; }
+.sim-state-panel summary { cursor: pointer; color: var(--accent); font-size: 14px; }
+@media (max-width: 1250px) { .sim-workspace { grid-template-columns: 1fr; } .sim-trace-list { max-height: 240px; } }
+@media (max-width: 850px) { .sim-participants { grid-template-columns: 1fr; } }
+@media (max-width: 550px) { .sim-fields { grid-template-columns: 1fr 1fr; } .sim-fields > label:first-child { grid-column: 1 / -1; } .sim-participant, .sim-graph-panel, .sim-trace-panel, .sim-state-panel { padding: 16px; } .sim-add-card { flex-wrap: wrap; } .sim-add-card label { flex-basis: 100%; } .sim-state-summary, .sim-snapshots { grid-template-columns: 1fr; } .sim-toolbar button { flex: 1 1 auto; } }

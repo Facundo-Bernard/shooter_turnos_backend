@@ -1,9 +1,9 @@
 // Marco visual del administrador para los editores estáticos existentes.
 (() => {
     const main = document.querySelector('main');
-    const page = document.body.classList.contains('shooter-weapons') ? 'armas' : 'mapas';
+    const page = document.body.classList.contains('shooter-simulator') ? 'simulador' : document.body.classList.contains('shooter-weapons') ? 'armas' : 'mapas';
     const exploring = document.body.classList.contains('shooter-explore');
-    const title = exploring ? 'Exploración del mapa' : page === 'armas' ? 'Armas del shooter' : 'Mapas del shooter';
+    const title = exploring ? 'Exploración del mapa' : page === 'simulador' ? 'Simulador de una mano' : page === 'armas' ? 'Armas del shooter' : 'Mapas del shooter';
     const paths = {
         crown: 'm2 5 5 5 5-7 5 7 5-5-3 14H5L2 5Zm4 17h12',
         summary: 'm12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5L12 3Z',
@@ -40,9 +40,9 @@
     const tabs = document.createElement('nav');
     tabs.className = 'shooter-tabs';
     tabs.setAttribute('aria-label', 'Administración del shooter');
-    for (const [id, label] of [['cartas', 'Cartas'], ['efectos', 'Efectos y pasivas'], ['acciones', 'Acciones'], ['momentos', 'Momentos'], ['variables', 'Variables'], ['armas', 'Armas'], ['mapas', 'Mapas']]) {
+    for (const [id, label] of [['cartas', 'Cartas'], ['efectos', 'Efectos y pasivas'], ['acciones', 'Acciones'], ['momentos', 'Momentos'], ['variables', 'Variables'], ['armas', 'Armas'], ['mapas', 'Mapas'], ['simulador', 'Simulador']]) {
         const a = document.createElement('a');
-        a.href = ['armas', 'mapas'].includes(id) ? `/admin/shooter-${id}.html` : `/admin/juegos?seccion=shooter&tab=${id}`;
+        a.href = ['armas', 'mapas', 'simulador'].includes(id) ? `/admin/shooter-${id}.html` : `/admin/juegos?seccion=shooter&tab=${id}`;
         a.textContent = label;
         if (id === page) a.setAttribute('aria-current', 'page');
         tabs.append(a);
