@@ -13,6 +13,7 @@ from app.core.dependencies import get_current_admin
 from .armas import collection as coleccion_armas, resultado as arma_respuesta
 from .simulacion import GRAFO, Simulacion, simular_mano
 from .simulacion_ejemplo import ejemplo
+from .simulacion_grafo import OPERACIONES, ValidarGrafo, NuevoGrafo, EdicionGrafo
 from .catalogo import ACCIONES, CATEGORIAS, COMPARADORES, DURACIONES
 from .catalogos_documentos import COLECCION_CATALOGOS, asegurar_catalogo
 from .definiciones import EVENTOS, VARIABLES_CONDICION, VARIABLES_NUMERICAS
@@ -197,3 +198,47 @@ async def ejecutar_simulador(
         return simular_mano(solicitud, cartas_mano, armas_mano, efectos_mano)
     except ValueError as error:
         raise HTTPException(422, str(error)) from error
+
+
+@router.get("/simulador/operaciones")
+async def operaciones_simulador():
+    return list(OPERACIONES.values())
+
+
+@router.post("/simulador/validar")
+async def validar_grafo_simulador(solicitud: ValidarGrafo):
+    return {"valido": True}
+
+
+def coleccion_grafos(db=Depends(get_database)):
+    return db["shooter_grafos"]
+
+
+def grafo_respuesta(documento):
+    return {"id": documento["_id"], **{k: v for k, v in documento.items() if k != "_id"}}
+
+
+@router.get("/simulador/grafos")
+async def listar_grafos_simulador(grafos=Depends(coleccion_grafos)):
+    return [grafo_respuesta(d) async for d in grafos.find().sort([("nombre", 1), ("_id", 1)])]
+
+
+@router.post("/simulador/grafos", status_code=201)
+async def crear_grafo_simulador(solicitud: NuevoGrafo, grafos=Depends(coleccion_grafos)):
+    documento = {"_id": uuid4().hex, **solicitud.model_dump(), "version": 1}
+    await grafos.insert_one(documento)
+    return grafo_respuesta(documento)
+
+
+@router.put("/simulador/grafos/{grafo_id}")
+async def editar_grafo_simulador(grafo_id: str, solicitud: EdicionGrafo, grafos=Depends(coleccion_grafos)):
+    documento = await grafos.find_one_and_update(
+        {"_id": grafo_id, "version": solicitud.version},
+        {"$set": solicitud.model_dump(exclude={"version"}), "$inc": {"version": 1}},
+        return_document=ReturnDocument.AFTER,
+    )
+    if documento is not None:
+        return grafo_respuesta(documento)
+    if await grafos.find_one({"_id": grafo_id}, {"_id": 1}) is None:
+        raise HTTPException(404, "Grafo no encontrado")
+    raise HTTPException(409, "El grafo cambió desde que lo abriste. Volvé a cargarlo antes de guardar.")

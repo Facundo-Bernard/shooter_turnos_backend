@@ -52,3 +52,6 @@ ENV/
 # Frontend build volume
 dist/
 
+
+# Editor React del shooter
+node_modules/

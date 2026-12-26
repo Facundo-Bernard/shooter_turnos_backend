@@ -12,7 +12,7 @@ from .estados import (
     VENTANAS_SIGUIENTES, EstadoAplicado, EventoPreview, aplicar_acciones, corresponde, cumple, vencido,
 )
 from .schemas import CartaResultado, EfectoResultado, Modelo, Numero, Texto
-from .simulacion_grafo import GRAFO, NODOS
+from .simulacion_grafo import GRAFO, GRAFO_BASE, Grafo
 
 Proporcion = Annotated[Numero, Field(ge=0, le=1)]
 DIRECTOS = {"AL_REVELAR_CARTAS", "ANTES_DE_EJECUTAR_CARTA", "AL_EJECUTAR_CARTA"}
@@ -46,6 +46,7 @@ class Simulacion(Modelo):
     semilla: int = Field(default=0, strict=True, ge=-(2**53 - 1), le=2**53 - 1)
     decisiones: list[Texto | None] = Field(default_factory=list, max_length=LIMITES["turnos"])
     ejemplo: bool = Field(default=False, strict=True)
+    grafo: Grafo | None = None
 
 
 def operar(base, operacion, valor):
@@ -165,7 +166,8 @@ class Motor:
         self.azar = Random(solicitud.semilla)
         self.restantes = LIMITES.copy()
         self.turno = 0
-        self.nodo = GRAFO["inicio"]
+        self.grafo = solicitud.grafo or GRAFO_BASE
+        self.nodo = self.grafo.inicio
         self.resultado = None
         self.actor = None
         self.pasos = []
@@ -600,9 +602,28 @@ class Motor:
                 self.emitir("AL_RECIBIR_DAÑO", lado)
 
     def ejecutar_nodo(self):
-        """Cada nodo devuelve la etiqueta de su salida. Solo NODOS determina el destino."""
-        nodo = self.nodo
+        """Cada operación devuelve su salida; el grafo editado determina el destino."""
+        definicion = self.grafo.nodo(self.nodo)
+        nodo = definicion.operacion
         actor = self.actor
+        if nodo in ("paso", "condicion", "accion", "evento"):
+            p = definicion.parametros
+            if nodo == "paso":
+                return
+            lado = self.jugador if p.actor == "jugador" else self.enemigo
+            if nodo == "condicion":
+                return cumple(p.condicion, self.variables(lado))
+            if nodo == "evento":
+                self.emitir(p.momento, None if p.actor == "ambos" else lado)
+            else:
+                origen = CartaResultado(id="nodo_" + definicion.id, nombre=definicion.etiqueta,
+                                        categoria="utilidad", version=1, acciones=[p.accion])
+                estado = self.estados_de(lado, origen)[0]
+                if self.cumple(lado, estado):
+                    self.aplicar(lado, estado)
+                    if es_tiro(estado):
+                        self.rafaga(lado)
+            return
         if nodo == "iniciar_mano":
             self.emitir("AL_INICIAR_MANO")
             return "Con cartas" if any(l.mano for l in self.lados) else "Vacía"
@@ -743,16 +764,19 @@ class Motor:
         inicial = self.foto()
         while self.nodo:
             self.consumir("pasos")
-            nodo = NODOS[self.nodo]
+            nodo = self.grafo.nodo(self.nodo)
             self.notas, self.eventos = [], []
-            rama = self.ejecutar_nodo()
+            try:
+                rama = self.ejecutar_nodo()
+            except (AttributeError, KeyError, IndexError) as error:
+                raise ValueError(f"El nodo {nodo.etiqueta} ({nodo.id}) requiere un paso previo de preparación del combate") from error
             if isinstance(rama, bool):
                 rama = "Sí" if rama else "No"
             self.pasos.append(dict(
                 nodo=self.nodo, turno=self.turno, actor=self.actor.nombre if self.actor else None,
                 detalle=" · ".join(self.notas) or nodo.etiqueta, rama=rama, eventos=self.eventos, estado=self.foto(),
             ))
-            self.nodo = nodo.aristas()[rama] if nodo.salidas else None
+            self.nodo = self.grafo.siguiente(self.nodo, rama)
         return dict(semilla=self.solicitud.semilla, resultado=self.resultado, turnos=self.turno,
                     inicial=inicial, pasos=self.pasos, final=self.foto())
 

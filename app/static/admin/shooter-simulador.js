@@ -1,7 +1,6 @@
 (() => {
     const $ = id => document.getElementById(id);
     const api = '/api/admin/shooter';
-    const svgNS = 'http://www.w3.org/2000/svg';
     const sides = ['jugador', 'enemigo'];
     const hand = {jugador: [], enemigo: []};
     let catalogs = {cartas: [], armas: [], pasivas: []};
@@ -10,18 +9,11 @@
     let current = -1;
     let isExample = false;
     let busy = false;
-    const nodeElements = new Map();
-    const edgeElements = [];
 
     function element(tag, text, className) {
         const node = document.createElement(tag);
         if (text !== undefined) node.textContent = text;
         if (className) node.className = className;
-        return node;
-    }
-    function svgElement(tag, attributes = {}) {
-        const node = document.createElementNS(svgNS, tag);
-        for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
         return node;
     }
     function headers() {
@@ -57,6 +49,7 @@
         $('load-example').disabled = value;
         $('reload-catalogs').disabled = value;
         $('participants').inert = value;
+        $('shooter-graph-editor').inert = value;
         $('run-simulation').textContent = value ? 'Resolviendo mano…' : 'Simular una mano';
     }
     function makeParticipant(side) {
@@ -240,97 +233,13 @@
         finally { setBusy(false); }
     }
     function configuration() {
-        const config = {semilla: Number($('seed').value), ejemplo: isExample};
+        const config = {grafo: window.shooterGraphEditor.getGraph(), semilla: Number($('seed').value), ejemplo: isExample};
         for (const side of sides) {
             config[side] = {arma_id: $(`${side}-arma`).value, cartas: hand[side].filter(Boolean), pasivas: [...$(`${side}-passives`).querySelectorAll('input:checked')].map(input => input.value)};
             for (const key of ['vida', 'vida_maxima', 'municion', 'precision', 'penetracion', 'resistencia']) config[side][key] = Number($(`${side}-${key}`).value);
         }
         config.decisiones = [...hand.jugador];
         return config;
-    }
-    function lines(text, max = 30) {
-        const result = [];
-        for (const word of text.split(' ')) {
-            if (!result.length || (result[result.length - 1] + ' ' + word).length > max) result.push(word);
-            else result[result.length - 1] += ' ' + word;
-        }
-        return result;
-    }
-    function renderGraph() {
-        const svg = $('combat-graph');
-        svg.replaceChildren();
-        nodeElements.clear();
-        edgeElements.length = 0;
-        const depth = new Map([[graph.inicio, 0]]);
-        const queue = [graph.inicio];
-        for (let index = 0; index < queue.length; index++) {
-            const id = queue[index];
-            for (const edge of graph.aristas.filter(item => item.desde === id)) {
-                if (!depth.has(edge.hasta)) {
-                    depth.set(edge.hasta, depth.get(id) + 1);
-                    queue.push(edge.hasta);
-                }
-            }
-        }
-        let orphanDepth = Math.max(0, ...depth.values()) + 1;
-        for (const node of graph.nodos) if (!depth.has(node.id)) depth.set(node.id, orphanDepth++);
-        const rows = new Map();
-        for (const node of graph.nodos) {
-            const level = depth.get(node.id);
-            if (!rows.has(level)) rows.set(level, []);
-            rows.get(level).push(node);
-        }
-        const width = Math.max(600, Math.max(...[...rows.values()].map(row => row.length)) * 290 + 80);
-        const height = (Math.max(...rows.keys()) + 1) * 125 + 60;
-        svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
-        const defs = svgElement('defs');
-        const marker = svgElement('marker', {id: 'graph-arrow', viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 6, markerHeight: 6, orient: 'auto-start-reverse'});
-        marker.append(svgElement('path', {d: 'M 0 0 L 10 5 L 0 10 z', fill: 'context-stroke'}));
-        defs.append(marker);
-        svg.append(defs);
-        const positions = new Map();
-        for (const [level, row] of rows) row.forEach((node, i) => positions.set(node.id, {x: (width - row.length * 290) / 2 + i * 290 + 20, y: level * 125 + 24}));
-        for (const edge of graph.aristas) {
-            const from = positions.get(edge.desde), to = positions.get(edge.hasta);
-            if (!from || !to) continue;
-            const x1 = from.x + 125, y1 = from.y + 76, x2 = to.x + 125, y2 = to.y;
-            const backwards = y2 <= y1;
-            const d = backwards ? `M ${from.x + 250} ${from.y + 38} C ${width - 8} ${from.y + 38},${width - 8} ${to.y + 38},${to.x + 250} ${to.y + 38}` : `M ${x1} ${y1} C ${x1} ${y1 + 25},${x2} ${y2 - 25},${x2} ${y2}`;
-            const path = svgElement('path', {d, class: 'sim-graph-edge', 'marker-end': 'url(#graph-arrow)'});
-            svg.append(path);
-            edgeElements.push({edge, element: path});
-            if (edge.rama) {
-                const label = svgElement('text', {x: backwards ? width - 12 : (x1 + x2) / 2 + 9, y: backwards ? (from.y + to.y) / 2 + 38 : (y1 + y2) / 2 + 4, class: 'sim-graph-edge-label', 'text-anchor': backwards ? 'end' : 'start'});
-                label.textContent = edge.rama;
-                svg.append(label);
-            }
-        }
-        for (const node of graph.nodos) {
-            const position = positions.get(node.id);
-            const group = svgElement('g', {class: 'sim-graph-node', 'data-type': node.tipo, transform: `translate(${position.x} ${position.y})`, tabindex: 0, role: 'button', 'aria-label': node.etiqueta});
-            group.append(svgElement('rect', {width: 250, height: 76, rx: node.tipo === 'fin' ? 30 : 12}));
-            const title = svgElement('title');
-            title.textContent = `${node.etiqueta} (${node.id})`;
-            group.append(title);
-            const wrapped = lines(node.etiqueta);
-            wrapped.slice(0, 4).forEach((line, i) => {
-                const text = svgElement('text', {x: 125, y: 38 - (Math.min(wrapped.length, 4) - 1) * 8 + i * 16, 'text-anchor': 'middle', 'dominant-baseline': 'middle'});
-                text.textContent = line;
-                group.append(text);
-            });
-            const inspect = () => {
-                if (!simulation) return void ($('step-description').textContent = node.etiqueta);
-                const indexes = simulation.pasos.map((step, i) => step.nodo === node.id ? i : -1).filter(i => i >= 0);
-                const index = indexes.find(i => i > current) ?? indexes[0];
-                if (index !== undefined) selectStep(index);
-                else $('step-description').textContent = `${node.etiqueta}: este nodo no se recorrió en la simulación.`;
-            };
-            group.addEventListener('click', inspect);
-            group.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); inspect(); } });
-            nodeElements.set(node.id, group);
-            svg.append(group);
-        }
-        svg.style.width = `${width}px`;
     }
     function clearSimulation() {
         if (!simulation) return;
@@ -345,8 +254,7 @@
         $('step-description').textContent = 'Volvé a simular para inspeccionar este escenario.';
         $('step-events').textContent = '';
         $('sim-status').textContent = '';
-        for (const group of nodeElements.values()) group.classList.remove('is-current', 'is-visited');
-        for (const {element: path} of edgeElements) path.classList.remove('is-current');
+        window.shooterGraphEditor?.showStep({pasos:[], current:-1});
     }
     function renderState(before, after) {
         $('state-inspector').hidden = false;
@@ -382,12 +290,7 @@
         $('step-label').textContent = step ? `Paso ${current + 1} de ${total} · Turno ${step.turno}${step.actor ? ` · ${step.actor === 'jugador' ? 'Jugador' : 'Rival'}` : ''}` : `Estado inicial · ${total} pasos en la simulación`;
         $('step-description').textContent = step?.detalle || 'Manos preparadas. Avanzá al siguiente nodo para iniciar la resolución.';
         $('step-events').textContent = step ? [step.rama && `Salida: ${step.rama}`, step.eventos?.length && `Momentos: ${step.eventos.join(' · ')}`].filter(Boolean).join(' · ') : '';
-        const visited = new Set(simulation.pasos.slice(0, current + 1).map(item => item.nodo));
-        for (const [id, group] of nodeElements) {
-            group.classList.toggle('is-current', id === step?.nodo);
-            group.classList.toggle('is-visited', visited.has(id));
-        }
-        for (const {edge, element: path} of edgeElements) path.classList.toggle('is-current', previous?.nodo === edge.desde && step?.nodo === edge.hasta);
+        window.shooterGraphEditor.showStep({pasos:simulation.pasos, current});
         const list = $('trace-list');
         list.replaceChildren();
         const start = Math.max(0, current - 15);
@@ -405,12 +308,16 @@
         renderState(previous?.estado || simulation.inicial, step?.estado || simulation.inicial);
     }
     function centerCurrentNode() {
-        const id = simulation?.pasos[current]?.nodo || graph?.inicio;
-        nodeElements.get(id)?.scrollIntoView({block: 'center', inline: 'center', behavior: 'instant'});
+        window.shooterGraphEditor.centerCurrentNode(simulation?.pasos[current]?.nodo || graph?.inicio);
     }
+    window.addEventListener('shooter-graph-change', event => {
+        graph = event.detail;
+        clearSimulation();
+    });
     $('sim-form').addEventListener('submit', async event => {
         event.preventDefault();
         if (busy) return;
+        if (window.shooterGraphEditor.pending) return void ($('sim-status').textContent = 'Esperá a que termine la operación del grafo.');
         if (!hand.jugador.some(Boolean) && !hand.enemigo.some(Boolean)) return void ($('sim-status').textContent = 'Agregá al menos una carta a alguna de las dos manos.');
         setBusy(true);
         $('sim-status').textContent = 'El backend está resolviendo la mano…';
@@ -434,11 +341,13 @@
     $('next-step').addEventListener('click', () => { selectStep(current + 1); centerCurrentNode(); });
     $('end-step').addEventListener('click', () => { selectStep(simulation.pasos.length - 1); centerCurrentNode(); });
     $('step-range').addEventListener('input', event => selectStep(Number(event.target.value) - 1));
-    $('fit-graph').addEventListener('click', () => { $('combat-graph').style.width = `${Math.max(480, $('graph-viewport').clientWidth)}px`; });
-    $('center-node').addEventListener('click', centerCurrentNode);
     for (const side of sides) makeParticipant(side);
     (async () => {
-        try { graph = await request('/simulador/grafo'); renderGraph(); }
+        try {
+            if (!window.shooterGraphEditor?.setGraph) await new Promise(resolve => window.addEventListener('shooter-editor-ready', resolve, {once:true}));
+            graph = await request('/simulador/grafo');
+            window.shooterGraphEditor.setGraph(graph);
+        }
         catch (error) { $('sim-status').textContent = error.message; }
         await loadCatalogs();
     })();

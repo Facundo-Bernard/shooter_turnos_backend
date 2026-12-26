@@ -11,6 +11,8 @@
     <link rel="stylesheet" href="/admin/shooter-simulador.css">
     <script src="/admin/shooter-shell.js" defer></script>
     <script src="/admin/shooter-simulador.js" defer></script>
+    <link rel="stylesheet" href="/admin/grafo-editor/editor.css">
+    <script src="/admin/grafo-editor/editor.js" defer></script>
 </head>
 <body class="shooter-weapons shooter-simulator">
 <main>
@@ -33,9 +35,7 @@
     </section>
     <section class="sim-workspace" aria-label="Recorrido del grafo">
         <div class="sim-graph-panel">
-            <div class="sim-panel-heading"><h2>Grafo de resolución</h2><button type="button" id="fit-graph">Ajustar ancho</button><button type="button" id="center-node">Centrar nodo</button></div>
-            <p class="sim-hint">Los nodos dorados indican el paso actual; los recorridos quedan marcados. Podés elegir un nodo para inspeccionar su ejecución.</p>
-            <div id="graph-viewport" class="sim-graph-viewport" tabindex="0" aria-label="Diagrama desplazable del grafo de combate"><svg id="combat-graph" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Grafo de resolución de una mano"></svg></div>
+            <div id="shooter-graph-editor"></div>
         </div>
         <div class="sim-trace-panel">
             <h2>Recorrido</h2>
