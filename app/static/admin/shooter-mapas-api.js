@@ -1,16 +1,5 @@
 async function shooterMapasApi(path, payload) {
-    const headers = {Accept: "application/json"};
-    for (const storage of [localStorage, sessionStorage]) {
-        try {
-            const session = JSON.parse(storage.getItem("asistodo_operador_session") || "null");
-            if (session?.token) {
-                headers.Authorization = `Bearer ${session.token}`;
-                break;
-            }
-        } catch {
-            // El backend también admite la cookie de sesión del panel.
-        }
-    }
+    const headers = {Accept: "application/json", ...window.shooterSession.headers()};
     if (payload !== undefined) headers["Content-Type"] = "application/json";
     const response = await fetch(`/api/admin/shooter${path}`, {
         method: payload === undefined ? "GET" : "POST",

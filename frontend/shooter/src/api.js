@@ -1,17 +1,12 @@
 const base = '/api/admin/shooter';
 export async function request(path, body, method = 'POST') {
-    let token;
-    for (const storage of [localStorage, sessionStorage]) {
-        try {token = JSON.parse(storage.getItem('asistodo_operador_session') || 'null')?.token;} catch { /* Puede no haber sesión aquí. */ }
-        if (token) break;
-    }
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 15000);
     try {
         const response = await fetch(base + path, {
             signal: controller.signal,
             method: body === undefined ? 'GET' : method,
-            headers: {'Content-Type': 'application/json', ...(token ? {Authorization: 'Bearer ' + token} : {})},
+            headers: {'Content-Type': 'application/json', ...globalThis.shooterSession?.headers()},
             ...(body === undefined ? {} : {body: JSON.stringify(body)}),
         });
         const data = await response.json();

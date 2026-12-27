@@ -29,7 +29,9 @@ docker compose -f compose.local.yml logs --tail 50 backend
 
 La primera compilación puede demorar unos minutos. Cuando `backend` y `mongo` figuren como `healthy`, buscá la línea **Panel local** en los logs. Abrí la URL completa que aparece ahí. Inicia una sesión de administrador local y te lleva al panel. Elegí **Shooter por turnos** para entrar a **Cartas**, **Efectos y pasivas**, **Acciones**, **Momentos** o **Variables**.
 
-El puerto por defecto es `8098`. Podés comprobar el backend en [127.0.0.1:8098/health](http://127.0.0.1:8098/health). El enlace de acceso es propio de cada arranque del backend y la sesión dura ocho horas. Si reiniciás el backend o vence la sesión, consultá los logs y volvé a abrir el enlace actual.
+El puerto por defecto es `8098`. Podés comprobar el backend en [127.0.0.1:8098/health](http://127.0.0.1:8098/health). El enlace de acceso es propio de cada arranque. La sesión local se guarda en el navegador durante ocho horas y sigue siendo válida al reiniciar el backend con el mismo volumen `shooter_auth`. Usá siempre `127.0.0.1` y el mismo puerto para recuperar esa sesión. Al vencer, abrí el enlace actual de los logs.
+
+Para iniciar sesión con una cuenta del Autenticador Central en este entorno, configurá `AUTH_SERVICE_URL` con la URL del servicio alcanzable desde Docker y `SHOOTER_CENTRAL_JWT_SECRET` con la clave de verificación correspondiente al entorno de desarrollo. Guardá estos valores en el `.env` local.
 
 ## Detener y volver a levantar
 

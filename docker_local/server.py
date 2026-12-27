@@ -6,6 +6,7 @@ import os
 import secrets
 from contextlib import asynccontextmanager
 from datetime import timedelta
+from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse
@@ -27,10 +28,22 @@ operador = {
 }
 
 
+def clave_firma_local() -> str:
+    archivo = Path.home() / ".shooter-jwt-secret"
+    try:
+        descriptor = os.open(archivo, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        with os.fdopen(descriptor, "w", encoding="ascii") as salida:
+            clave = secrets.token_urlsafe(48)
+            salida.write(clave)
+            return clave
+    except FileExistsError:
+        return archivo.read_text(encoding="ascii").strip()
+
+
 @asynccontextmanager
 async def lifespan(_app):
-    settings.JWT_SECRET = secrets.token_urlsafe(48)
-    settings.JWT_SECRET_FALLBACK = None
+    settings.JWT_SECRET = clave_firma_local()
+    settings.JWT_SECRET_FALLBACK = os.environ.get("SHOOTER_CENTRAL_JWT_SECRET") or None
     await connect_to_mongo()
     try:
         await asegurar_catalogos(get_database())

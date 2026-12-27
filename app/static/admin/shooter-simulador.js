@@ -16,20 +16,11 @@
         if (className) node.className = className;
         return node;
     }
-    function headers() {
-        for (const storage of [localStorage, sessionStorage]) {
-            try {
-                const token = JSON.parse(storage.getItem('asistodo_operador_session') || 'null')?.token;
-                if (token) return {Authorization: 'Bearer ' + token};
-            } catch {}
-        }
-        return {};
-    }
     async function request(path, options = {}) {
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), 15000);
         try {
-            const response = await fetch(api + path, {...options, signal:controller.signal, headers:{...headers(),...options.headers}});
+            const response = await fetch(api + path, {...options, signal:controller.signal, headers:{...window.shooterSession.headers(),...options.headers}});
             const body = await response.json().catch(() => null);
             if (!response.ok) {
                 if ([401,403].includes(response.status)) throw Error('Ingresá al panel con una cuenta administradora para usar el simulador.');

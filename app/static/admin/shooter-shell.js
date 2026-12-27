@@ -30,11 +30,7 @@
     const header = document.createElement('header');
     header.className = 'shooter-header';
     header.innerHTML = `<a class="shooter-summary" href="/admin/juegos">${icon('back')}Resumen</a><div><strong>Shooter por turnos</strong><span>Editor de cartas y acciones</span></div><div class="shooter-operator"><strong></strong><span></span></div>`;
-    let session;
-    for (const storage of [localStorage, sessionStorage]) {
-        try { session = JSON.parse(storage.getItem('asistodo_operador_session') || 'null'); } catch {}
-        if (session) break;
-    }
+    const session = window.shooterSession.read();
     header.querySelector('.shooter-operator strong').textContent = session?.user || 'Operador';
     header.querySelector('.shooter-operator span').textContent = session?.email || '';
     const tabs = document.createElement('nav');

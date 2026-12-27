@@ -12,6 +12,7 @@ button{cursor:pointer}img{max-width:180px;max-height:130px;object-fit:contain}#s
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/admin/shooter-panel.css">
+<script src="/admin/shooter-session.js"></script>
 <script src="/admin/shooter-shell.js" defer></script>
 </head>
 <body class="shooter-weapons"><main>
@@ -32,15 +33,8 @@ button{cursor:pointer}img{max-width:180px;max-height:130px;object-fit:contain}#s
 <script>
 const $=id=>document.getElementById(id),base='/api/admin/shooter/armas';
 let editing=null, imageUrl='',offset=0;
-function headers(){
-  let token;
-  for(const storage of [localStorage,sessionStorage]){
-    try{token=JSON.parse(storage.getItem('asistodo_operador_session')||'null')?.token;if(token)break}catch{}
-  }
-  return token?{Authorization:'Bearer '+token}:{};
-}
 async function request(url,options={}){
-  const response=await fetch(url,{...options,headers:{...headers(),...options.headers}});
+  const response=await fetch(url,{...options,headers:{...window.shooterSession.headers(),...options.headers}});
   if(!response.ok){
     let data;try{data=await response.json()}catch{}
     throw Error(response.status===401||response.status===403?'Ingresá al panel con una cuenta administradora.':typeof data?.detail==='string'?data.detail:'Error '+response.status);
