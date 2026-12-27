@@ -25,36 +25,6 @@
       "version": 1
     }
   ],
-  "shooter_efectos": [
-    {
-      "_id": "shooter_pdf_v1_efecto_escudo_gambito",
-      "acciones": [
-        {
-          "accion_id": "AFECTAR_DISPAROS",
-          "parametros": {
-            "objetivo": "propio",
-            "seleccion": "actual",
-            "operacion": "sumar",
-            "cantidad": {
-              "tipo": "fijo",
-              "valor": 2.0
-            },
-            "costo_extra": "gratuito"
-          },
-          "disparador": "ANTES_DE_ATACAR",
-          "duracion": "proximo_uso",
-          "turnos": null,
-          "recurrente": false,
-          "condicion": null
-        }
-      ],
-      "descripcion": "Después de bloquear, el próximo ataque suma dos disparos gratuitos. Fuente: PDF páginas 7 y 26–27.",
-      "imagen": "",
-      "nombre": "Balas extra de Escudo gambito",
-      "tipo": "efecto",
-      "version": 1
-    }
-  ],
   "shooter_cartas": [
     {
       "_id": "shooter_pdf_v1_principal_cambio_calculado",
@@ -991,6 +961,840 @@
       "version": 2
     }
   ],
+  "shooter_catalogos": [
+    {
+      "_id": "momentos",
+      "version": 1,
+      "definiciones": [
+        {
+          "id": "AL_INICIAR_COMBATE",
+          "etiqueta": "Al iniciar combate",
+          "descripcion": "Se crea el enfrentamiento."
+        },
+        {
+          "id": "AL_INICIAR_MANO",
+          "etiqueta": "Al iniciar mano",
+          "descripcion": "Se confirma el comienzo de una mano."
+        },
+        {
+          "id": "AL_ROBAR_CARTA",
+          "etiqueta": "Al robar carta",
+          "descripcion": "Una carta ingresa en la mano."
+        },
+        {
+          "id": "AL_INICIAR_TURNO",
+          "etiqueta": "Al iniciar turno",
+          "descripcion": "Comienza un turno."
+        },
+        {
+          "id": "AL_REVELAR_CARTAS",
+          "etiqueta": "Al revelar cartas",
+          "descripcion": "Se confirman las decisiones de ambos participantes."
+        },
+        {
+          "id": "ANTES_DE_EJECUTAR_CARTA",
+          "etiqueta": "Antes de ejecutar carta",
+          "descripcion": "Se prepara la resolución de una carta."
+        },
+        {
+          "id": "AL_EJECUTAR_CARTA",
+          "etiqueta": "Al ejecutar carta",
+          "descripcion": "Se utiliza una carta."
+        },
+        {
+          "id": "ANTES_DE_ATACAR",
+          "etiqueta": "Antes de atacar",
+          "descripcion": "Se calculan las características del ataque."
+        },
+        {
+          "id": "AL_DISPARAR",
+          "etiqueta": "Al disparar",
+          "descripcion": "Se registra un disparo del juego."
+        },
+        {
+          "id": "AL_IMPACTAR",
+          "etiqueta": "Al impactar",
+          "descripcion": "Un disparo acierta."
+        },
+        {
+          "id": "ANTES_DE_RECIBIR_DAÑO",
+          "etiqueta": "Antes de recibir daño",
+          "descripcion": "Se calculan defensas y mitigaciones."
+        },
+        {
+          "id": "AL_RECIBIR_DAÑO",
+          "etiqueta": "Al recibir daño",
+          "descripcion": "Se registra el daño efectivo."
+        },
+        {
+          "id": "AL_BLOQUEAR",
+          "etiqueta": "Al bloquear",
+          "descripcion": "Se bloquea un ataque."
+        },
+        {
+          "id": "AL_RECARGAR",
+          "etiqueta": "Al recargar",
+          "descripcion": "Una recarga modifica la munición."
+        },
+        {
+          "id": "AL_CAMBIAR_ARMA",
+          "etiqueta": "Al cambiar arma",
+          "descripcion": "Se equipa otra arma del juego."
+        },
+        {
+          "id": "AL_AGOTAR_MUNICION",
+          "etiqueta": "Al agotar munición",
+          "descripcion": "El cargador queda vacío."
+        },
+        {
+          "id": "AL_AGOTAR_MANO",
+          "etiqueta": "Al agotar mano",
+          "descripcion": "Un participante se queda sin cartas."
+        },
+        {
+          "id": "AL_FINALIZAR_TURNO",
+          "etiqueta": "Al finalizar turno",
+          "descripcion": "Termina de resolverse el turno."
+        },
+        {
+          "id": "AL_FINALIZAR_MANO",
+          "etiqueta": "Al finalizar mano",
+          "descripcion": "Ambos participantes agotan sus manos."
+        },
+        {
+          "id": "AL_FINALIZAR_COMBATE",
+          "etiqueta": "Al finalizar combate",
+          "descripcion": "Se determina el resultado del enfrentamiento."
+        }
+      ]
+    },
+    {
+      "_id": "variables",
+      "version": 1,
+      "definiciones": [
+        {
+          "id": "combate.id",
+          "grupo": "Combate",
+          "etiqueta": "Identificador",
+          "tipo": "texto",
+          "anulable": false,
+          "descripcion": "Identificador del encuentro.",
+          "ejemplo": "combate_001"
+        },
+        {
+          "id": "combate.fase",
+          "grupo": "Combate",
+          "etiqueta": "Fase actual",
+          "tipo": "enumeracion",
+          "anulable": false,
+          "descripcion": "Fase vigente del encuentro.",
+          "ejemplo": "SELECCION_CARTA"
+        },
+        {
+          "id": "combate.numero_mano",
+          "grupo": "Combate",
+          "etiqueta": "Número de mano",
+          "tipo": "entero",
+          "anulable": false,
+          "descripcion": "Número de la mano activa.",
+          "ejemplo": 2
+        },
+        {
+          "id": "combate.numero_turno",
+          "grupo": "Combate",
+          "etiqueta": "Número de turno",
+          "tipo": "entero",
+          "anulable": false,
+          "descripcion": "Turno acumulado del combate.",
+          "ejemplo": 7
+        },
+        {
+          "id": "combate.turno_en_mano",
+          "grupo": "Combate",
+          "etiqueta": "Turno dentro de la mano",
+          "tipo": "entero",
+          "anulable": false,
+          "descripcion": "Turno de la mano activa.",
+          "ejemplo": 3
+        },
+        {
+          "id": "combate.grafo_id",
+          "grupo": "Combate",
+          "etiqueta": "Grafo activo",
+          "tipo": "texto",
+          "anulable": false,
+          "descripcion": "Identificador del grafo de combate.",
+          "ejemplo": "combate_estandar"
+        },
+        {
+          "id": "combate.nodo_id",
+          "grupo": "Combate",
+          "etiqueta": "Nodo actual",
+          "tipo": "texto",
+          "anulable": false,
+          "descripcion": "Identificador del nodo vigente.",
+          "ejemplo": "esperar_jugador"
+        },
+        {
+          "id": "combate.resultado",
+          "grupo": "Combate",
+          "etiqueta": "Resultado",
+          "tipo": "enumeracion",
+          "anulable": false,
+          "descripcion": "Estado del resultado del encuentro.",
+          "ejemplo": "EN_CURSO"
+        },
+        {
+          "id": "propio.vida_actual",
+          "grupo": "Combatientes",
+          "etiqueta": "Propio · Vida actual",
+          "tipo": "numero",
+          "anulable": false,
+          "descripcion": "Vida disponible del combatiente.",
+          "ejemplo": 150
+        },
+        {
+          "id": "propio.vida_maxima",
+          "grupo": "Combatientes",
+          "etiqueta": "Propio · Vida máxima",
+          "tipo": "numero",
+          "anulable": false,
+          "descripcion": "Límite actual de vida.",
+          "ejemplo": 200
+        },
+        {
+          "id": "propio.vida_faltante",
+          "grupo": "Combatientes",
+          "etiqueta": "Propio · Vida faltante",
+          "tipo": "numero",
+          "anulable": false,
+          "descripcion": "Diferencia entre la vida máxima y la actual.",
+          "ejemplo": 50
+        },
+        {
+          "id": "propio.resistencia",
+          "grupo": "Combatientes",
+          "etiqueta": "Propio · Resistencia",
+          "tipo": "decimal",
+          "anulable": false,
+          "descripcion": "Proporción de resistencia entre 0 y 1.",
+          "ejemplo": 0.15
+        },
+        {
+          "id": "propio.armas_disponibles",
+          "grupo": "Combatientes",
+          "etiqueta": "Propio · Armas disponibles",
+          "tipo": "lista",
+          "anulable": false,
+          "descripcion": "Identificadores de las instancias disponibles.",
+          "ejemplo": [
+            "rifle",
+            "pistola",
+            "escopeta"
+          ]
+        },
+        {
+          "id": "propio.partes_del_cuerpo",
+          "grupo": "Combatientes",
+          "etiqueta": "Propio · Partes del cuerpo",
+          "tipo": "lista",
+          "anulable": false,
+          "descripcion": "Partes del combatiente modeladas por el juego.",
+          "ejemplo": [
+            "torso",
+            "extremidades"
+          ]
+        },
+        {
+          "id": "propio.estados_activos",
+          "grupo": "Combatientes",
+          "etiqueta": "Propio · Estados activos",
+          "tipo": "lista",
+          "anulable": false,
+          "descripcion": "Estados aplicados al combatiente.",
+          "ejemplo": [
+            "envenenado"
+          ]
+        },
+        {
+          "id": "propio.pasivas",
+          "grupo": "Combatientes",
+          "etiqueta": "Propio · Pasivas",
+          "tipo": "lista",
+          "anulable": false,
+          "descripcion": "Identificadores de efectos pasivos.",
+          "ejemplo": [
+            "pistolero"
+          ]
+        },
+        {
+          "id": "propio.arma_equipada",
+          "grupo": "Combatientes",
+          "etiqueta": "Propio · Arma equipada",
+          "tipo": "texto",
+          "anulable": true,
+          "descripcion": "Identificador de la instancia equipada.",
+          "ejemplo": "rifle"
+        },
+        {
+          "id": "propio.mazo",
+          "grupo": "Cartas",
+          "etiqueta": "Propio · Mazo",
+          "tipo": "lista",
+          "anulable": false,
+          "descripcion": "Instancias de cartas ordenadas en el mazo.",
+          "ejemplo": [
+            "carta_001"
+          ]
+        },
+        {
+          "id": "propio.mano",
+          "grupo": "Cartas",
+          "etiqueta": "Propio · Mano",
+          "tipo": "lista",
+          "anulable": false,
+          "descripcion": "Instancias de cartas ordenadas en la mano.",
+          "ejemplo": [
+            "carta_002"
+          ]
+        },
+        {
+          "id": "propio.cementerio",
+          "grupo": "Cartas",
+          "etiqueta": "Propio · Cementerio",
+          "tipo": "lista",
+          "anulable": false,
+          "descripcion": "Instancias de cartas ordenadas en el descarte.",
+          "ejemplo": [
+            "carta_003"
+          ]
+        },
+        {
+          "id": "propio.cartas_en_mano",
+          "grupo": "Cartas",
+          "etiqueta": "Propio · Cantidad en mano",
+          "tipo": "entero",
+          "anulable": false,
+          "descripcion": "Número de cartas en la mano.",
+          "ejemplo": 4
+        },
+        {
+          "id": "propio.carta_seleccionada",
+          "grupo": "Cartas",
+          "etiqueta": "Propio · Carta seleccionada",
+          "tipo": "texto",
+          "anulable": true,
+          "descripcion": "Identificador de la instancia seleccionada.",
+          "ejemplo": "carta_001"
+        },
+        {
+          "id": "propio.carta_anterior",
+          "grupo": "Cartas",
+          "etiqueta": "Propio · Carta anterior",
+          "tipo": "texto",
+          "anulable": true,
+          "descripcion": "Identificador de la jugada anterior en el historial.",
+          "ejemplo": "carta_001"
+        },
+        {
+          "id": "rival.vida_actual",
+          "grupo": "Combatientes",
+          "etiqueta": "Rival · Vida actual",
+          "tipo": "numero",
+          "anulable": false,
+          "descripcion": "Vida disponible del combatiente.",
+          "ejemplo": 150
+        },
+        {
+          "id": "rival.vida_maxima",
+          "grupo": "Combatientes",
+          "etiqueta": "Rival · Vida máxima",
+          "tipo": "numero",
+          "anulable": false,
+          "descripcion": "Límite actual de vida.",
+          "ejemplo": 200
+        },
+        {
+          "id": "rival.vida_faltante",
+          "grupo": "Combatientes",
+          "etiqueta": "Rival · Vida faltante",
+          "tipo": "numero",
+          "anulable": false,
+          "descripcion": "Diferencia entre la vida máxima y la actual.",
+          "ejemplo": 50
+        },
+        {
+          "id": "rival.resistencia",
+          "grupo": "Combatientes",
+          "etiqueta": "Rival · Resistencia",
+          "tipo": "decimal",
+          "anulable": false,
+          "descripcion": "Proporción de resistencia entre 0 y 1.",
+          "ejemplo": 0.15
+        },
+        {
+          "id": "rival.armas_disponibles",
+          "grupo": "Combatientes",
+          "etiqueta": "Rival · Armas disponibles",
+          "tipo": "lista",
+          "anulable": false,
+          "descripcion": "Identificadores de las instancias disponibles.",
+          "ejemplo": [
+            "rifle",
+            "pistola",
+            "escopeta"
+          ]
+        },
+        {
+          "id": "rival.partes_del_cuerpo",
+          "grupo": "Combatientes",
+          "etiqueta": "Rival · Partes del cuerpo",
+          "tipo": "lista",
+          "anulable": false,
+          "descripcion": "Partes del combatiente modeladas por el juego.",
+          "ejemplo": [
+            "torso",
+            "extremidades"
+          ]
+        },
+        {
+          "id": "rival.estados_activos",
+          "grupo": "Combatientes",
+          "etiqueta": "Rival · Estados activos",
+          "tipo": "lista",
+          "anulable": false,
+          "descripcion": "Estados aplicados al combatiente.",
+          "ejemplo": [
+            "envenenado"
+          ]
+        },
+        {
+          "id": "rival.pasivas",
+          "grupo": "Combatientes",
+          "etiqueta": "Rival · Pasivas",
+          "tipo": "lista",
+          "anulable": false,
+          "descripcion": "Identificadores de efectos pasivos.",
+          "ejemplo": [
+            "pistolero"
+          ]
+        },
+        {
+          "id": "rival.arma_equipada",
+          "grupo": "Combatientes",
+          "etiqueta": "Rival · Arma equipada",
+          "tipo": "texto",
+          "anulable": true,
+          "descripcion": "Identificador de la instancia equipada.",
+          "ejemplo": "rifle"
+        },
+        {
+          "id": "rival.mazo",
+          "grupo": "Cartas",
+          "etiqueta": "Rival · Mazo",
+          "tipo": "lista",
+          "anulable": false,
+          "descripcion": "Instancias de cartas ordenadas en el mazo.",
+          "ejemplo": [
+            "carta_001"
+          ]
+        },
+        {
+          "id": "rival.mano",
+          "grupo": "Cartas",
+          "etiqueta": "Rival · Mano",
+          "tipo": "lista",
+          "anulable": false,
+          "descripcion": "Instancias de cartas ordenadas en la mano.",
+          "ejemplo": [
+            "carta_002"
+          ]
+        },
+        {
+          "id": "rival.cementerio",
+          "grupo": "Cartas",
+          "etiqueta": "Rival · Cementerio",
+          "tipo": "lista",
+          "anulable": false,
+          "descripcion": "Instancias de cartas ordenadas en el descarte.",
+          "ejemplo": [
+            "carta_003"
+          ]
+        },
+        {
+          "id": "rival.cartas_en_mano",
+          "grupo": "Cartas",
+          "etiqueta": "Rival · Cantidad en mano",
+          "tipo": "entero",
+          "anulable": false,
+          "descripcion": "Número de cartas en la mano.",
+          "ejemplo": 4
+        },
+        {
+          "id": "rival.carta_seleccionada",
+          "grupo": "Cartas",
+          "etiqueta": "Rival · Carta seleccionada",
+          "tipo": "texto",
+          "anulable": true,
+          "descripcion": "Identificador de la instancia seleccionada.",
+          "ejemplo": "carta_001"
+        },
+        {
+          "id": "rival.carta_anterior",
+          "grupo": "Cartas",
+          "etiqueta": "Rival · Carta anterior",
+          "tipo": "texto",
+          "anulable": true,
+          "descripcion": "Identificador de la jugada anterior en el historial.",
+          "ejemplo": "carta_001"
+        },
+        {
+          "id": "arma_activa.dano_base",
+          "grupo": "Armas",
+          "etiqueta": "Daño base",
+          "tipo": "numero",
+          "anulable": false,
+          "descripcion": "Daño base del arma activa.",
+          "ejemplo": 10
+        },
+        {
+          "id": "arma_activa.capacidad_maxima",
+          "grupo": "Armas",
+          "etiqueta": "Capacidad máxima",
+          "tipo": "entero",
+          "anulable": false,
+          "descripcion": "Capacidad máxima configurada.",
+          "ejemplo": 10
+        },
+        {
+          "id": "arma_activa.capacidad_efectiva",
+          "grupo": "Armas",
+          "etiqueta": "Capacidad efectiva",
+          "tipo": "entero",
+          "anulable": false,
+          "descripcion": "Capacidad actual después de los modificadores.",
+          "ejemplo": 12
+        },
+        {
+          "id": "arma_activa.municion_actual",
+          "grupo": "Armas",
+          "etiqueta": "Munición actual",
+          "tipo": "entero",
+          "anulable": false,
+          "descripcion": "Munición disponible en el arma activa.",
+          "ejemplo": 6
+        },
+        {
+          "id": "arma_activa.costo_disparo",
+          "grupo": "Armas",
+          "etiqueta": "Costo por disparo",
+          "tipo": "entero",
+          "anulable": false,
+          "descripcion": "Munición que consume un disparo.",
+          "ejemplo": 1
+        },
+        {
+          "id": "arma_activa.precision",
+          "grupo": "Armas",
+          "etiqueta": "Precisión",
+          "tipo": "decimal",
+          "anulable": false,
+          "descripcion": "Proporción de acierto entre 0 y 1.",
+          "ejemplo": 1
+        },
+        {
+          "id": "arma_activa.penetracion",
+          "grupo": "Armas",
+          "etiqueta": "Penetración",
+          "tipo": "decimal",
+          "anulable": false,
+          "descripcion": "Proporción de penetración entre 0 y 1.",
+          "ejemplo": 0
+        },
+        {
+          "id": "carta_actual.modificadores",
+          "grupo": "Cartas",
+          "etiqueta": "Modificadores individuales",
+          "tipo": "lista",
+          "anulable": false,
+          "descripcion": "Modificadores asociados a la instancia de carta.",
+          "ejemplo": [
+            "aumento_dano"
+          ]
+        },
+        {
+          "id": "carta_actual.disparos",
+          "grupo": "Cartas",
+          "etiqueta": "Disparos de la carta actual",
+          "tipo": "entero",
+          "anulable": false,
+          "descripcion": "Cantidad de disparos configurados para la carta.",
+          "ejemplo": 6
+        },
+        {
+          "id": "carta_actual.categoria",
+          "grupo": "Cartas",
+          "etiqueta": "Carta actual · Categoría",
+          "tipo": "enumeracion",
+          "anulable": false,
+          "descripcion": "Categoría de la carta en ese momento del combate.",
+          "ejemplo": "ofensiva"
+        },
+        {
+          "id": "carta_anterior.categoria",
+          "grupo": "Cartas",
+          "etiqueta": "Carta anterior · Categoría",
+          "tipo": "enumeracion",
+          "anulable": false,
+          "descripcion": "Categoría de la carta en ese momento del combate.",
+          "ejemplo": "ofensiva"
+        },
+        {
+          "id": "carta_siguiente.categoria",
+          "grupo": "Cartas",
+          "etiqueta": "Carta siguiente · Categoría",
+          "tipo": "enumeracion",
+          "anulable": false,
+          "descripcion": "Categoría de la carta en ese momento del combate.",
+          "ejemplo": "ofensiva"
+        },
+        {
+          "id": "carta_siguiente_rival.categoria",
+          "grupo": "Cartas",
+          "etiqueta": "Siguiente carta rival · Categoría",
+          "tipo": "enumeracion",
+          "anulable": false,
+          "descripcion": "Categoría de la carta en ese momento del combate.",
+          "ejemplo": "ofensiva"
+        },
+        {
+          "id": "carta_actual_rival.categoria",
+          "grupo": "Cartas",
+          "etiqueta": "Carta rival revelada · Categoría",
+          "tipo": "enumeracion",
+          "anulable": false,
+          "descripcion": "Categoría de la carta en ese momento del combate.",
+          "ejemplo": "ofensiva"
+        },
+        {
+          "id": "carta_actual.tipo",
+          "grupo": "Cartas",
+          "etiqueta": "Tipo de carta actual",
+          "tipo": "texto",
+          "anulable": false,
+          "descripcion": "Tipo específico de la carta actual.",
+          "ejemplo": "disparo"
+        },
+        {
+          "id": "carta_siguiente.tipo",
+          "grupo": "Cartas",
+          "etiqueta": "Tipo de carta siguiente",
+          "tipo": "texto",
+          "anulable": false,
+          "descripcion": "Tipo específico de la próxima carta.",
+          "ejemplo": "disparo"
+        },
+        {
+          "id": "ataque.dano_base",
+          "grupo": "Resolución",
+          "etiqueta": "Daño base del ataque",
+          "tipo": "numero",
+          "anulable": false,
+          "descripcion": "Daño inicial antes de los modificadores.",
+          "ejemplo": 10
+        },
+        {
+          "id": "ataque.dano_final",
+          "grupo": "Resolución",
+          "etiqueta": "Daño final del ataque",
+          "tipo": "numero",
+          "anulable": false,
+          "descripcion": "Daño resultante tras los modificadores.",
+          "ejemplo": 30
+        },
+        {
+          "id": "ataque.cantidad_disparos",
+          "grupo": "Resolución",
+          "etiqueta": "Cantidad de disparos",
+          "tipo": "entero",
+          "anulable": false,
+          "descripcion": "Disparos de la acción en resolución.",
+          "ejemplo": 6
+        },
+        {
+          "id": "ataque.dano_por_disparo",
+          "grupo": "Resolución",
+          "etiqueta": "Daño por disparo",
+          "tipo": "numero",
+          "anulable": false,
+          "descripcion": "Daño calculado para un disparo.",
+          "ejemplo": 5
+        },
+        {
+          "id": "ataque.dano_recibido",
+          "grupo": "Resolución",
+          "etiqueta": "Daño recibido",
+          "tipo": "numero",
+          "anulable": false,
+          "descripcion": "Daño registrado como recibido.",
+          "ejemplo": 30
+        },
+        {
+          "id": "ataque.dano_bloqueado",
+          "grupo": "Resolución",
+          "etiqueta": "Daño bloqueado",
+          "tipo": "numero",
+          "anulable": false,
+          "descripcion": "Daño registrado como bloqueado.",
+          "ejemplo": 10
+        },
+        {
+          "id": "ataque.objetivo",
+          "grupo": "Resolución",
+          "etiqueta": "Objetivo seleccionado",
+          "tipo": "objeto",
+          "anulable": true,
+          "descripcion": "Objetivo del combate seleccionado para la acción.",
+          "ejemplo": {
+            "parte_id": "torso"
+          }
+        },
+        {
+          "id": "ataque.tipo",
+          "grupo": "Resolución",
+          "etiqueta": "Tipo de ataque",
+          "tipo": "texto",
+          "anulable": false,
+          "descripcion": "Tipo del ataque en resolución.",
+          "ejemplo": "disparo"
+        },
+        {
+          "id": "ataque.bloqueado",
+          "grupo": "Resolución",
+          "etiqueta": "Ataque bloqueado",
+          "tipo": "booleano",
+          "anulable": false,
+          "descripcion": "Indica si el ataque fue bloqueado.",
+          "ejemplo": false
+        },
+        {
+          "id": "ataque.impacto",
+          "grupo": "Resolución",
+          "etiqueta": "Impacto registrado",
+          "tipo": "booleano",
+          "anulable": false,
+          "descripcion": "Indica si se registró un impacto.",
+          "ejemplo": true
+        },
+        {
+          "id": "efectos.activos",
+          "grupo": "Efectos",
+          "etiqueta": "Efectos activos",
+          "tipo": "lista",
+          "anulable": false,
+          "descripcion": "Efectos actualmente vigentes.",
+          "ejemplo": [
+            "magia_blanca"
+          ]
+        },
+        {
+          "id": "efectos.pendientes",
+          "grupo": "Efectos",
+          "etiqueta": "Efectos pendientes",
+          "tipo": "lista",
+          "anulable": false,
+          "descripcion": "Efectos programados para un momento posterior.",
+          "ejemplo": [
+            "siguiente_ataque"
+          ]
+        },
+        {
+          "id": "efectos.acciones_pendientes",
+          "grupo": "Efectos",
+          "etiqueta": "Acciones pendientes",
+          "tipo": "lista",
+          "anulable": false,
+          "descripcion": "Acciones pendientes de ejecución.",
+          "ejemplo": [
+            "afectar_vida"
+          ]
+        },
+        {
+          "id": "efecto.usos_restantes",
+          "grupo": "Efectos",
+          "etiqueta": "Usos restantes",
+          "tipo": "entero",
+          "anulable": true,
+          "descripcion": "Usos disponibles del efecto evaluado.",
+          "ejemplo": 1
+        },
+        {
+          "id": "historial.cartas_ejecutadas",
+          "grupo": "Historial",
+          "etiqueta": "Cartas ejecutadas",
+          "tipo": "lista",
+          "anulable": false,
+          "descripcion": "Cartas resueltas en orden.",
+          "ejemplo": [
+            "recargar",
+            "defender"
+          ]
+        },
+        {
+          "id": "historial.eventos",
+          "grupo": "Historial",
+          "etiqueta": "Eventos ocurridos",
+          "tipo": "lista",
+          "anulable": false,
+          "descripcion": "Eventos del encuentro ordenados cronológicamente.",
+          "ejemplo": [
+            "AL_BLOQUEAR"
+          ]
+        },
+        {
+          "id": "historial.resultados",
+          "grupo": "Historial",
+          "etiqueta": "Resultados anteriores",
+          "tipo": "lista",
+          "anulable": false,
+          "descripcion": "Resultados registrados en orden.",
+          "ejemplo": [
+            20
+          ]
+        }
+      ]
+    }
+  ],
+  "shooter_efectos": [
+    {
+      "_id": "shooter_pdf_v1_efecto_escudo_gambito",
+      "acciones": [
+        {
+          "accion_id": "AFECTAR_DISPAROS",
+          "parametros": {
+            "objetivo": "propio",
+            "seleccion": "actual",
+            "operacion": "sumar",
+            "cantidad": {
+              "tipo": "fijo",
+              "valor": 2.0
+            },
+            "costo_extra": "gratuito"
+          },
+          "disparador": "ANTES_DE_ATACAR",
+          "duracion": "proximo_uso",
+          "turnos": null,
+          "recurrente": false,
+          "condicion": null
+        }
+      ],
+      "descripcion": "Después de bloquear, el próximo ataque suma dos disparos gratuitos. Fuente: PDF páginas 7 y 26–27.",
+      "imagen": "",
+      "nombre": "Balas extra de Escudo gambito",
+      "tipo": "efecto",
+      "version": 1
+    }
+  ],
   "shooter_grafos": [
     {
       "_id": "5e68eea0464d4d98bb17d5d49d9fcc34",
@@ -1684,5 +2488,7 @@
       "nombre": "Mano de combate editable",
       "version": 1
     }
-  ]
+  ],
+  "shooter_heatmaps": [],
+  "shooter_mapas": []
 }

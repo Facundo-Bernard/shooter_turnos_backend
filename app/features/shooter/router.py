@@ -3,6 +3,7 @@
 from uuid import uuid4
 import hashlib
 import json
+import os
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from motor.motor_asyncio import AsyncIOMotorDatabase
@@ -85,9 +86,11 @@ def carta_respuesta(documento):
 
 
 @router.post("/catalogo/cargar")
-async def cargar_catalogo_actual(db: AsyncIOMotorDatabase = Depends(get_database)):
+async def cargar_catalogo_actual(restaurar: bool = False, db: AsyncIOMotorDatabase = Depends(get_database)):
+    if restaurar and not os.environ.get("SHOOTER_LOCAL_PORT"):
+        raise HTTPException(403, "La restauración completa está disponible en Docker local")
     try:
-        return {"colecciones": await insertar_catalogo_actual(db)}
+        return {"colecciones": await insertar_catalogo_actual(db, restaurar=restaurar)}
     except (PyMongoError, OSError, ValueError) as error:
         raise HTTPException(503, "No se pudo completar la carga. Podés reintentar.") from error
 

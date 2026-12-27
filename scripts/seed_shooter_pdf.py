@@ -5,6 +5,7 @@ Sin --apply solo valida y muestra el plan. Nunca actualiza ni borra documentos
 existentes: los IDs de la semilla y $setOnInsert evitan duplicados y sobreescrituras.
 """
 import argparse
+import asyncio
 import hashlib
 import json
 import os
@@ -14,10 +15,12 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+from motor.motor_asyncio import AsyncIOMotorClient
 from pymongo import MongoClient
 from pymongo.errors import PyMongoError
 
 from app.features.shooter.armas import Arma
+from app.features.shooter.catalogos_documentos import insertar_catalogo_actual
 from app.features.shooter.schemas import Carta, Efecto
 
 DATA = ROOT / 'scripts/data/shooter_pdf.json'
@@ -162,10 +165,13 @@ def main(argv=None):
     parser.add_argument('--escenario', type=Path, help='Exportar configuración de una mano de prueba del perfil principal')
     parser.add_argument('--remedir-base', choices=('actual', 'maxima', 'faltante'), help='Decisión explícita para el 50%% de HP de Remedir')
     parser.add_argument('--cambio-apurado', choices=('dos-disparos', 'dano-doble'), help='Decisión explícita para daño básico × 2 de Cambio apurado')
+    parser.add_argument('--restaurar-exacto', action='store_true', help='Reemplazar el contenido Shooter de la base destino')
     parser.add_argument('--catalogo-actual', action='store_true', help='Cargar la copia del catálogo local incluido')
     parser.add_argument('--actualizar-descripciones', action='store_true', help='Con --apply actualiza solo descripciones principales existentes, sin insertar cartas ni cambiar acciones')
     parser.add_argument('--estricto', action='store_true', help='Abortar si el perfil contiene definiciones pendientes')
     args = parser.parse_args(argv)
+    if args.restaurar_exacto and not (args.apply and args.catalogo_actual):
+        parser.error('--restaurar-exacto requiere --apply y --catalogo-actual')
     if args.catalogo_actual and args.actualizar_descripciones:
         parser.error('Elegí un solo modo de carga')
     if args.apply and not args.database:
@@ -175,6 +181,11 @@ def main(argv=None):
     if args.perfil == 'respaldo' and (args.remedir_base or args.cambio_apurado):
         parser.error('Las decisiones de Remedir y Cambio apurado pertenecen al perfil principal')
     try:
+        if args.restaurar_exacto:
+            with AsyncIOMotorClient(args.uri, serverSelectionTimeoutMS=5000) as cliente:
+                resumen = asyncio.run(insertar_catalogo_actual(cliente[args.database], restaurar=True))
+            print(json.dumps(resumen, ensure_ascii=False))
+            return 0
         datos, documentos, pendientes = cargar_catalogo(args.perfil, decisiones={'remedir_base': args.remedir_base, 'cambio_apurado': args.cambio_apurado})
         if args.verificar_pdf and hashlib.sha256(args.verificar_pdf.read_bytes()).hexdigest() != datos['fuente']['sha256']:
             raise ValueError('El PDF no coincide con la fuente de esta semilla. Revisá los datos antes de cargar.')

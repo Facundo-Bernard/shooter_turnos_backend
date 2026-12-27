@@ -131,11 +131,12 @@ async def asegurar_catalogos(db):
     await actualizar_cartas_del_glosario(db["shooter_cartas"])
 
 
-async def insertar_catalogo_actual(db):
-    """Inserta el catálogo exportado sin reemplazar documentos editados."""
+async def insertar_catalogo_actual(db, *, restaurar=False):
+    """Aplica la copia local del Shooter."""
     ruta = Path(__file__).resolve().parents[3] / "scripts/data/shooter_catalogo_actual.json"
     datos = json.loads(ruta.read_text(encoding="utf-8"))
-    colecciones = ("shooter_armas", "shooter_efectos", "shooter_cartas", "shooter_grafos")
+    colecciones = ("shooter_armas", "shooter_efectos", "shooter_cartas", "shooter_grafos",
+                   "shooter_catalogos", "shooter_heatmaps", "shooter_mapas")
     if set(datos) != set(colecciones):
         raise ValueError("Colecciones de catálogo inválidas")
     for nombre in colecciones:
@@ -144,6 +145,12 @@ async def insertar_catalogo_actual(db):
             raise ValueError("Identificadores de catálogo inválidos")
     resumen = {}
     for nombre in colecciones:
+        if restaurar:
+            for documento in datos[nombre]:
+                await db[nombre].replace_one({"_id": documento["_id"]}, documento, upsert=True)
+            eliminados = await db[nombre].delete_many({"_id": {"$nin": [d["_id"] for d in datos[nombre]]}})
+            resumen[nombre] = {"restaurados": len(datos[nombre]), "eliminados": eliminados.deleted_count}
+            continue
         insertados = 0
         for documento in datos[nombre]:
             resultado = await db[nombre].update_one(

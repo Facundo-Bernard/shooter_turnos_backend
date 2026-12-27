@@ -469,10 +469,17 @@ export function montar(vista) {
     $('sim-form').addEventListener('change', clearSimulation);
     $('load-example').addEventListener('click', loadExample);
     $('reload-catalogs').addEventListener('click', async () => {
+        const local = ['127.0.0.1', 'localhost', '[::1]'].includes(window.location.hostname);
+        if (local && !window.confirm('¿Restaurar la copia del Shooter? Esto reemplaza cartas, armas, efectos, grafos, catálogos y mapas locales.')) return;
         setBusy(true);
         $('catalog-status').textContent = 'Insertando el catálogo incluido…';
         try {
-            await request('/catalogo/cargar', {method:'POST'});
+            await request(local ? '/catalogo/cargar?restaurar=true' : '/catalogo/cargar', {method:'POST'});
+            if (local) {
+                window.localStorage.removeItem('shooter.glosario.visibilidad');
+                window.location.reload();
+                return;
+            }
             await loadCatalogs();
         } catch (error) {
             $('catalog-status').textContent = error.message;
