@@ -100,6 +100,13 @@ class Modificador:
     arma: str | None = None
     carta: str | None = None
 
+    def vista(self):
+        accion = self.estado.accion
+        return dict(nombre=self.estado.nombre, descripcion=self.estado.descripcion,
+                    atributo=self.atributo, valor=self.valor,
+                    operacion=accion.parametros["operacion"], duracion=accion.duracion,
+                    arma=self.arma, carta=self.carta)
+
 
 @dataclass
 class Combatiente:
@@ -163,6 +170,7 @@ class Combatiente:
             descarte=[c.vista() for c in self.descarte],
             seleccionada=self.seleccionada.vista() if self.seleccionada else None,
             estados=list(dict.fromkeys(e.nombre for e in self.estados)),
+            modificadores=[mod.vista() for mod in self.modificadores],
             resistencia=self.atributo("resistencia"), precision=self.atributo("precision"),
             penetracion=self.atributo("penetracion"), mitigacion=self.atributo("mitigacion"),
         )
@@ -174,7 +182,9 @@ class Motor:
         self.cartas, self.armas, self.efectos = cartas, armas, efectos
         self.azar = Random(solicitud.semilla)
         self.restantes = LIMITES.copy()
+        self.mano = 1
         self.turno = 0
+        self.turno_en_mano = 0
         self.grafo = solicitud.grafo or GRAFO_BASE
         self.nodo = self.grafo.inicio
         self.resultado = None
@@ -216,7 +226,7 @@ class Motor:
         return {lado.nombre: lado.vista() for lado in self.lados}
 
     def ventana(self, lado, momento="AL_INICIAR_MANO"):
-        return EventoPreview(momento=momento, mano=1, turno=max(self.turno, 1),
+        return EventoPreview(momento=momento, mano=self.mano, turno=max(self.turno, 1),
                              jugada=lado.jugada, ataque=lado.ataque)
 
     def estados_de(self, lado, origen, padre=None, parametros=None):
@@ -230,8 +240,8 @@ class Motor:
         base = lado.ajustar("base", a.dano_base)
         final = lado.ajustar("final", base)
         variables = {
-            "combate.id": f"simulacion_{self.solicitud.semilla}", "combate.numero_mano": 1,
-            "combate.numero_turno": self.turno, "combate.turno_en_mano": self.turno,
+            "combate.id": f"simulacion_{self.solicitud.semilla}", "combate.numero_mano": self.mano,
+            "combate.numero_turno": self.turno, "combate.turno_en_mano": self.turno_en_mano,
             "combate.grafo_id": "simulador_mano", "combate.nodo_id": self.nodo,
             "combate.fase": "SELECCION_CARTA" if self.grafo.nodo(self.nodo).operacion == "revelar" else "RESOLUCION",
             "combate.resultado": self.resultado or "EN_CURSO",
@@ -653,6 +663,7 @@ class Motor:
         if nodo == "iniciar_turno":
             self.consumir("turnos")
             self.turno += 1
+            self.turno_en_mano += 1
             for lado in self.lados:
                 lado.anteriores = len(lado.mano)
                 lado.recibido = lado.bloqueado = lado.disparos = lado.gratis = 0
@@ -679,7 +690,7 @@ class Motor:
                 self.limpiar(lado, self.ventana(lado))
                 self.notas.append(f"{lado.nombre} · {len(lado.estados)} efectos")
         elif nodo == "contexto":
-            self.notas.append(f"Mano 1 · turno {self.turno}")
+            self.notas.append(f"Mano {self.mano} · turno {self.turno}")
         elif nodo == "al_revelar":
             self.emitir("AL_REVELAR_CARTAS")
         elif nodo == "aplicables":
@@ -774,7 +785,7 @@ class Motor:
             self.emitir("AL_FINALIZAR_MANO")
             self.consecuencias()
             for lado in self.lados:
-                self.limpiar(lado, self.ventana(lado).model_copy(update={"mano": 2}), cierre=True)
+                self.limpiar(lado, self.ventana(lado).model_copy(update={"mano": self.mano + 1}), cierre=True)
         elif nodo == "resultado":
             self.resultado = "victoria" if self.jugador.vida else "derrota" if self.enemigo.vida else "empate"
             self.notas.append(self.resultado)
@@ -782,6 +793,22 @@ class Motor:
             self.resultado = nodo
         else:
             raise RuntimeError(f"Nodo sin ejecución: {nodo}")
+
+    def avanzar(self):
+        nodo = self.grafo.nodo(self.nodo)
+        self.consumir("pasos")
+        self.notas, self.eventos = [], []
+        try:
+            rama = self.ejecutar_nodo()
+        except (AttributeError, KeyError, IndexError) as error:
+            raise ValueError(f"El nodo {nodo.etiqueta} ({nodo.id}) requiere un paso previo de preparación del combate") from error
+        if isinstance(rama, bool):
+            rama = "Sí" if rama else "No"
+        self.pasos.append(dict(
+            nodo=self.nodo, turno=self.turno, actor=self.actor.nombre if self.actor else None,
+            detalle=" · ".join(self.notas) or nodo.etiqueta, rama=rama, eventos=self.eventos, estado=self.foto(),
+        ))
+        self.nodo = self.grafo.siguiente(self.nodo, rama)
 
     def ejecutar(self):
         inicial = self.foto()
@@ -792,19 +819,7 @@ class Motor:
                 break
             if self.solicitud.interactiva and nodo.operacion == "revelar" and self.turno < 1:
                 raise ValueError("La mesa necesita iniciar el turno antes de revelar las cartas")
-            self.consumir("pasos")
-            self.notas, self.eventos = [], []
-            try:
-                rama = self.ejecutar_nodo()
-            except (AttributeError, KeyError, IndexError) as error:
-                raise ValueError(f"El nodo {nodo.etiqueta} ({nodo.id}) requiere un paso previo de preparación del combate") from error
-            if isinstance(rama, bool):
-                rama = "Sí" if rama else "No"
-            self.pasos.append(dict(
-                nodo=self.nodo, turno=self.turno, actor=self.actor.nombre if self.actor else None,
-                detalle=" · ".join(self.notas) or nodo.etiqueta, rama=rama, eventos=self.eventos, estado=self.foto(),
-            ))
-            self.nodo = self.grafo.siguiente(self.nodo, rama)
+            self.avanzar()
         return dict(semilla=self.solicitud.semilla, resultado=self.resultado, turnos=self.turno,
                     inicial=inicial, pasos=self.pasos, final=self.foto(),
                     disponibles={lado.nombre: [c.instancia for c in self.cartas_validas(lado)]

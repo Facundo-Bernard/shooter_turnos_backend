@@ -7,6 +7,14 @@
 .mesa-lados { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
 .mesa-lado { min-width:0; }
 .mesa-stats { color:var(--muted); font-size:14px; }
+.mesa-buffs { position:relative; display:flex; flex-wrap:wrap; align-items:center; gap:8px; color:var(--muted); font-size:12px; }
+.mesa-buffs ul { display:flex; flex-wrap:wrap; gap:6px; padding:0; margin:0; list-style:none; }
+.shooter-simulator button.mesa-buff { display:grid; place-items:center; width:36px; height:36px; padding:0; border-radius:7px; background:var(--bg); color:var(--accent); font-size:19px; }
+.shooter-simulator button.mesa-buff:hover, .shooter-simulator button.mesa-buff:focus-visible { border-color:var(--accent); }
+.shooter-simulator button.mesa-buff:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.mesa-buff-info { position:absolute; z-index:3; inset-inline-start:0; inset-block-start:100%; width:min(100%, 270px); box-sizing:border-box; overflow-wrap:anywhere; padding:10px 12px; color:var(--muted); background:var(--bg); border:1px solid var(--border); border-radius:8px; box-shadow:0 6px 20px #0006; }
+.mesa-buff-info > * { display:block; }
+.mesa-buff-info > strong { margin-bottom:4px; color:var(--text); }
 .mesa-drop { min-height:115px; margin:12px 0; padding:16px; background:var(--bg); border:1px dashed #72849c; border-radius:10px; display:flex; align-items:center; justify-content:center; }
 .mesa-drop p { color:var(--muted); font-size:14px; }
 .mesa-drop.mesa-preparada { border-color:var(--accent); border-style:solid; }

@@ -70,6 +70,38 @@ def test_una_mano_aplica_dano_a_ambos_y_no_reparte_otra():
     assert "mano_finalizada" == nodos(resultado)[-1]
 
 
+def test_buff_de_dano_de_mano_sigue_al_combatiente_si_cambia_de_arma():
+    mejora = accion("AFECTAR_DANO", {
+        "objetivo": "propio", "tipo": "final", "seleccion": "todas",
+        "operacion": "multiplicar", "valor": {"tipo": "fijo", "valor": 1.2},
+    }, duracion="mano")
+    cambio = accion("CAMBIAR_ARMA", {
+        "objetivo": "propio", "arma_destino": "especifica", "arma_id": "pistola",
+        "alcance": "equipada",
+    })
+    cartas = {
+        "buff": carta("buff", [mejora]),
+        "cambio": carta("cambio", [cambio]),
+        "disparo": carta("disparo", [tiros()]),
+    }
+    resultado = ejecutar(
+        config(jugador={"cartas": ["buff", "disparo", "cambio", "disparo"]},
+               enemigo={"cartas": ["disparo"]}),
+        cartas, {"rifle": arma(), "pistola": arma("pistola", dano=30)},
+    )
+
+    cierres = [paso["estado"] for paso in resultado["pasos"] if paso["nodo"] == "limpiar"]
+    assert cierres[1]["enemigo"]["vida"] == pytest.approx(88)
+    assert cierres[2]["jugador"]["arma_id"] == "pistola"
+    assert cierres[2]["jugador"]["modificadores"] == [{
+        "nombre": "buff", "descripcion": "", "atributo": "final", "valor": 1.2, "operacion": "multiplicar",
+        "duracion": "mano", "arma": None, "carta": None,
+    }]
+    assert resultado["final"]["enemigo"]["vida"] == pytest.approx(52)
+    assert resultado["final"]["jugador"]["vida"] == 90
+    assert resultado["final"]["jugador"]["modificadores"] == []
+
+
 def test_dano_simultaneo_se_consolida_despues_de_ambos_ejecutores():
     resultado = ejecutar(config(jugador={"vida": 10}, enemigo={"vida": 10}))
     assert resultado["resultado"] == "empate"

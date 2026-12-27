@@ -13,6 +13,7 @@ from app.core.database import get_database
 from app.core.dependencies import get_current_admin
 
 from .armas import collection as coleccion_armas, resultado as arma_respuesta
+from .grafo_mano import GRAFO_MANO
 from .simulacion import GRAFO, Simulacion, simular_mano
 from .simulacion_ejemplo import ejemplo
 from .simulacion_grafo import OPERACIONES, ValidarGrafo, NuevoGrafo, EdicionGrafo
@@ -171,6 +172,11 @@ async def previsualizar(preview: Preview, efectos=Depends(coleccion_efectos)):
 @router.get("/simulador/grafo")
 async def grafo_simulador():
     return GRAFO
+
+
+@router.get("/simulador/grafo-mano")
+async def grafo_mano_simulador():
+    return GRAFO_MANO
 
 
 @router.get("/simulador/ejemplo")

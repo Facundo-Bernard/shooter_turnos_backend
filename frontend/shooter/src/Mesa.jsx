@@ -1,11 +1,80 @@
-import React, {useEffect, useRef, useState} from 'react';
+import React, {useEffect, useId, useRef, useState} from 'react';
 import {request} from './api';
+import DiagramaNodos from './DiagramaNodos';
 import './mesa.css';
 
 const lados = [['jugador', 'Jugador 1'], ['enemigo', 'Jugador 2']];
 const nombres = {esperando_jugadas: 'Esperando las jugadas del turno', mano_finalizada: 'Mano completada', victoria: 'Ganó el jugador 1', derrota: 'Ganó el jugador 2', empate: 'Empate', sin_jugadas: 'No quedan jugadas válidas'};
 function Ficha({carta}) {
     return <><small>{carta.categoria}</small><strong>{carta.nombre}</strong><span>{carta.descripcion || 'Sin descripción.'}</span></>;
+}
+const atributos = {
+    base: ['✦', 'Daño base'], final: ['✦', 'Daño final'], recibido: ['◈', 'Daño recibido'],
+    resistencia: ['◈', 'Resistencia'], mitigacion: ['◈', 'Mitigación'], precision: ['◎', 'Precisión'],
+    penetracion: ['◎', 'Penetración'], capacidad: ['▥', 'Capacidad'], costo: ['▥', 'Costo por disparo'], disparos: ['▥', 'Disparos'],
+};
+const operaciones = {multiplicar: '×', sumar: '+', restar: '−', fijar: '='};
+const duraciones = {mano: 'Esta mano', turno: 'Este turno', combate: 'Este combate', proximo_uso: 'Próximo uso'};
+
+function IconoModificador({mod, estado, abierto, abrir, cerrar}) {
+    const descripcionId = useId();
+    const [icono, atributo] = atributos[mod.atributo] ?? ['◆', mod.atributo];
+    const duracion = duraciones[mod.duracion] ?? mod.duracion.replaceAll('_', ' ');
+    const arma = mod.arma === estado.arma_id ? estado.arma_nombre : mod.arma;
+    const carta = estado.mano.find(c => c.instancia === mod.carta)?.nombre ?? mod.carta;
+
+    return <li onMouseEnter={abrir} onMouseLeave={cerrar}>
+        <button type="button" className="mesa-buff" aria-label={`${mod.nombre} · ${atributo}`}
+            aria-describedby={descripcionId} onFocus={abrir} onBlur={cerrar}
+            onClick={abrir} onKeyDown={evento => {
+                if (evento.key === 'Escape') cerrar();
+            }}>
+            <span aria-hidden="true">{icono}</span>
+        </button>
+        <div className="mesa-buff-info" id={descripcionId} role="tooltip" hidden={!abierto}>
+            <strong>{mod.nombre}</strong>
+            {mod.descripcion && <span>{mod.descripcion}</span>}
+            <span>{atributo} {operaciones[mod.operacion]} {mod.valor} · {duracion}</span>
+            {arma && <span>Arma: {arma}</span>}
+            {carta && <span>Carta: {carta}</span>}
+        </div>
+    </li>;
+}
+
+function Modificadores({estado}) {
+    const [abierto, setAbierto] = useState(null);
+    const activos = estado.modificadores ?? [];
+    if (!activos.length) return null;
+
+    return <div className="mesa-buffs">
+        <span>Buffos</span>
+        <ul aria-label="Modificadores activos">{activos.map((mod, i) => {
+            const clave = `${mod.nombre}-${mod.atributo}-${mod.arma}-${mod.carta}-${i}`;
+            return <IconoModificador key={clave} mod={mod} estado={estado} abierto={abierto === clave}
+                abrir={() => setAbierto(clave)} cerrar={() => setAbierto(actual => actual === clave ? null : actual)}/>;
+        })}</ul>
+    </div>;
+}
+function RecorridoMano() {
+    const [grafo, setGrafo] = useState(null);
+    const [mensaje, setMensaje] = useState('');
+    const [seleccionado, setSeleccionado] = useState(null);
+
+    async function cargar(evento) {
+        if (!evento.currentTarget.open || grafo) return;
+        setMensaje('Cargando grafo…');
+        try {
+            setGrafo(await request('/simulador/grafo-mano'));
+        } catch (error) {
+            setMensaje(error.message);
+        }
+    }
+
+    return <details onToggle={cargar}>
+        <summary>Grafo de la mano</summary>
+        {grafo ? <DiagramaNodos grafo={grafo} seleccionado={seleccionado} onSeleccionar={setSeleccionado}
+            visitados={new Set()} etiqueta="Diagrama del ciclo de mano"/> : <p role="status">{mensaje}</p>}
+    </details>;
 }
 export default function Mesa() {
     const [base, setBase] = useState(null), [resultado, setResultado] = useState(null), [jugadas, setJugadas] = useState([]);
@@ -75,6 +144,7 @@ export default function Mesa() {
                 const elegida=estado.mano.find(c=>c.instancia===elegidas[lado]);
                 return <section className="mesa-lado" key={lado} aria-label={`Mano del ${nombre.toLowerCase()}`}>
                     <h3>{nombre}</h3><p className="mesa-stats">Vida {estado.vida} / {estado.vida_maxima} · Munición {estado.municion} / {estado.capacidad} · {estado.arma_nombre}</p>
+                    <Modificadores estado={estado}/>
                     <div className={`mesa-drop ${elegida?'mesa-preparada':''}`} data-drop-side={lado} role="group" aria-label={`Zona de juego del ${nombre.toLowerCase()}`}
                        >
                         {auto&&esperando?<p>El jugador 2 elegirá al azar al resolver el turno.</p>:elegida?<div className="mesa-played"><Ficha carta={elegida}/></div>:<p>{elegidas[lado]===null?'Pasará este turno.':esperando?'Soltá una carta aquí.':'La mano terminó.'}</p>}
@@ -101,5 +171,6 @@ export default function Mesa() {
             {anteriores&&<section className="mesa-ultima" aria-label="Últimas cartas jugadas"><h3>Turno {anteriores.turno}: cartas jugadas</h3><div>{lados.map(([lado,nombre])=><div key={lado}><h4>{nombre}</h4>{anteriores[lado]?<div className="mesa-played"><Ficha carta={anteriores[lado]}/></div>:<p>Pasó.</p>}</div>)}</div></section>}
         </>}
         {arrastre&&<div className="mesa-drag" style={{left:arrastre.x+12,top:arrastre.y+12}} aria-hidden="true"><Ficha carta={arrastre.carta}/></div>}
+        <RecorridoMano/>
     </section>;
 }
