@@ -14,7 +14,7 @@ from fastapi.responses import HTMLResponse
 from app.core.config import settings
 from app.core.database import close_mongo_connection, connect_to_mongo, get_database
 from app.core.security import create_access_token, decode_access_token
-from app.features.shooter.catalogos_documentos import asegurar_catalogos
+from app.features.shooter.catalogos_documentos import asegurar_catalogos, insertar_catalogo_actual
 from app.main import app as api
 
 logger = logging.getLogger("uvicorn.error")
@@ -47,7 +47,11 @@ async def lifespan(_app):
     settings.JWT_SECRET_FALLBACK = None
     await connect_to_mongo()
     try:
-        await asegurar_catalogos(get_database())
+        db = get_database()
+        if await db.shooter_cartas.find_one({}, {"_id": 1}) is None or await db.shooter_armas.find_one({}, {"_id": 1}) is None:
+            await insertar_catalogo_actual(db)
+            logger.info("Catálogo inicial del Shooter cargado")
+        await asegurar_catalogos(db)
         logger.info("Panel local: http://127.0.0.1:%d/admin/juegos", puerto)
         yield
     finally:
