@@ -18,8 +18,6 @@ services:
       MONGO_HOST: mongo
       MONGO_DB_NAME: cognijuegos_shooter_local
       SHOOTER_LOCAL_PORT: ${SHOOTER_LOCAL_PORT:-8098}
-      AUTH_SERVICE_URL: ${AUTH_SERVICE_URL:-http://localhost:8000}
-      SHOOTER_CENTRAL_JWT_SECRET: ${SHOOTER_CENTRAL_JWT_SECRET:-}
     volumes:
       - shooter_auth:/home/appuser
     ports:

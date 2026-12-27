@@ -8,7 +8,7 @@ Este entorno levanta el editor de cartas, efectos y pasivas con FastAPI y MongoD
 - Git y acceso al repositorio si lo vas a clonar.
 - Internet para descargar las imágenes y las dependencias durante el primer arranque.
 
-Docker se encarga de Python y MongoDB. Para este entorno tampoco necesitás Node.js, un `.env` ni una cuenta del autenticador central.
+Docker se encarga de Python y MongoDB. Para este entorno tampoco necesitás Node.js ni una cuenta del Autenticador Central. Configurá `MONGO_EXPRESS_PASSWORD` en el `.env` local para el visor de MongoDB.
 
 ## Levantar y entrar al panel
 
@@ -27,11 +27,9 @@ docker compose -f compose.local.yml ps
 docker compose -f compose.local.yml logs --tail 50 backend
 ```
 
-La primera compilación puede demorar unos minutos. Cuando `backend` y `mongo` figuren como `healthy`, buscá la línea **Panel local** en los logs. Abrí la URL completa que aparece ahí. Inicia una sesión de administrador local y te lleva al panel. Elegí **Shooter por turnos** para entrar a **Cartas**, **Efectos y pasivas**, **Acciones**, **Momentos** o **Variables**.
+Cuando `backend` y `mongo` figuren como `healthy`, abrí el [panel local](http://127.0.0.1:8098/admin/juegos) o el [simulador](http://127.0.0.1:8098/admin/shooter-simulador.html). Al abrir la página en el navegador se inicia una sesión de administrador local y se conserva la dirección que abriste. Los editores y el simulador usan las mismas pantallas y API que el entorno alojado, con los datos del MongoDB de Docker.
 
-El puerto por defecto es `8098`. Podés comprobar el backend en [127.0.0.1:8098/health](http://127.0.0.1:8098/health). El enlace de acceso es propio de cada arranque. La sesión local se guarda en el navegador durante ocho horas y sigue siendo válida al reiniciar el backend con el mismo volumen `shooter_auth`. Usá siempre `127.0.0.1` y el mismo puerto para recuperar esa sesión. Al vencer, abrí el enlace actual de los logs.
-
-Para iniciar sesión con una cuenta del Autenticador Central en este entorno, configurá `AUTH_SERVICE_URL` con la URL del servicio alcanzable desde Docker y `SHOOTER_CENTRAL_JWT_SECRET` con la clave de verificación correspondiente al entorno de desarrollo. Guardá estos valores en el `.env` local.
+El puerto por defecto es `8098`. Podés comprobar el backend en [127.0.0.1:8098/health](http://127.0.0.1:8098/health). La sesión local dura ocho horas y se renueva al volver a abrir el panel. El volumen `shooter_auth` conserva su clave de firma entre reinicios.
 
 ## Detener y volver a levantar
 
@@ -48,4 +46,4 @@ Las cartas y las pasivas quedan en el volumen `cognijuegos-shooter-local_shooter
 - Si el puerto `8098` está ocupado, creá un `.env` junto a `compose.local.yml` con una línea como `SHOOTER_LOCAL_PORT=8099`. Volvé a ejecutar `up` y usá el nuevo enlace de los logs.
 - Si un servicio no llega a `healthy`, revisá `docker compose -f compose.local.yml logs --tail 100 backend mongo` para ver el error.
 
-Este Compose es para desarrollo. El panel se publica solo en tu computadora, MongoDB queda en la red interna de Docker y el enlace de administrador es privado.
+Este Compose es para desarrollo. Mantiene el panel en `127.0.0.1` y MongoDB en la red de Docker. En un entorno alojado, iniciá `app.main:app` con la configuración de MongoDB y del Autenticador Central de ese entorno. El inicio automático existe únicamente en `docker_local.server:app`.
