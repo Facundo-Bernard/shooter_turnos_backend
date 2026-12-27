@@ -6,6 +6,8 @@ import './style.css';
 const clone = value => JSON.parse(JSON.stringify(value));
 import {request} from './api';
 import Mesa from './Mesa';
+import {cargarPaginas, prepararCatalogo} from './catalogo';
+window.shooterCatalog = {cargarPaginas, prepararCatalogo};
 const lados = [['jugador', 'Jugador'], ['enemigo', 'Rival']];
 function Select({label, value, options, onChange}) {
     return <label>{label}<select aria-label={label} value={value ?? ''} onChange={e => onChange(e.target.value)}>{options.map(([id, nombre]) => <option value={id} key={id}>{nombre}</option>)}</select></label>;

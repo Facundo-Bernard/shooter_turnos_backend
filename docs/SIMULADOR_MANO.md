@@ -46,6 +46,8 @@ Los assets compilados se guardan en `app/static/admin/grafo-editor`; Docker no n
 
 En **Simulador**, preparar las manos o pulsar **Cargar ejemplo** y después **Iniciar mesa**. La mesa muestra nombre, categoría y descripción de cada carta, vida, arma, munición y descarte. Arrastrar una carta a la zona de su participante o seleccionarla con clic/teclado. **Resolver turno** confirma y resuelve las dos decisiones juntas. Se puede pasar sin consumir cartas. La mano termina al vaciar ambas manos o terminar el combate.
 
+**Usar mis catálogos** carga las cartas y armas guardadas. Al entrar prepara hasta cinco cartas por participante, priorizando ataques compatibles, defensa y recarga; al refrescar conserva las cartas y valores configurados que siguen vigentes. No crea registros. Si la base está vacía, cargar primero el contenido con `scripts/seed_shooter_pdf.py` según `docs/CARGA_CARTAS_SHOOTER_PDF.md` o crear contenido en el panel. La mesa exige al menos una carta. Las solicitudes vencen a los 15 segundos y la paginación repetida se rechaza para permitir reintentar sin quedar cargando indefinidamente.
+
 **Jugador 2 automático (al azar)** permite delegar la elección al backend. Se puede cambiar el modo entre turnos; las decisiones anteriores no cambian. La traza del grafo sigue disponible para inspeccionar las operaciones de la mesa.
 
 El modo interactivo del mismo `POST /simulador` añade `interactiva: true` y `jugadas`, una lista de `{jugador: instancia|null, enemigo: instancia|null, enemigo_automatico: boolean}`. Los IDs son **instancias** de la mano, no IDs de definición. Así se pueden distinguir dos copias iguales. Sin esos campos, la API anterior mantiene su funcionamiento.

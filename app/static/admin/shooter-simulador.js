@@ -26,22 +26,25 @@
         return {};
     }
     async function request(path, options = {}) {
-        const response = await fetch(api + path, {...options, headers: {...headers(), ...options.headers}});
-        const body = await response.json().catch(() => null);
-        if (!response.ok) {
-            if ([401, 403].includes(response.status)) throw Error('Ingresá al panel con una cuenta administradora para usar el simulador.');
-            const detail = body?.detail;
-            throw Error(typeof detail === 'string' ? detail : Array.isArray(detail) ? detail.map(item => `${item.loc?.slice(1).join(' · ')}: ${item.msg}`).join('\n') : 'No se pudo completar la solicitud. Volvé a intentar.');
-        }
-        return body;
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 15000);
+        try {
+            const response = await fetch(api + path, {...options, signal:controller.signal, headers:{...headers(),...options.headers}});
+            const body = await response.json().catch(() => null);
+            if (!response.ok) {
+                if ([401,403].includes(response.status)) throw Error('Ingresá al panel con una cuenta administradora para usar el simulador.');
+                const detail=body?.detail;
+                throw Error(typeof detail==='string'?detail:Array.isArray(detail)?detail.map(item=>`${item.loc?.slice(1).join(' · ')}: ${item.msg}`).join('\n'):'No se pudo completar la solicitud. Volvé a intentar.');
+            }
+            if(body===null)throw Error('El servidor devolvió una respuesta inválida. Volvé a intentar.');
+            return body;
+        } catch(error) {
+            if(error.name==='AbortError')throw Error('La solicitud tardó demasiado. Se canceló; podés volver a intentar.');
+            throw error;
+        } finally {clearTimeout(timer);}
     }
     async function listAll(path) {
-        const result = [];
-        for (let skip = 0; ; skip += 100) {
-            const page = await request(`${path}?skip=${skip}&limit=100`);
-            result.push(...page);
-            if (page.length < 100) return result;
-        }
+        return window.shooterCatalog.cargarPaginas(path, request);
     }
     function setBusy(value) {
         busy = value;
@@ -160,13 +163,13 @@
                 option.value = weapon.id;
                 weaponSelect.append(option);
             }
-            if (!catalogs.armas.length) weaponSelect.append(element('option', 'No hay armas guardadas'));
+            if (!catalogs.armas.length) {const vacia=element('option','No hay armas guardadas');vacia.value='';weaponSelect.append(vacia);}
             for (const card of catalogs.cartas) {
                 const option = element('option', `${card.nombre} · ${card.categoria}`);
                 option.value = card.id;
                 cardSelect.append(option);
             }
-            if (!catalogs.cartas.length) cardSelect.append(element('option', 'No hay cartas guardadas'));
+            if (!catalogs.cartas.length) {const vacia=element('option','No hay cartas guardadas');vacia.value='';cardSelect.append(vacia);}
             $(`${side}-add`).disabled = !catalogs.cartas.length;
             $(`${side}-passives`).replaceChildren();
             for (const passive of catalogs.pasivas) {
@@ -208,14 +211,16 @@
         setBusy(false);
     }
     async function loadCatalogs() {
+        const anterior = !isExample && graph ? configuration() : null;
         setBusy(true);
         $('catalog-status').textContent = 'Cargando catálogos…';
         try {
             const [cards, weapons, effects] = await Promise.all([listAll('/cartas'), listAll('/armas'), request('/efectos')]);
             catalogs = {cartas: cards, armas: weapons, pasivas: effects.filter(item => item.tipo === 'pasiva')};
+            const preparacion = window.shooterCatalog.prepararCatalogo(catalogs, anterior);
             isExample = false;
-            populateCatalogs();
-            $('catalog-status').textContent = `${cards.length} cartas · ${weapons.length} armas · ${catalogs.pasivas.length} pasivas. ${!cards.length || !weapons.length ? 'Podés cargar el ejemplo aislado o crear contenido en las pestañas Cartas y Armas.' : 'Se usan copias de tus definiciones; no se modifican los catálogos.'}`;
+            populateCatalogs(preparacion);
+            $('catalog-status').textContent = `${cards.length} cartas · ${weapons.length} armas · ${catalogs.pasivas.length} pasivas. ${!cards.length || !weapons.length ? 'Podés cargar el ejemplo aislado o crear contenido en las pestañas Cartas y Armas.' : `Manos preparadas: ${hand.jugador.filter(Boolean).length} cartas para el jugador 1 y ${hand.enemigo.length} para el jugador 2. Se preservaron las cartas elegidas que siguen guardadas.`}`;
         } catch (error) {
             $('catalog-status').textContent = error.message;
         } finally { setBusy(false); }
@@ -328,6 +333,7 @@
     window.shooterSimulator = {
         configuration: () => {
             if (!$('sim-form').reportValidity()) throw Error('Completá los valores iniciales del simulador.');
+            if (!hand.jugador.some(Boolean) && !hand.enemigo.some(Boolean)) throw Error('Agregá cartas a las manos antes de iniciar la mesa, o cargá el ejemplo.');
             if (!catalogs.armas.length || !graph) throw Error('Cargá el ejemplo o las armas y cartas guardadas antes de iniciar la mesa.');
             if (window.shooterGraphEditor.pending) throw Error('Esperá a que termine la operación del grafo.');
             return configuration();
@@ -360,7 +366,11 @@
     for (const side of sides) makeParticipant(side);
     (async () => {
         try {
-            if (!window.shooterGraphEditor?.setGraph) await new Promise(resolve => window.addEventListener('shooter-editor-ready', resolve, {once:true}));
+            if (!window.shooterGraphEditor?.setGraph) await new Promise((resolve,reject) => {
+                const listo=()=>{clearTimeout(timer);resolve();};
+                const timer=setTimeout(()=>{window.removeEventListener('shooter-editor-ready',listo);reject(Error('No se pudo cargar el editor. Recargá la página.'));},15000);
+                window.addEventListener('shooter-editor-ready',listo,{once:true});
+            });
             graph = await request('/simulador/grafo');
             window.shooterGraphEditor.setGraph(graph);
         }
