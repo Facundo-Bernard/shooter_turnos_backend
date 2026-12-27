@@ -1,0 +1,2564 @@
+{
+  "version": 1,
+  "fuente": {
+    "archivo": "Shooter_por_turnos.pdf",
+    "sha256": "4ee2bb877d0a77edb17d6faac2d9754e580006120140ebaded4a04e7d4ff86c2",
+    "paginas": 41
+  },
+  "armas": [
+    {
+      "id": "shooter_pdf_v1_arma_rifle",
+      "paginas": [
+        6
+      ],
+      "documento": {
+        "nombre": "Rifle",
+        "dano_base": 10,
+        "balas_base": 10,
+        "imagen": ""
+      }
+    },
+    {
+      "id": "shooter_pdf_v1_arma_escopeta",
+      "paginas": [
+        6
+      ],
+      "documento": {
+        "nombre": "Escopeta",
+        "dano_base": 100,
+        "balas_base": 3,
+        "imagen": ""
+      }
+    },
+    {
+      "id": "shooter_pdf_v1_arma_pistola",
+      "paginas": [
+        7
+      ],
+      "documento": {
+        "nombre": "Pistola",
+        "dano_base": 30,
+        "balas_base": 6,
+        "imagen": ""
+      }
+    }
+  ],
+  "efectos": [
+    {
+      "id": "shooter_pdf_v1_efecto_escudo_gambito",
+      "perfiles": [
+        "principal"
+      ],
+      "paginas": [
+        7,
+        26,
+        27
+      ],
+      "documento": {
+        "nombre": "Balas extra de Escudo gambito",
+        "descripcion": "Después de bloquear, el próximo ataque suma dos disparos gratuitos. Fuente: PDF páginas 7 y 26–27.",
+        "imagen": "",
+        "tipo": "efecto",
+        "acciones": [
+          {
+            "accion_id": "AFECTAR_DISPAROS",
+            "parametros": {
+              "objetivo": "propio",
+              "seleccion": "actual",
+              "operacion": "sumar",
+              "cantidad": {
+                "tipo": "fijo",
+                "valor": 2
+              },
+              "costo_extra": "gratuito"
+            },
+            "disparador": "ANTES_DE_ATACAR",
+            "duracion": "proximo_uso",
+            "recurrente": false
+          }
+        ]
+      }
+    }
+  ],
+  "cartas": [
+    {
+      "id": "shooter_pdf_v1_principal_rifle_basico",
+      "perfil": "principal",
+      "paginas": [
+        6
+      ],
+      "simulador_compatible": true,
+      "notas": [],
+      "documento": {
+        "nombre": "Disparo básico (R)",
+        "descripcion": "Disparo básico (R) Fuente: Shooter_por_turnos.pdf, páginas 6; perfil principal.",
+        "arte": "",
+        "categoria": "ofensiva",
+        "grupo_arma": "rifle",
+        "requisitos": [],
+        "acciones": [
+          {
+            "accion_id": "AFECTAR_DISPAROS",
+            "parametros": {
+              "objetivo": "propio",
+              "seleccion": "actual",
+              "operacion": "fijar",
+              "cantidad": {
+                "tipo": "fijo",
+                "valor": 3
+              },
+              "costo_extra": "normal"
+            },
+            "disparador": "AL_EJECUTAR_CARTA",
+            "duracion": "instantanea",
+            "recurrente": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "shooter_pdf_v1_principal_rifle_cadera",
+      "perfil": "principal",
+      "paginas": [
+        6
+      ],
+      "simulador_compatible": true,
+      "notas": [],
+      "documento": {
+        "nombre": "Disparo de cadera (R)",
+        "descripcion": "Disparo de cadera (R) Fuente: Shooter_por_turnos.pdf, páginas 6; perfil principal.",
+        "arte": "",
+        "categoria": "ofensiva",
+        "grupo_arma": "rifle",
+        "requisitos": [],
+        "acciones": [
+          {
+            "accion_id": "AFECTAR_DANO",
+            "parametros": {
+              "objetivo": "propio",
+              "tipo": "final",
+              "seleccion": "actual",
+              "operacion": "multiplicar",
+              "valor": {
+                "tipo": "fijo",
+                "valor": 0.5
+              }
+            },
+            "disparador": "AL_EJECUTAR_CARTA",
+            "duracion": "jugada",
+            "recurrente": false
+          },
+          {
+            "accion_id": "AFECTAR_DISPAROS",
+            "parametros": {
+              "objetivo": "propio",
+              "seleccion": "actual",
+              "operacion": "fijar",
+              "cantidad": {
+                "tipo": "fijo",
+                "valor": 6
+              },
+              "costo_extra": "normal"
+            },
+            "disparador": "AL_EJECUTAR_CARTA",
+            "duracion": "instantanea",
+            "recurrente": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "shooter_pdf_v1_principal_rifle_apuntado",
+      "perfil": "principal",
+      "paginas": [
+        6
+      ],
+      "simulador_compatible": true,
+      "notas": [],
+      "documento": {
+        "nombre": "Disparo apuntado (R)",
+        "descripcion": "Disparo apuntado (R) Fuente: Shooter_por_turnos.pdf, páginas 6; perfil principal.",
+        "arte": "",
+        "categoria": "ofensiva",
+        "grupo_arma": "rifle",
+        "requisitos": [],
+        "acciones": [
+          {
+            "accion_id": "AFECTAR_DANO",
+            "parametros": {
+              "objetivo": "propio",
+              "tipo": "final",
+              "seleccion": "actual",
+              "operacion": "multiplicar",
+              "valor": {
+                "tipo": "fijo",
+                "valor": 2
+              }
+            },
+            "disparador": "AL_EJECUTAR_CARTA",
+            "duracion": "jugada",
+            "recurrente": false
+          },
+          {
+            "accion_id": "AFECTAR_DISPAROS",
+            "parametros": {
+              "objetivo": "propio",
+              "seleccion": "actual",
+              "operacion": "fijar",
+              "cantidad": {
+                "tipo": "fijo",
+                "valor": 1
+              },
+              "costo_extra": "normal"
+            },
+            "disparador": "AL_EJECUTAR_CARTA",
+            "duracion": "instantanea",
+            "recurrente": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "shooter_pdf_v1_principal_escopeta_fuerte",
+      "perfil": "principal",
+      "paginas": [
+        6
+      ],
+      "simulador_compatible": true,
+      "notas": [],
+      "documento": {
+        "nombre": "Disparo fuerte (S)",
+        "descripcion": "Disparo fuerte (S) Fuente: Shooter_por_turnos.pdf, páginas 6; perfil principal.",
+        "arte": "",
+        "categoria": "ofensiva",
+        "grupo_arma": "escopeta",
+        "requisitos": [],
+        "acciones": [
+          {
+            "accion_id": "AFECTAR_DISPAROS",
+            "parametros": {
+              "objetivo": "propio",
+              "seleccion": "actual",
+              "operacion": "fijar",
+              "cantidad": {
+                "tipo": "fijo",
+                "valor": 1
+              },
+              "costo_extra": "normal"
+            },
+            "disparador": "AL_EJECUTAR_CARTA",
+            "duracion": "instantanea",
+            "recurrente": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "shooter_pdf_v1_principal_escopeta_rafaga",
+      "perfil": "principal",
+      "paginas": [
+        6
+      ],
+      "simulador_compatible": true,
+      "notas": [],
+      "documento": {
+        "nombre": "Disparo ráfaga (S)",
+        "descripcion": "Disparo ráfaga (S) Fuente: Shooter_por_turnos.pdf, páginas 6; perfil principal.",
+        "arte": "",
+        "categoria": "ofensiva",
+        "grupo_arma": "escopeta",
+        "requisitos": [],
+        "acciones": [
+          {
+            "accion_id": "AFECTAR_DANO",
+            "parametros": {
+              "objetivo": "propio",
+              "tipo": "final",
+              "seleccion": "actual",
+              "operacion": "multiplicar",
+              "valor": {
+                "tipo": "fijo",
+                "valor": 0.75
+              }
+            },
+            "disparador": "AL_EJECUTAR_CARTA",
+            "duracion": "jugada",
+            "recurrente": false
+          },
+          {
+            "accion_id": "AFECTAR_DISPAROS",
+            "parametros": {
+              "objetivo": "propio",
+              "seleccion": "actual",
+              "operacion": "fijar",
+              "cantidad": {
+                "tipo": "fijo",
+                "valor": 2
+              },
+              "costo_extra": "normal"
+            },
+            "disparador": "AL_EJECUTAR_CARTA",
+            "duracion": "instantanea",
+            "recurrente": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "shooter_pdf_v1_principal_escopeta_frenetico",
+      "perfil": "principal",
+      "paginas": [
+        7
+      ],
+      "simulador_compatible": true,
+      "notas": [],
+      "documento": {
+        "nombre": "Disparo frenético (S)",
+        "descripcion": "Disparo frenético (S) Fuente: Shooter_por_turnos.pdf, páginas 7; perfil principal.",
+        "arte": "",
+        "categoria": "ofensiva",
+        "grupo_arma": "escopeta",
+        "requisitos": [],
+        "acciones": [
+          {
+            "accion_id": "AFECTAR_DANO",
+            "parametros": {
+              "objetivo": "propio",
+              "tipo": "final",
+              "seleccion": "actual",
+              "operacion": "multiplicar",
+              "valor": {
+                "tipo": "fijo",
+                "valor": 0.25
+              }
+            },
+            "disparador": "AL_EJECUTAR_CARTA",
+            "duracion": "jugada",
+            "recurrente": false
+          },
+          {
+            "accion_id": "AFECTAR_DISPAROS",
+            "parametros": {
+              "objetivo": "propio",
+              "seleccion": "actual",
+              "operacion": "fijar",
+              "cantidad": {
+                "tipo": "fijo",
+                "valor": 4
+              },
+              "costo_extra": "normal"
+            },
+            "disparador": "AL_EJECUTAR_CARTA",
+            "duracion": "instantanea",
+            "recurrente": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "shooter_pdf_v1_principal_escopeta_desesperado",
+      "perfil": "principal",
+      "paginas": [
+        7
+      ],
+      "simulador_compatible": true,
+      "notas": [],
+      "documento": {
+        "nombre": "Disparo desesperado (S)",
+        "descripcion": "Disparo desesperado (S) Fuente: Shooter_por_turnos.pdf, páginas 7; perfil principal.",
+        "arte": "",
+        "categoria": "ofensiva",
+        "grupo_arma": "escopeta",
+        "requisitos": [],
+        "acciones": [
+          {
+            "accion_id": "CAMBIAR_ARMA",
+            "parametros": {
+              "objetivo": "propio",
+              "arma_destino": "especifica",
+              "arma_id": "shooter_pdf_v1_arma_escopeta",
+              "alcance": "equipada"
+            },
+            "disparador": "AL_EJECUTAR_CARTA",
+            "duracion": "instantanea",
+            "recurrente": false
+          },
+          {
+            "accion_id": "AFECTAR_DANO",
+            "parametros": {
+              "objetivo": "propio",
+              "tipo": "final",
+              "seleccion": "actual",
+              "operacion": "multiplicar",
+              "valor": {
+                "tipo": "fijo",
+                "valor": 0.75
+              }
+            },
+            "disparador": "AL_EJECUTAR_CARTA",
+            "duracion": "jugada",
+            "recurrente": false
+          },
+          {
+            "accion_id": "AFECTAR_DISPAROS",
+            "parametros": {
+              "objetivo": "propio",
+              "seleccion": "actual",
+              "operacion": "fijar",
+              "cantidad": {
+                "tipo": "fijo",
+                "valor": 1
+              },
+              "costo_extra": "normal"
+            },
+            "disparador": "AL_EJECUTAR_CARTA",
+            "duracion": "instantanea",
+            "recurrente": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "shooter_pdf_v1_principal_pistola_basico",
+      "perfil": "principal",
+      "paginas": [
+        7
+      ],
+      "simulador_compatible": true,
+      "notas": [],
+      "documento": {
+        "nombre": "Disparo básico (P)",
+        "descripcion": "Disparo básico (P) Fuente: Shooter_por_turnos.pdf, páginas 7; perfil principal.",
+        "arte": "",
+        "categoria": "ofensiva",
+        "grupo_arma": "pistola",
+        "requisitos": [],
+        "acciones": [
+          {
+            "accion_id": "AFECTAR_DISPAROS",
+            "parametros": {
+              "objetivo": "propio",
+              "seleccion": "actual",
+              "operacion": "fijar",
+              "cantidad": {
+                "tipo": "fijo",
+                "valor": 2
+              },
+              "costo_extra": "normal"
+            },
+            "disparador": "AL_EJECUTAR_CARTA",
+            "duracion": "instantanea",
+            "recurrente": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "shooter_pdf_v1_principal_pistola_medido",
+      "perfil": "principal",
+      "paginas": [
+        7
+      ],
+      "simulador_compatible": true,
+      "notas": [
+        "La recarga de Disparo medido se ordena después de los disparos dentro de la misma jugada."
+      ],
+      "documento": {
+        "nombre": "Disparo medido (P)",
+        "descripcion": "Disparo medido (P) Fuente: Shooter_por_turnos.pdf, páginas 7; perfil principal.",
+        "arte": "",
+        "categoria": "ofensiva",
+        "grupo_arma": "pistola",
+        "requisitos": [],
+        "acciones": [
+          {
+            "accion_id": "AFECTAR_DISPAROS",
+            "parametros": {
+              "objetivo": "propio",
+              "seleccion": "actual",
+              "operacion": "fijar",
+              "cantidad": {
+                "tipo": "fijo",
+                "valor": 3
+              },
+              "costo_extra": "normal"
+            },
+            "disparador": "AL_EJECUTAR_CARTA",
+            "duracion": "instantanea",
+            "recurrente": false
+          },
+          {
+            "accion_id": "AFECTAR_MUNICION",
+            "parametros": {
+              "arma": "activa",
+              "atributo": "municion",
+              "operacion": "fijar",
+              "valor": {
+                "tipo": "variable",
+                "variable": "arma_activa.capacidad_efectiva",
+                "factor": 1
+              },
+              "limite": "normal"
+            },
+            "disparador": "AL_EJECUTAR_CARTA",
+            "duracion": "instantanea",
+            "recurrente": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "shooter_pdf_v1_principal_pistola_vaciar",
+      "perfil": "principal",
+      "paginas": [
+        7
+      ],
+      "simulador_compatible": true,
+      "notas": [],
+      "documento": {
+        "nombre": "Vaciar el cargador (P)",
+        "descripcion": "Vaciar el cargador (P) Fuente: Shooter_por_turnos.pdf, páginas 7; perfil principal.",
+        "arte": "",
+        "categoria": "ofensiva",
+        "grupo_arma": "pistola",
+        "requisitos": [],
+        "acciones": [
+          {
+            "accion_id": "AFECTAR_DANO",
+            "parametros": {
+              "objetivo": "propio",
+              "tipo": "final",
+              "seleccion": "actual",
+              "operacion": "multiplicar",
+              "valor": {
+                "tipo": "fijo",
+                "valor": 0.5
+              }
+            },
+            "disparador": "AL_EJECUTAR_CARTA",
+            "duracion": "jugada",
+            "recurrente": false
+          },
+          {
+            "accion_id": "AFECTAR_DISPAROS",
+            "parametros": {
+              "objetivo": "propio",
+              "seleccion": "actual",
+              "operacion": "fijar",
+              "cantidad": {
+                "tipo": "fijo",
+                "valor": 6
+              },
+              "costo_extra": "normal"
+            },
+            "disparador": "AL_EJECUTAR_CARTA",
+            "duracion": "instantanea",
+            "recurrente": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "shooter_pdf_v1_principal_pistola_desenfundado",
+      "perfil": "principal",
+      "paginas": [
+        7
+      ],
+      "simulador_compatible": true,
+      "notas": [],
+      "documento": {
+        "nombre": "Desenfundado (P)",
+        "descripcion": "Desenfundado (P) Fuente: Shooter_por_turnos.pdf, páginas 7; perfil principal.",
+        "arte": "",
+        "categoria": "ofensiva",
+        "grupo_arma": "pistola",
+        "requisitos": [],
+        "acciones": [
+          {
+            "accion_id": "CAMBIAR_ARMA",
+            "parametros": {
+              "objetivo": "propio",
+              "arma_destino": "especifica",
+              "arma_id": "shooter_pdf_v1_arma_pistola",
+              "alcance": "equipada"
+            },
+            "disparador": "AL_EJECUTAR_CARTA",
+            "duracion": "instantanea",
+            "recurrente": false
+          },
+          {
+            "accion_id": "AFECTAR_DANO",
+            "parametros": {
+              "objetivo": "propio",
+              "tipo": "final",
+              "seleccion": "actual",
+              "operacion": "multiplicar",
+              "valor": {
+                "tipo": "fijo",
+                "valor": 0.75
+              }
+            },
+            "disparador": "AL_EJECUTAR_CARTA",
+            "duracion": "jugada",
+            "recurrente": false
+          },
+          {
+            "accion_id": "AFECTAR_DISPAROS",
+            "parametros": {
+              "objetivo": "propio",
+              "seleccion": "actual",
+              "operacion": "fijar",
+              "cantidad": {
+                "tipo": "fijo",
+                "valor": 2
+              },
+              "costo_extra": "normal"
+            },
+            "disparador": "AL_EJECUTAR_CARTA",
+            "duracion": "instantanea",
+            "recurrente": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "shooter_pdf_v1_principal_defender",
+      "perfil": "principal",
+      "paginas": [
+        7,
+        26
+      ],
+      "simulador_compatible": true,
+      "notas": [],
+      "documento": {
+        "nombre": "Defender",
+        "descripcion": "Defender Fuente: Shooter_por_turnos.pdf, páginas 7, 26; perfil principal.",
+        "arte": "",
+        "categoria": "defensiva",
+        "grupo_arma": null,
+        "requisitos": [],
+        "acciones": [
+          {
+            "accion_id": "AFECTAR_DANO",
+            "parametros": {
+              "objetivo": "propio",
+              "tipo": "recibido",
+              "seleccion": "actual",
+              "operacion": "multiplicar",
+              "valor": {
+                "tipo": "fijo",
+                "valor": 0
+              }
+            },
+            "disparador": "AL_EJECUTAR_CARTA",
+            "duracion": "turno",
+            "recurrente": false,
+            "condicion": {
+              "variable": "ataque.tipo",
+              "comparador": "igual",
+              "valor": "disparo"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "shooter_pdf_v1_principal_mitigacion",
+      "perfil": "principal",
+      "paginas": [
+        7,
+        26
+      ],
+      "simulador_compatible": false,
+      "notas": [],
+      "documento": {
+        "nombre": "Mitigación",
+        "descripcion": "Mitigación Fuente: Shooter_por_turnos.pdf, páginas 7, 26; perfil principal. Autoría válida; revisar compatibilidad del motor antes de usar esta carta en una simulación.",
+        "arte": "",
+        "categoria": "defensiva",
+        "grupo_arma": null,
+        "requisitos": [],
+        "acciones": [
+          {
+            "accion_id": "AFECTAR_DANO",
+            "parametros": {
+              "objetivo": "rival",
+              "tipo": "base",
+              "seleccion": "siguiente",
+              "operacion": "multiplicar",
+              "valor": {
+                "tipo": "fijo",
+                "valor": 0.5
+              }
+            },
+            "disparador": "ANTES_DE_EJECUTAR_CARTA",
+            "duracion": "siguiente_carta",
+            "recurrente": false,
+            "condicion": {
+              "variable": "carta_siguiente_rival.categoria",
+              "comparador": "igual",
+              "valor": "ofensiva"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "shooter_pdf_v1_principal_elimina_bala",
+      "perfil": "principal",
+      "paginas": [
+        7,
+        26
+      ],
+      "simulador_compatible": false,
+      "notas": [],
+      "documento": {
+        "nombre": "Elimina bala",
+        "descripcion": "Elimina bala Fuente: Shooter_por_turnos.pdf, páginas 7, 26; perfil principal. Autoría válida; revisar compatibilidad del motor antes de usar esta carta en una simulación.",
+        "arte": "",
+        "categoria": "defensiva",
+        "grupo_arma": null,
+        "requisitos": [],
+        "acciones": [
+          {
+            "accion_id": "AFECTAR_DISPAROS",
+            "parametros": {
+              "objetivo": "rival",
+              "seleccion": "siguiente",
+              "operacion": "restar",
+              "cantidad": {
+                "tipo": "fijo",
+                "valor": 1
+              },
+              "costo_extra": "normal"
+            },
+            "disparador": "ANTES_DE_EJECUTAR_CARTA",
+            "duracion": "siguiente_carta",
+            "recurrente": false,
+            "condicion": {
+              "variable": "carta_siguiente_rival.categoria",
+              "comparador": "igual",
+              "valor": "ofensiva"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "shooter_pdf_v1_principal_escudo_gambito",
+      "perfil": "principal",
+      "paginas": [
+        7,
+        26,
+        27
+      ],
+      "simulador_compatible": true,
+      "notas": [],
+      "documento": {
+        "nombre": "Escudo gambito",
+        "descripcion": "Escudo gambito Fuente: Shooter_por_turnos.pdf, páginas 7, 26, 27; perfil principal.",
+        "arte": "",
+        "categoria": "defensiva",
+        "grupo_arma": null,
+        "requisitos": [],
+        "acciones": [
+          {
+            "accion_id": "AFECTAR_DANO",
+            "parametros": {
+              "objetivo": "propio",
+              "tipo": "recibido",
+              "seleccion": "actual",
+              "operacion": "multiplicar",
+              "valor": {
+                "tipo": "fijo",
+                "valor": 0
+              }
+            },
+            "disparador": "AL_EJECUTAR_CARTA",
+            "duracion": "turno",
+            "recurrente": false,
+            "condicion": {
+              "variable": "ataque.tipo",
+              "comparador": "igual",
+              "valor": "disparo"
+            }
+          },
+          {
+            "accion_id": "APLICAR_ESTADO",
+            "parametros": {
+              "objetivo": "propio",
+              "portador": "combatiente",
+              "estado_id": "shooter_pdf_v1_efecto_escudo_gambito",
+              "operacion": "aplicar",
+              "acumulacion": "ignorar"
+            },
+            "disparador": "AL_BLOQUEAR",
+            "duracion": "turno",
+            "recurrente": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "shooter_pdf_v1_principal_combo",
+      "perfil": "principal",
+      "paginas": [
+        7,
+        26
+      ],
+      "simulador_compatible": true,
+      "notas": [
+        "El catálogo identifica las cartas de disparo iniciales como ofensivas; no agrega un tipo de carta nuevo."
+      ],
+      "documento": {
+        "nombre": "Combo",
+        "descripcion": "Combo Fuente: Shooter_por_turnos.pdf, páginas 7, 26; perfil principal.",
+        "arte": "",
+        "categoria": "utilidad",
+        "grupo_arma": null,
+        "requisitos": [],
+        "acciones": [
+          {
+            "accion_id": "AFECTAR_DISPAROS",
+            "parametros": {
+              "objetivo": "propio",
+              "seleccion": "actual",
+              "operacion": "multiplicar",
+              "cantidad": {
+                "tipo": "fijo",
+                "valor": 2
+              },
+              "costo_extra": "normal"
+            },
+            "disparador": "ANTES_DE_ATACAR",
+            "duracion": "siguiente_ataque",
+            "recurrente": false,
+            "condicion": {
+              "variable": "carta_actual.categoria",
+              "comparador": "igual",
+              "valor": "ofensiva"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "shooter_pdf_v1_principal_hechizo",
+      "perfil": "principal",
+      "paginas": [
+        7,
+        26
+      ],
+      "simulador_compatible": true,
+      "notas": [],
+      "documento": {
+        "nombre": "Hechizo",
+        "descripcion": "Hechizo Fuente: Shooter_por_turnos.pdf, páginas 7, 26; perfil principal.",
+        "arte": "",
+        "categoria": "utilidad",
+        "grupo_arma": null,
+        "requisitos": [],
+        "acciones": [
+          {
+            "accion_id": "AFECTAR_DANO",
+            "parametros": {
+              "objetivo": "propio",
+              "tipo": "base",
+              "seleccion": "todas",
+              "operacion": "sumar",
+              "valor": {
+                "tipo": "fijo",
+                "valor": 20
+              }
+            },
+            "disparador": "AL_EJECUTAR_CARTA",
+            "duracion": "mano",
+            "recurrente": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "shooter_pdf_v1_principal_magia_blanca",
+      "perfil": "principal",
+      "paginas": [
+        7,
+        27
+      ],
+      "simulador_compatible": true,
+      "notas": [],
+      "documento": {
+        "nombre": "Magia blanca",
+        "descripcion": "Magia blanca Fuente: Shooter_por_turnos.pdf, páginas 7, 27; perfil principal.",
+        "arte": "",
+        "categoria": "utilidad",
+        "grupo_arma": null,
+        "requisitos": [],
+        "acciones": [
+          {
+            "accion_id": "AFECTAR_DANO",
+            "parametros": {
+              "objetivo": "propio",
+              "tipo": "final",
+              "seleccion": "todas",
+              "operacion": "multiplicar",
+              "valor": {
+                "tipo": "fijo",
+                "valor": 1.5
+              }
+            },
+            "disparador": "AL_EJECUTAR_CARTA",
+            "duracion": "mano",
+            "recurrente": false
+          },
+          {
+            "accion_id": "AFECTAR_MUNICION",
+            "parametros": {
+              "arma": "activa",
+              "atributo": "capacidad",
+              "operacion": "restar",
+              "valor": {
+                "tipo": "fijo",
+                "valor": 2
+              },
+              "limite": "normal"
+            },
+            "disparador": "AL_EJECUTAR_CARTA",
+            "duracion": "mano",
+            "recurrente": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "shooter_pdf_v1_principal_recargar",
+      "perfil": "principal",
+      "paginas": [
+        7,
+        12,
+        27
+      ],
+      "simulador_compatible": true,
+      "notas": [],
+      "documento": {
+        "nombre": "Recargar",
+        "descripcion": "Recargar Fuente: Shooter_por_turnos.pdf, páginas 7, 12, 27; perfil principal.",
+        "arte": "",
+        "categoria": "utilidad",
+        "grupo_arma": null,
+        "requisitos": [],
+        "acciones": [
+          {
+            "accion_id": "AFECTAR_MUNICION",
+            "parametros": {
+              "arma": "activa",
+              "atributo": "municion",
+              "operacion": "fijar",
+              "valor": {
+                "tipo": "variable",
+                "variable": "arma_activa.capacidad_efectiva",
+                "factor": 1
+              },
+              "limite": "normal"
+            },
+            "disparador": "AL_EJECUTAR_CARTA",
+            "duracion": "instantanea",
+            "recurrente": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "shooter_pdf_v1_principal_recarga_rapida",
+      "perfil": "principal",
+      "paginas": [
+        7,
+        27,
+        28
+      ],
+      "simulador_compatible": true,
+      "notas": [],
+      "documento": {
+        "nombre": "Recarga rápida",
+        "descripcion": "Recarga rápida Fuente: Shooter_por_turnos.pdf, páginas 7, 27, 28; perfil principal.",
+        "arte": "",
+        "categoria": "utilidad",
+        "grupo_arma": null,
+        "requisitos": [],
+        "acciones": [
+          {
+            "accion_id": "AFECTAR_MUNICION",
+            "parametros": {
+              "arma": "activa",
+              "atributo": "municion",
+              "operacion": "fijar",
+              "valor": {
+                "tipo": "variable",
+                "variable": "arma_activa.capacidad_efectiva",
+                "factor": 1
+              },
+              "limite": "normal"
+            },
+            "disparador": "AL_EJECUTAR_CARTA",
+            "duracion": "instantanea",
+            "recurrente": false
+          },
+          {
+            "accion_id": "AFECTAR_DISPAROS",
+            "parametros": {
+              "objetivo": "propio",
+              "seleccion": "actual",
+              "operacion": "fijar",
+              "cantidad": {
+                "tipo": "fijo",
+                "valor": 2
+              },
+              "costo_extra": "normal"
+            },
+            "disparador": "ANTES_DE_ATACAR",
+            "duracion": "siguiente_ataque",
+            "recurrente": false
+          },
+          {
+            "accion_id": "AFECTAR_ATRIBUTO",
+            "parametros": {
+              "objetivo": "propio",
+              "entidad": "combatiente",
+              "atributo": "precision",
+              "operacion": "fijar",
+              "valor": {
+                "tipo": "fijo",
+                "valor": 0.5
+              },
+              "seleccion": "actual"
+            },
+            "disparador": "ANTES_DE_ATACAR",
+            "duracion": "siguiente_ataque",
+            "recurrente": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "shooter_pdf_v1_principal_carga_plus",
+      "perfil": "principal",
+      "paginas": [
+        7,
+        27
+      ],
+      "simulador_compatible": true,
+      "notas": [],
+      "documento": {
+        "nombre": "Carga plus",
+        "descripcion": "Carga plus Fuente: Shooter_por_turnos.pdf, páginas 7, 27; perfil principal.",
+        "arte": "",
+        "categoria": "utilidad",
+        "grupo_arma": null,
+        "requisitos": [],
+        "acciones": [
+          {
+            "accion_id": "AFECTAR_MUNICION",
+            "parametros": {
+              "arma": "activa",
+              "atributo": "capacidad",
+              "operacion": "sumar",
+              "valor": {
+                "tipo": "fijo",
+                "valor": 2
+              },
+              "limite": "normal"
+            },
+            "disparador": "AL_EJECUTAR_CARTA",
+            "duracion": "mano",
+            "recurrente": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "shooter_pdf_v1_principal_gambito",
+      "perfil": "principal",
+      "paginas": [
+        7,
+        26
+      ],
+      "simulador_compatible": false,
+      "notas": [],
+      "documento": {
+        "nombre": "Gambito",
+        "descripcion": "Gambito Fuente: Shooter_por_turnos.pdf, páginas 7, 26; perfil principal. Autoría válida; revisar compatibilidad del motor antes de usar esta carta en una simulación.",
+        "arte": "",
+        "categoria": "utilidad",
+        "grupo_arma": null,
+        "requisitos": [],
+        "acciones": [
+          {
+            "accion_id": "AFECTAR_DANO",
+            "parametros": {
+              "objetivo": "propio",
+              "tipo": "final",
+              "seleccion": "actual",
+              "operacion": "multiplicar",
+              "valor": {
+                "tipo": "fijo",
+                "valor": 2
+              }
+            },
+            "disparador": "ANTES_DE_ATACAR",
+            "duracion": "siguiente_ataque",
+            "recurrente": false,
+            "condicion": {
+              "variable": "carta_siguiente_rival.categoria",
+              "comparador": "igual",
+              "valor": "ofensiva"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "shooter_pdf_v1_principal_cambio_calculado",
+      "perfil": "principal",
+      "paginas": [
+        7,
+        28
+      ],
+      "simulador_compatible": false,
+      "notas": [],
+      "documento": {
+        "nombre": "Cambio calculado",
+        "descripcion": "Cambio calculado Fuente: Shooter_por_turnos.pdf, páginas 7, 28; perfil principal. Autoría válida; revisar compatibilidad del motor antes de usar esta carta en una simulación.",
+        "arte": "",
+        "categoria": "utilidad",
+        "grupo_arma": null,
+        "requisitos": [],
+        "acciones": [
+          {
+            "accion_id": "ALTERAR_CARTA",
+            "parametros": {
+              "objetivo": "propio",
+              "operacion": "intercambiar",
+              "seleccion": "elegida",
+              "origen": "mazo",
+              "destino": "mano",
+              "filtro_accion": "CAMBIAR_ARMA",
+              "cantidad": {
+                "tipo": "fijo",
+                "valor": 1
+              },
+              "conservar_modificadores": false
+            },
+            "disparador": "AL_EJECUTAR_CARTA",
+            "duracion": "instantanea",
+            "recurrente": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "shooter_pdf_v1_respaldo_rifle_rafaga",
+      "perfil": "respaldo",
+      "paginas": [
+        34
+      ],
+      "simulador_compatible": true,
+      "notas": [
+        "El daño indicado en el respaldo se interpreta por disparo; se fija para la jugada, sin alterar el arma del catálogo."
+      ],
+      "documento": {
+        "nombre": "Respaldo · Ráfaga (R)",
+        "descripcion": "Ráfaga (R) Fuente: Shooter_por_turnos.pdf, páginas 34; perfil respaldo.",
+        "arte": "",
+        "categoria": "ofensiva",
+        "grupo_arma": "rifle",
+        "requisitos": [],
+        "acciones": [
+          {
+            "accion_id": "AFECTAR_DANO",
+            "parametros": {
+              "objetivo": "propio",
+              "tipo": "final",
+              "seleccion": "actual",
+              "operacion": "fijar",
+              "valor": {
+                "tipo": "fijo",
+                "valor": 5
+              }
+            },
+            "disparador": "AL_EJECUTAR_CARTA",
+            "duracion": "jugada",
+            "recurrente": false
+          },
+          {
+            "accion_id": "AFECTAR_DISPAROS",
+            "parametros": {
+              "objetivo": "propio",
+              "seleccion": "actual",
+              "operacion": "fijar",
+              "cantidad": {
+                "tipo": "fijo",
+                "valor": 5
+              },
+              "costo_extra": "normal"
+            },
+            "disparador": "AL_EJECUTAR_CARTA",
+            "duracion": "instantanea",
+            "recurrente": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "shooter_pdf_v1_respaldo_rifle_cadera",
+      "perfil": "respaldo",
+      "paginas": [
+        34
+      ],
+      "simulador_compatible": true,
+      "notas": [
+        "El daño indicado en el respaldo se interpreta por disparo; se fija para la jugada, sin alterar el arma del catálogo."
+      ],
+      "documento": {
+        "nombre": "Respaldo · Desde la cadera (R)",
+        "descripcion": "Desde la cadera (R) Fuente: Shooter_por_turnos.pdf, páginas 34; perfil respaldo.",
+        "arte": "",
+        "categoria": "ofensiva",
+        "grupo_arma": "rifle",
+        "requisitos": [],
+        "acciones": [
+          {
+            "accion_id": "AFECTAR_DANO",
+            "parametros": {
+              "objetivo": "propio",
+              "tipo": "final",
+              "seleccion": "actual",
+              "operacion": "fijar",
+              "valor": {
+                "tipo": "fijo",
+                "valor": 2
+              }
+            },
+            "disparador": "AL_EJECUTAR_CARTA",
+            "duracion": "jugada",
+            "recurrente": false
+          },
+          {
+            "accion_id": "AFECTAR_DISPAROS",
+            "parametros": {
+              "objetivo": "propio",
+              "seleccion": "actual",
+              "operacion": "fijar",
+              "cantidad": {
+                "tipo": "fijo",
+                "valor": 10
+              },
+              "costo_extra": "normal"
+            },
+            "disparador": "AL_EJECUTAR_CARTA",
+            "duracion": "instantanea",
+            "recurrente": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "shooter_pdf_v1_respaldo_rifle_fmj",
+      "perfil": "respaldo",
+      "paginas": [
+        34
+      ],
+      "simulador_compatible": true,
+      "notas": [
+        "El daño indicado en el respaldo se interpreta por disparo; se fija para la jugada, sin alterar el arma del catálogo."
+      ],
+      "documento": {
+        "nombre": "Respaldo · Balas FMJ (R)",
+        "descripcion": "Balas FMJ (R) Fuente: Shooter_por_turnos.pdf, páginas 34; perfil respaldo.",
+        "arte": "",
+        "categoria": "ofensiva",
+        "grupo_arma": "rifle",
+        "requisitos": [],
+        "acciones": [
+          {
+            "accion_id": "AFECTAR_ATRIBUTO",
+            "parametros": {
+              "objetivo": "propio",
+              "entidad": "combatiente",
+              "atributo": "penetracion",
+              "operacion": "fijar",
+              "valor": {
+                "tipo": "fijo",
+                "valor": 1
+              },
+              "seleccion": "actual"
+            },
+            "disparador": "AL_EJECUTAR_CARTA",
+            "duracion": "jugada",
+            "recurrente": false
+          },
+          {
+            "accion_id": "AFECTAR_DANO",
+            "parametros": {
+              "objetivo": "propio",
+              "tipo": "final",
+              "seleccion": "actual",
+              "operacion": "fijar",
+              "valor": {
+                "tipo": "fijo",
+                "valor": 4
+              }
+            },
+            "disparador": "AL_EJECUTAR_CARTA",
+            "duracion": "jugada",
+            "recurrente": false
+          },
+          {
+            "accion_id": "AFECTAR_DISPAROS",
+            "parametros": {
+              "objetivo": "propio",
+              "seleccion": "actual",
+              "operacion": "fijar",
+              "cantidad": {
+                "tipo": "fijo",
+                "valor": 4
+              },
+              "costo_extra": "normal"
+            },
+            "disparador": "AL_EJECUTAR_CARTA",
+            "duracion": "instantanea",
+            "recurrente": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "shooter_pdf_v1_respaldo_pistola_rapido",
+      "perfil": "respaldo",
+      "paginas": [
+        35
+      ],
+      "simulador_compatible": true,
+      "notas": [
+        "El daño indicado en el respaldo se interpreta por disparo; se fija para la jugada, sin alterar el arma del catálogo."
+      ],
+      "documento": {
+        "nombre": "Respaldo · Disparo rápido (P)",
+        "descripcion": "Disparo rápido (P) Fuente: Shooter_por_turnos.pdf, páginas 35; perfil respaldo.",
+        "arte": "",
+        "categoria": "ofensiva",
+        "grupo_arma": "pistola",
+        "requisitos": [],
+        "acciones": [
+          {
+            "accion_id": "AFECTAR_DANO",
+            "parametros": {
+              "objetivo": "propio",
+              "tipo": "final",
+              "seleccion": "actual",
+              "operacion": "fijar",
+              "valor": {
+                "tipo": "fijo",
+                "valor": 30
+              }
+            },
+            "disparador": "AL_EJECUTAR_CARTA",
+            "duracion": "jugada",
+            "recurrente": false
+          },
+          {
+            "accion_id": "AFECTAR_DISPAROS",
+            "parametros": {
+              "objetivo": "propio",
+              "seleccion": "actual",
+              "operacion": "fijar",
+              "cantidad": {
+                "tipo": "fijo",
+                "valor": 2
+              },
+              "costo_extra": "normal"
+            },
+            "disparador": "AL_EJECUTAR_CARTA",
+            "duracion": "instantanea",
+            "recurrente": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "shooter_pdf_v1_respaldo_pistola_concentrado",
+      "perfil": "respaldo",
+      "paginas": [
+        35
+      ],
+      "simulador_compatible": true,
+      "notas": [
+        "El daño indicado en el respaldo se interpreta por disparo; se fija para la jugada, sin alterar el arma del catálogo."
+      ],
+      "documento": {
+        "nombre": "Respaldo · Disparo concentrado (P)",
+        "descripcion": "Disparo concentrado (P) Fuente: Shooter_por_turnos.pdf, páginas 35; perfil respaldo.",
+        "arte": "",
+        "categoria": "ofensiva",
+        "grupo_arma": "pistola",
+        "requisitos": [],
+        "acciones": [
+          {
+            "accion_id": "AFECTAR_DANO",
+            "parametros": {
+              "objetivo": "propio",
+              "tipo": "final",
+              "seleccion": "actual",
+              "operacion": "fijar",
+              "valor": {
+                "tipo": "fijo",
+                "valor": 50
+              }
+            },
+            "disparador": "AL_EJECUTAR_CARTA",
+            "duracion": "jugada",
+            "recurrente": false
+          },
+          {
+            "accion_id": "AFECTAR_DISPAROS",
+            "parametros": {
+              "objetivo": "propio",
+              "seleccion": "actual",
+              "operacion": "fijar",
+              "cantidad": {
+                "tipo": "fijo",
+                "valor": 1
+              },
+              "costo_extra": "normal"
+            },
+            "disparador": "AL_EJECUTAR_CARTA",
+            "duracion": "instantanea",
+            "recurrente": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "shooter_pdf_v1_respaldo_pistola_recarga_rapida",
+      "perfil": "respaldo",
+      "paginas": [
+        35
+      ],
+      "simulador_compatible": true,
+      "notas": [
+        "El daño indicado en el respaldo se interpreta por disparo; se fija para la jugada, sin alterar el arma del catálogo."
+      ],
+      "documento": {
+        "nombre": "Respaldo · Recarga rápida (P)",
+        "descripcion": "Recarga rápida (P) Fuente: Shooter_por_turnos.pdf, páginas 35; perfil respaldo.",
+        "arte": "",
+        "categoria": "ofensiva",
+        "grupo_arma": "pistola",
+        "requisitos": [],
+        "acciones": [
+          {
+            "accion_id": "AFECTAR_MUNICION",
+            "parametros": {
+              "arma": "activa",
+              "atributo": "municion",
+              "operacion": "fijar",
+              "valor": {
+                "tipo": "variable",
+                "variable": "arma_activa.capacidad_efectiva",
+                "factor": 1
+              },
+              "limite": "normal"
+            },
+            "disparador": "AL_EJECUTAR_CARTA",
+            "duracion": "instantanea",
+            "recurrente": false
+          },
+          {
+            "accion_id": "AFECTAR_DANO",
+            "parametros": {
+              "objetivo": "propio",
+              "tipo": "final",
+              "seleccion": "actual",
+              "operacion": "fijar",
+              "valor": {
+                "tipo": "fijo",
+                "valor": 30
+              }
+            },
+            "disparador": "AL_EJECUTAR_CARTA",
+            "duracion": "jugada",
+            "recurrente": false
+          },
+          {
+            "accion_id": "AFECTAR_DISPAROS",
+            "parametros": {
+              "objetivo": "propio",
+              "seleccion": "actual",
+              "operacion": "fijar",
+              "cantidad": {
+                "tipo": "fijo",
+                "valor": 1
+              },
+              "costo_extra": "normal"
+            },
+            "disparador": "AL_EJECUTAR_CARTA",
+            "duracion": "instantanea",
+            "recurrente": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "shooter_pdf_v1_respaldo_pistola_cambio_tactico",
+      "perfil": "respaldo",
+      "paginas": [
+        35
+      ],
+      "simulador_compatible": true,
+      "notas": [
+        "El daño indicado en el respaldo se interpreta por disparo; se fija para la jugada, sin alterar el arma del catálogo."
+      ],
+      "documento": {
+        "nombre": "Respaldo · Cambio táctico (P)",
+        "descripcion": "Cambio táctico (P) Fuente: Shooter_por_turnos.pdf, páginas 35; perfil respaldo.",
+        "arte": "",
+        "categoria": "ofensiva",
+        "grupo_arma": "pistola",
+        "requisitos": [],
+        "acciones": [
+          {
+            "accion_id": "CAMBIAR_ARMA",
+            "parametros": {
+              "objetivo": "propio",
+              "arma_destino": "especifica",
+              "arma_id": "shooter_pdf_v1_arma_pistola",
+              "alcance": "equipada"
+            },
+            "disparador": "AL_EJECUTAR_CARTA",
+            "duracion": "instantanea",
+            "recurrente": false
+          },
+          {
+            "accion_id": "AFECTAR_DANO",
+            "parametros": {
+              "objetivo": "propio",
+              "tipo": "final",
+              "seleccion": "actual",
+              "operacion": "fijar",
+              "valor": {
+                "tipo": "fijo",
+                "valor": 20
+              }
+            },
+            "disparador": "AL_EJECUTAR_CARTA",
+            "duracion": "jugada",
+            "recurrente": false
+          },
+          {
+            "accion_id": "AFECTAR_DISPAROS",
+            "parametros": {
+              "objetivo": "propio",
+              "seleccion": "actual",
+              "operacion": "fijar",
+              "cantidad": {
+                "tipo": "fijo",
+                "valor": 2
+              },
+              "costo_extra": "normal"
+            },
+            "disparador": "AL_EJECUTAR_CARTA",
+            "duracion": "instantanea",
+            "recurrente": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "shooter_pdf_v1_respaldo_pistola_vaciar",
+      "perfil": "respaldo",
+      "paginas": [
+        35,
+        36
+      ],
+      "simulador_compatible": true,
+      "notas": [
+        "El daño indicado en el respaldo se interpreta por disparo; se fija para la jugada, sin alterar el arma del catálogo."
+      ],
+      "documento": {
+        "nombre": "Respaldo · Vaciar el cargador (P)",
+        "descripcion": "Vaciar el cargador (P) Fuente: Shooter_por_turnos.pdf, páginas 35, 36; perfil respaldo.",
+        "arte": "",
+        "categoria": "ofensiva",
+        "grupo_arma": "pistola",
+        "requisitos": [],
+        "acciones": [
+          {
+            "accion_id": "AFECTAR_DANO",
+            "parametros": {
+              "objetivo": "propio",
+              "tipo": "final",
+              "seleccion": "actual",
+              "operacion": "fijar",
+              "valor": {
+                "tipo": "fijo",
+                "valor": 10
+              }
+            },
+            "disparador": "AL_EJECUTAR_CARTA",
+            "duracion": "jugada",
+            "recurrente": false
+          },
+          {
+            "accion_id": "AFECTAR_DISPAROS",
+            "parametros": {
+              "objetivo": "propio",
+              "seleccion": "actual",
+              "operacion": "fijar",
+              "cantidad": {
+                "tipo": "fijo",
+                "valor": 4
+              },
+              "costo_extra": "normal"
+            },
+            "disparador": "AL_EJECUTAR_CARTA",
+            "duracion": "instantanea",
+            "recurrente": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "shooter_pdf_v1_respaldo_escopeta_gracia",
+      "perfil": "respaldo",
+      "paginas": [
+        36
+      ],
+      "simulador_compatible": true,
+      "notas": [
+        "El daño indicado en el respaldo se interpreta por disparo; se fija para la jugada, sin alterar el arma del catálogo."
+      ],
+      "documento": {
+        "nombre": "Respaldo · Tiro de gracia (S)",
+        "descripcion": "Tiro de gracia (S) Fuente: Shooter_por_turnos.pdf, páginas 36; perfil respaldo.",
+        "arte": "",
+        "categoria": "ofensiva",
+        "grupo_arma": "escopeta",
+        "requisitos": [],
+        "acciones": [
+          {
+            "accion_id": "AFECTAR_DANO",
+            "parametros": {
+              "objetivo": "propio",
+              "tipo": "final",
+              "seleccion": "actual",
+              "operacion": "fijar",
+              "valor": {
+                "tipo": "fijo",
+                "valor": 80
+              }
+            },
+            "disparador": "AL_EJECUTAR_CARTA",
+            "duracion": "jugada",
+            "recurrente": false
+          },
+          {
+            "accion_id": "AFECTAR_DISPAROS",
+            "parametros": {
+              "objetivo": "propio",
+              "seleccion": "actual",
+              "operacion": "fijar",
+              "cantidad": {
+                "tipo": "fijo",
+                "valor": 1
+              },
+              "costo_extra": "normal"
+            },
+            "disparador": "AL_EJECUTAR_CARTA",
+            "duracion": "instantanea",
+            "recurrente": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "shooter_pdf_v1_respaldo_escopeta_culata",
+      "perfil": "respaldo",
+      "paginas": [
+        36
+      ],
+      "simulador_compatible": true,
+      "notas": [
+        "El daño indicado en el respaldo se interpreta por disparo; se fija para la jugada, sin alterar el arma del catálogo."
+      ],
+      "documento": {
+        "nombre": "Respaldo · Tiro de culata (S)",
+        "descripcion": "Tiro de culata (S) Fuente: Shooter_por_turnos.pdf, páginas 36; perfil respaldo.",
+        "arte": "",
+        "categoria": "ofensiva",
+        "grupo_arma": "escopeta",
+        "requisitos": [],
+        "acciones": [
+          {
+            "accion_id": "AFECTAR_DANO",
+            "parametros": {
+              "objetivo": "propio",
+              "tipo": "final",
+              "seleccion": "actual",
+              "operacion": "fijar",
+              "valor": {
+                "tipo": "fijo",
+                "valor": 40
+              }
+            },
+            "disparador": "AL_EJECUTAR_CARTA",
+            "duracion": "jugada",
+            "recurrente": false
+          },
+          {
+            "accion_id": "AFECTAR_DISPAROS",
+            "parametros": {
+              "objetivo": "propio",
+              "seleccion": "actual",
+              "operacion": "fijar",
+              "cantidad": {
+                "tipo": "fijo",
+                "valor": 2
+              },
+              "costo_extra": "normal"
+            },
+            "disparador": "AL_EJECUTAR_CARTA",
+            "duracion": "instantanea",
+            "recurrente": false
+          },
+          {
+            "accion_id": "AFECTAR_VIDA",
+            "parametros": {
+              "objetivo": "propio",
+              "operacion": "restar",
+              "valor": {
+                "tipo": "fijo",
+                "valor": 20
+              },
+              "mitigacion": "ignorada"
+            },
+            "disparador": "AL_EJECUTAR_CARTA",
+            "duracion": "instantanea",
+            "recurrente": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "shooter_pdf_v1_respaldo_escopeta_cambio",
+      "perfil": "respaldo",
+      "paginas": [
+        36
+      ],
+      "simulador_compatible": true,
+      "notas": [
+        "El daño indicado en el respaldo se interpreta por disparo; se fija para la jugada, sin alterar el arma del catálogo."
+      ],
+      "documento": {
+        "nombre": "Respaldo · Cambio rápido (S)",
+        "descripcion": "Cambio rápido (S) Fuente: Shooter_por_turnos.pdf, páginas 36; perfil respaldo.",
+        "arte": "",
+        "categoria": "ofensiva",
+        "grupo_arma": "escopeta",
+        "requisitos": [],
+        "acciones": [
+          {
+            "accion_id": "CAMBIAR_ARMA",
+            "parametros": {
+              "objetivo": "propio",
+              "arma_destino": "especifica",
+              "arma_id": "shooter_pdf_v1_arma_escopeta",
+              "alcance": "equipada"
+            },
+            "disparador": "AL_EJECUTAR_CARTA",
+            "duracion": "instantanea",
+            "recurrente": false
+          },
+          {
+            "accion_id": "AFECTAR_DANO",
+            "parametros": {
+              "objetivo": "propio",
+              "tipo": "final",
+              "seleccion": "actual",
+              "operacion": "fijar",
+              "valor": {
+                "tipo": "fijo",
+                "valor": 30
+              }
+            },
+            "disparador": "AL_EJECUTAR_CARTA",
+            "duracion": "jugada",
+            "recurrente": false
+          },
+          {
+            "accion_id": "AFECTAR_DISPAROS",
+            "parametros": {
+              "objetivo": "propio",
+              "seleccion": "actual",
+              "operacion": "fijar",
+              "cantidad": {
+                "tipo": "fijo",
+                "valor": 1
+              },
+              "costo_extra": "normal"
+            },
+            "disparador": "AL_EJECUTAR_CARTA",
+            "duracion": "instantanea",
+            "recurrente": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "shooter_pdf_v1_respaldo_escopeta_loco",
+      "perfil": "respaldo",
+      "paginas": [
+        36
+      ],
+      "simulador_compatible": true,
+      "notas": [
+        "El daño indicado en el respaldo se interpreta por disparo; se fija para la jugada, sin alterar el arma del catálogo."
+      ],
+      "documento": {
+        "nombre": "Respaldo · A lo loco (S)",
+        "descripcion": "A lo loco (S) Fuente: Shooter_por_turnos.pdf, páginas 36; perfil respaldo.",
+        "arte": "",
+        "categoria": "ofensiva",
+        "grupo_arma": "escopeta",
+        "requisitos": [],
+        "acciones": [
+          {
+            "accion_id": "AFECTAR_DANO",
+            "parametros": {
+              "objetivo": "propio",
+              "tipo": "final",
+              "seleccion": "actual",
+              "operacion": "fijar",
+              "valor": {
+                "tipo": "fijo",
+                "valor": 40
+              }
+            },
+            "disparador": "AL_EJECUTAR_CARTA",
+            "duracion": "jugada",
+            "recurrente": false
+          },
+          {
+            "accion_id": "AFECTAR_DISPAROS",
+            "parametros": {
+              "objetivo": "propio",
+              "seleccion": "actual",
+              "operacion": "fijar",
+              "cantidad": {
+                "tipo": "fijo",
+                "valor": 4
+              },
+              "costo_extra": "normal"
+            },
+            "disparador": "AL_EJECUTAR_CARTA",
+            "duracion": "instantanea",
+            "recurrente": false
+          },
+          {
+            "accion_id": "AFECTAR_VIDA",
+            "parametros": {
+              "objetivo": "propio",
+              "operacion": "restar",
+              "valor": {
+                "tipo": "fijo",
+                "valor": 120
+              },
+              "mitigacion": "ignorada"
+            },
+            "disparador": "AL_EJECUTAR_CARTA",
+            "duracion": "instantanea",
+            "recurrente": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "shooter_pdf_v1_respaldo_escopeta_relajado",
+      "perfil": "respaldo",
+      "paginas": [
+        36
+      ],
+      "simulador_compatible": true,
+      "notas": [
+        "El daño indicado en el respaldo se interpreta por disparo; se fija para la jugada, sin alterar el arma del catálogo."
+      ],
+      "documento": {
+        "nombre": "Respaldo · Tiro relajado (S)",
+        "descripcion": "Tiro relajado (S) Fuente: Shooter_por_turnos.pdf, páginas 36; perfil respaldo.",
+        "arte": "",
+        "categoria": "ofensiva",
+        "grupo_arma": "escopeta",
+        "requisitos": [],
+        "acciones": [
+          {
+            "accion_id": "AFECTAR_DANO",
+            "parametros": {
+              "objetivo": "propio",
+              "tipo": "final",
+              "seleccion": "actual",
+              "operacion": "fijar",
+              "valor": {
+                "tipo": "fijo",
+                "valor": 100
+              }
+            },
+            "disparador": "AL_EJECUTAR_CARTA",
+            "duracion": "jugada",
+            "recurrente": false
+          },
+          {
+            "accion_id": "AFECTAR_DISPAROS",
+            "parametros": {
+              "objetivo": "propio",
+              "seleccion": "actual",
+              "operacion": "fijar",
+              "cantidad": {
+                "tipo": "fijo",
+                "valor": 1
+              },
+              "costo_extra": "normal"
+            },
+            "disparador": "AL_EJECUTAR_CARTA",
+            "duracion": "instantanea",
+            "recurrente": false
+          },
+          {
+            "accion_id": "AFECTAR_VIDA",
+            "parametros": {
+              "objetivo": "propio",
+              "operacion": "restar",
+              "valor": {
+                "tipo": "fijo",
+                "valor": 20
+              },
+              "mitigacion": "ignorada"
+            },
+            "disparador": "AL_EJECUTAR_CARTA",
+            "duracion": "instantanea",
+            "recurrente": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "shooter_pdf_v1_respaldo_escopeta_recarga_rapida",
+      "perfil": "respaldo",
+      "paginas": [
+        36
+      ],
+      "simulador_compatible": true,
+      "notas": [
+        "El daño indicado en el respaldo se interpreta por disparo; se fija para la jugada, sin alterar el arma del catálogo."
+      ],
+      "documento": {
+        "nombre": "Respaldo · Recarga rápida (S)",
+        "descripcion": "Recarga rápida (S) Fuente: Shooter_por_turnos.pdf, páginas 36; perfil respaldo.",
+        "arte": "",
+        "categoria": "ofensiva",
+        "grupo_arma": "escopeta",
+        "requisitos": [],
+        "acciones": [
+          {
+            "accion_id": "AFECTAR_MUNICION",
+            "parametros": {
+              "arma": "activa",
+              "atributo": "municion",
+              "operacion": "fijar",
+              "valor": {
+                "tipo": "variable",
+                "variable": "arma_activa.capacidad_efectiva",
+                "factor": 1
+              },
+              "limite": "normal"
+            },
+            "disparador": "AL_EJECUTAR_CARTA",
+            "duracion": "instantanea",
+            "recurrente": false
+          },
+          {
+            "accion_id": "AFECTAR_DANO",
+            "parametros": {
+              "objetivo": "propio",
+              "tipo": "final",
+              "seleccion": "actual",
+              "operacion": "fijar",
+              "valor": {
+                "tipo": "fijo",
+                "valor": 30
+              }
+            },
+            "disparador": "AL_EJECUTAR_CARTA",
+            "duracion": "jugada",
+            "recurrente": false
+          },
+          {
+            "accion_id": "AFECTAR_DISPAROS",
+            "parametros": {
+              "objetivo": "propio",
+              "seleccion": "actual",
+              "operacion": "fijar",
+              "cantidad": {
+                "tipo": "fijo",
+                "valor": 1
+              },
+              "costo_extra": "normal"
+            },
+            "disparador": "AL_EJECUTAR_CARTA",
+            "duracion": "instantanea",
+            "recurrente": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "shooter_pdf_v1_respaldo_rifle_cargado",
+      "perfil": "respaldo",
+      "paginas": [
+        34
+      ],
+      "simulador_compatible": false,
+      "notas": [
+        "Requiere activar acciones de cartas al iniciar la mano y soporte de carta anterior."
+      ],
+      "documento": {
+        "nombre": "Respaldo · Disparo cargado (R)",
+        "descripcion": "Disparo cargado (R) Fuente: Shooter_por_turnos.pdf, páginas 34; perfil respaldo. Autoría válida; revisar compatibilidad del motor antes de usar esta carta en una simulación.",
+        "arte": "",
+        "categoria": "utilidad",
+        "grupo_arma": "rifle",
+        "requisitos": [],
+        "acciones": [
+          {
+            "accion_id": "AFECTAR_DANO",
+            "parametros": {
+              "objetivo": "propio",
+              "tipo": "base",
+              "seleccion": "siguiente",
+              "operacion": "sumar",
+              "valor": {
+                "tipo": "fijo",
+                "valor": 4
+              }
+            },
+            "disparador": "AL_INICIAR_MANO",
+            "duracion": "mano",
+            "recurrente": false
+          },
+          {
+            "accion_id": "AFECTAR_DANO",
+            "parametros": {
+              "objetivo": "propio",
+              "tipo": "base",
+              "seleccion": "anterior",
+              "operacion": "restar",
+              "valor": {
+                "tipo": "fijo",
+                "valor": 2
+              }
+            },
+            "disparador": "AL_INICIAR_MANO",
+            "duracion": "mano",
+            "recurrente": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "shooter_pdf_v1_respaldo_rifle_recarga_rapida",
+      "perfil": "respaldo",
+      "paginas": [
+        34
+      ],
+      "simulador_compatible": true,
+      "notas": [],
+      "documento": {
+        "nombre": "Respaldo · Recarga rápida (R)",
+        "descripcion": "Recarga rápida (R) Fuente: Shooter_por_turnos.pdf, páginas 34; perfil respaldo.",
+        "arte": "",
+        "categoria": "utilidad",
+        "grupo_arma": "rifle",
+        "requisitos": [],
+        "acciones": [
+          {
+            "accion_id": "AFECTAR_MUNICION",
+            "parametros": {
+              "arma": "activa",
+              "atributo": "municion",
+              "operacion": "fijar",
+              "valor": {
+                "tipo": "variable",
+                "variable": "arma_activa.capacidad_efectiva",
+                "factor": 1
+              },
+              "limite": "normal"
+            },
+            "disparador": "AL_EJECUTAR_CARTA",
+            "duracion": "instantanea",
+            "recurrente": false
+          },
+          {
+            "accion_id": "AFECTAR_DANO",
+            "parametros": {
+              "objetivo": "propio",
+              "tipo": "base",
+              "seleccion": "siguiente",
+              "operacion": "sumar",
+              "valor": {
+                "tipo": "fijo",
+                "valor": 3
+              }
+            },
+            "disparador": "AL_EJECUTAR_CARTA",
+            "duracion": "mano",
+            "recurrente": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "shooter_pdf_v1_respaldo_generador",
+      "perfil": "respaldo",
+      "paginas": [
+        28,
+        37
+      ],
+      "simulador_compatible": true,
+      "notas": [
+        "Copia la definición de la carta anterior; no copia modificadores de su instancia."
+      ],
+      "documento": {
+        "nombre": "Respaldo · Generador",
+        "descripcion": "Generador Fuente: Shooter_por_turnos.pdf, páginas 28, 37; perfil respaldo.",
+        "arte": "",
+        "categoria": "utilidad",
+        "grupo_arma": null,
+        "requisitos": [],
+        "acciones": [
+          {
+            "accion_id": "ALTERAR_CARTA",
+            "parametros": {
+              "objetivo": "propio",
+              "operacion": "copiar",
+              "seleccion": "anterior",
+              "origen": "historial",
+              "destino": "mano",
+              "cantidad": {
+                "tipo": "fijo",
+                "valor": 1
+              },
+              "conservar_modificadores": false
+            },
+            "disparador": "AL_EJECUTAR_CARTA",
+            "duracion": "instantanea",
+            "recurrente": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "shooter_pdf_v1_respaldo_incremento_siguiente",
+      "perfil": "respaldo",
+      "paginas": [
+        37
+      ],
+      "simulador_compatible": true,
+      "notas": [],
+      "documento": {
+        "nombre": "Respaldo · Incrementa el daño base de la carta siguiente en 10",
+        "descripcion": "Incrementa el daño base de la carta siguiente en 10 Fuente: Shooter_por_turnos.pdf, páginas 37; perfil respaldo.",
+        "arte": "",
+        "categoria": "utilidad",
+        "grupo_arma": null,
+        "requisitos": [],
+        "acciones": [
+          {
+            "accion_id": "AFECTAR_DANO",
+            "parametros": {
+              "objetivo": "propio",
+              "tipo": "base",
+              "seleccion": "siguiente",
+              "operacion": "sumar",
+              "valor": {
+                "tipo": "fijo",
+                "valor": 10
+              }
+            },
+            "disparador": "AL_EJECUTAR_CARTA",
+            "duracion": "mano",
+            "recurrente": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "shooter_pdf_v1_respaldo_incremento_corrupto",
+      "perfil": "respaldo",
+      "paginas": [
+        37
+      ],
+      "simulador_compatible": false,
+      "notas": [],
+      "documento": {
+        "nombre": "Respaldo · Incremento corrupto",
+        "descripcion": "Incremento corrupto Fuente: Shooter_por_turnos.pdf, páginas 37; perfil respaldo. Autoría válida; revisar compatibilidad del motor antes de usar esta carta en una simulación.",
+        "arte": "",
+        "categoria": "utilidad",
+        "grupo_arma": null,
+        "requisitos": [],
+        "acciones": [
+          {
+            "accion_id": "AFECTAR_DANO",
+            "parametros": {
+              "objetivo": "propio",
+              "tipo": "base",
+              "seleccion": "siguiente",
+              "operacion": "sumar",
+              "valor": {
+                "tipo": "fijo",
+                "valor": 20
+              }
+            },
+            "disparador": "AL_INICIAR_MANO",
+            "duracion": "mano",
+            "recurrente": false
+          },
+          {
+            "accion_id": "AFECTAR_DANO",
+            "parametros": {
+              "objetivo": "propio",
+              "tipo": "base",
+              "seleccion": "anterior",
+              "operacion": "restar",
+              "valor": {
+                "tipo": "fijo",
+                "valor": 10
+              }
+            },
+            "disparador": "AL_INICIAR_MANO",
+            "duracion": "mano",
+            "recurrente": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "shooter_pdf_v1_respaldo_disparo_extra",
+      "perfil": "respaldo",
+      "paginas": [
+        26,
+        37
+      ],
+      "simulador_compatible": true,
+      "notas": [],
+      "documento": {
+        "nombre": "Respaldo · Disparo extra",
+        "descripcion": "Disparo extra Fuente: Shooter_por_turnos.pdf, páginas 26, 37; perfil respaldo.",
+        "arte": "",
+        "categoria": "utilidad",
+        "grupo_arma": null,
+        "requisitos": [],
+        "acciones": [
+          {
+            "accion_id": "AFECTAR_DISPAROS",
+            "parametros": {
+              "objetivo": "propio",
+              "seleccion": "siguiente",
+              "operacion": "sumar",
+              "cantidad": {
+                "tipo": "fijo",
+                "valor": 1
+              },
+              "costo_extra": "normal"
+            },
+            "disparador": "AL_EJECUTAR_CARTA",
+            "duracion": "mano",
+            "recurrente": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "shooter_pdf_v1_respaldo_cantidad_corrupta",
+      "perfil": "respaldo",
+      "paginas": [
+        37
+      ],
+      "simulador_compatible": false,
+      "notas": [],
+      "documento": {
+        "nombre": "Respaldo · Cantidad corrupta",
+        "descripcion": "Cantidad corrupta Fuente: Shooter_por_turnos.pdf, páginas 37; perfil respaldo. Autoría válida; revisar compatibilidad del motor antes de usar esta carta en una simulación.",
+        "arte": "",
+        "categoria": "utilidad",
+        "grupo_arma": null,
+        "requisitos": [],
+        "acciones": [
+          {
+            "accion_id": "AFECTAR_DISPAROS",
+            "parametros": {
+              "objetivo": "propio",
+              "seleccion": "todas",
+              "operacion": "restar",
+              "cantidad": {
+                "tipo": "fijo",
+                "valor": 1
+              },
+              "costo_extra": "normal"
+            },
+            "disparador": "AL_INICIAR_MANO",
+            "duracion": "mano",
+            "recurrente": false
+          },
+          {
+            "accion_id": "AFECTAR_DANO",
+            "parametros": {
+              "objetivo": "propio",
+              "tipo": "final",
+              "seleccion": "todas",
+              "operacion": "sumar",
+              "valor": {
+                "tipo": "fijo",
+                "valor": 10
+              }
+            },
+            "disparador": "AL_INICIAR_MANO",
+            "duracion": "mano",
+            "recurrente": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "shooter_pdf_v1_respaldo_dano_corrupto",
+      "perfil": "respaldo",
+      "paginas": [
+        37
+      ],
+      "simulador_compatible": false,
+      "notas": [],
+      "documento": {
+        "nombre": "Respaldo · Daño corrupto",
+        "descripcion": "Daño corrupto Fuente: Shooter_por_turnos.pdf, páginas 37; perfil respaldo. Autoría válida; revisar compatibilidad del motor antes de usar esta carta en una simulación.",
+        "arte": "",
+        "categoria": "utilidad",
+        "grupo_arma": null,
+        "requisitos": [],
+        "acciones": [
+          {
+            "accion_id": "AFECTAR_DANO",
+            "parametros": {
+              "objetivo": "propio",
+              "tipo": "final",
+              "seleccion": "todas",
+              "operacion": "restar",
+              "valor": {
+                "tipo": "fijo",
+                "valor": 20
+              }
+            },
+            "disparador": "AL_INICIAR_MANO",
+            "duracion": "mano",
+            "recurrente": false
+          },
+          {
+            "accion_id": "AFECTAR_DISPAROS",
+            "parametros": {
+              "objetivo": "propio",
+              "seleccion": "todas",
+              "operacion": "sumar",
+              "cantidad": {
+                "tipo": "fijo",
+                "valor": 2
+              },
+              "costo_extra": "normal"
+            },
+            "disparador": "AL_INICIAR_MANO",
+            "duracion": "mano",
+            "recurrente": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "shooter_pdf_v1_respaldo_recarga",
+      "perfil": "respaldo",
+      "paginas": [
+        37
+      ],
+      "simulador_compatible": true,
+      "notas": [],
+      "documento": {
+        "nombre": "Respaldo · Recarga",
+        "descripcion": "Recarga Fuente: Shooter_por_turnos.pdf, páginas 37; perfil respaldo.",
+        "arte": "",
+        "categoria": "utilidad",
+        "grupo_arma": null,
+        "requisitos": [],
+        "acciones": [
+          {
+            "accion_id": "AFECTAR_MUNICION",
+            "parametros": {
+              "arma": "activa",
+              "atributo": "municion",
+              "operacion": "fijar",
+              "valor": {
+                "tipo": "variable",
+                "variable": "arma_activa.capacidad_efectiva",
+                "factor": 1
+              },
+              "limite": "normal"
+            },
+            "disparador": "AL_EJECUTAR_CARTA",
+            "duracion": "instantanea",
+            "recurrente": false
+          }
+        ]
+      }
+    }
+  ],
+  "pendientes": [
+    {
+      "id": "shooter_pdf_v1_principal_rifle_cambio_apurado",
+      "perfil": "principal",
+      "nombre": "Cambio apurado (R)",
+      "paginas": [
+        6
+      ],
+      "motivo": "La expresión daño básico × 2 no aclara si son dos disparos o un disparo con daño doble; tampoco indica consumo de balas."
+    },
+    {
+      "id": "shooter_pdf_v1_principal_remedir",
+      "perfil": "principal",
+      "nombre": "Remedir",
+      "paginas": [
+        7,
+        27
+      ],
+      "motivo": "El 50% de HP no especifica si se calcula sobre vida actual, máxima o faltante. No se elige una base sin una decisión de diseño."
+    },
+    {
+      "id": "shooter_pdf_v1_respaldo_rifle_recarga_potente",
+      "perfil": "respaldo",
+      "nombre": "Recarga potente (R)",
+      "paginas": [
+        34
+      ],
+      "motivo": "Solo se especifica +2 al daño de la carta siguiente; falta confirmar si la carta también recarga y cuánto."
+    },
+    {
+      "id": "shooter_pdf_v1_respaldo_rifle_cambio",
+      "perfil": "respaldo",
+      "nombre": "Cambio rápido (R)",
+      "paginas": [
+        34,
+        35
+      ],
+      "motivo": "No se define el alcance de todas las cartas en juego: mano propia, ambas manos, mazos o cartas en resolución."
+    },
+    {
+      "id": "shooter_pdf_v1_respaldo_rifle_veneno",
+      "perfil": "respaldo",
+      "nombre": "Balas envenenadas (R)",
+      "paginas": [
+        35
+      ],
+      "motivo": "El texto dice cada carta ejecutada y también 5 de daño por turno; faltan el disparador definitivo y la duración del veneno."
+    },
+    {
+      "id": "shooter_pdf_v1_respaldo_pistola_recamara",
+      "perfil": "respaldo",
+      "nombre": "Usando recámara (P)",
+      "paginas": [
+        35
+      ],
+      "motivo": "Requiere comprobar el grupo de arma de la próxima carta. Esa variable no está en el catálogo de condiciones actual."
+    },
+    {
+      "id": "shooter_pdf_v1_respaldo_pistola_preciso",
+      "perfil": "respaldo",
+      "nombre": "Ataque preciso (P)",
+      "paginas": [
+        35
+      ],
+      "motivo": "Requiere seleccionar y comprobar extremidades; el modelo de objetivo corporal del combate está pendiente."
+    },
+    {
+      "id": "shooter_pdf_v1_respaldo_pistola_fmj",
+      "perfil": "respaldo",
+      "nombre": "Disparo FMJ (P)",
+      "paginas": [
+        36
+      ],
+      "motivo": "El -20 de resistencia no aclara unidad; las variables del documento usan proporciones de 0 a 1. No se convierte silenciosamente a -0,20."
+    },
+    {
+      "id": "shooter_pdf_v1_respaldo_escopeta_quemarropa",
+      "perfil": "respaldo",
+      "nombre": "A quemarropa (S)",
+      "paginas": [
+        36
+      ],
+      "motivo": "Debilitado debe afectar solo a la parte impactada en el próximo ataque. Falta el modelo de partes y su selección."
+    },
+    {
+      "id": "shooter_pdf_v1_respaldo_mejoras",
+      "perfil": "respaldo",
+      "nombre": "Mejoras",
+      "paginas": [
+        37
+      ],
+      "motivo": "El +4 a todo el daño no especifica duración ni momento de activación."
+    },
+    {
+      "id": "shooter_pdf_v1_respaldo_repetidor",
+      "perfil": "respaldo",
+      "nombre": "Repetidor",
+      "paginas": [
+        28,
+        37
+      ],
+      "motivo": "El respaldo dice copiar la carta anterior; la tabla de acciones propone volver a resolverla. Falta elegir la semántica."
+    },
+    {
+      "id": "shooter_pdf_v1_respaldo_granada",
+      "perfil": "respaldo",
+      "nombre": "Granada",
+      "paginas": [
+        27,
+        37
+      ],
+      "motivo": "La tabla ubica el daño de 30 en el turno siguiente; el respaldo ubica allí el +10% recibido por las partes. Falta resolver el momento del daño y el modelo corporal."
+    }
+  ],
+  "escenario_prueba": {
+    "semilla": 42,
+    "jugador": {
+      "arma_id": "shooter_pdf_v1_arma_rifle",
+      "cartas": [
+        "shooter_pdf_v1_principal_rifle_basico",
+        "shooter_pdf_v1_principal_rifle_cadera",
+        "shooter_pdf_v1_principal_rifle_apuntado",
+        "shooter_pdf_v1_principal_defender",
+        "shooter_pdf_v1_principal_recargar"
+      ]
+    },
+    "enemigo": {
+      "arma_id": "shooter_pdf_v1_arma_rifle",
+      "cartas": [
+        "shooter_pdf_v1_principal_defender",
+        "shooter_pdf_v1_principal_rifle_basico",
+        "shooter_pdf_v1_principal_recargar",
+        "shooter_pdf_v1_principal_rifle_apuntado",
+        "shooter_pdf_v1_principal_rifle_cadera"
+      ]
+    }
+  }
+}
