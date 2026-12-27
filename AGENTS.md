@@ -5,3 +5,5 @@ Antes de diseñar o modificar Shooter por turnos, leer [el contexto del juego y 
 Para levantar el editor en Docker, seguir [la guía de arranque local](DOCKER_LOCAL.md) y consultar [el contexto de esta máquina](CONTEXTO_LEVANTAR.md) si está disponible.
 
 Cuando se solicite delegar, seguir la [guía breve de subagentes](docs/SUBAGENTES.md).
+
+Cuando el usuario pida terminar y apagar todo, seguir el cierre de Docker y WSL documentado en [CONTEXTO_LEVANTAR.md](CONTEXTO_LEVANTAR.md). Comprobar otras cargas activas antes de detener WSL.

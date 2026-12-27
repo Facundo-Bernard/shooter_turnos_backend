@@ -77,6 +77,24 @@ Si `8098` está ocupado, definir `SHOOTER_LOCAL_PORT=8099` en `.env` junto al Co
 
 ## Detener y reiniciar
 
+### Cierre completo al terminar de trabajar
+
+Cuando el usuario pida terminar y apagar todo, detener los servicios del proyecto, cerrar Docker Desktop si no hay otros contenedores en uso y liberar la memoria de WSL si no hay otras tareas activas. `wsl --shutdown` detiene todas las distribuciones de WSL. Si hay otras tareas activas, informar al usuario antes de detenerlas.
+
+```powershell
+docker --context desktop-linux compose -f D:\GH\shooter_turnos_backend\compose.local.yml stop
+docker --context desktop-linux ps
+wsl --list --verbose
+```
+
+Si no hay otras cargas en uso, cerrar Docker Desktop desde su menú o con `docker desktop stop` y ejecutar `wsl --shutdown`. Comprobar con `wsl --list --verbose` que las distribuciones estén detenidas. Si Codex recibe acceso denegado al motor o a WSL, usar el acceso autorizado al sistema para esos comandos.
+
+El volumen de MongoDB conserva los datos. Evitar `down -v` durante el cierre habitual.
+
+Para volver a trabajar, abrir Docker Desktop, esperar al motor Linux y ejecutar el arranque del Compose indicado arriba.
+
+### Detener solo el proyecto
+
 ```powershell
 docker compose -f D:\GH\shooter_turnos_backend\compose.local.yml down
 docker compose -f D:\GH\shooter_turnos_backend\compose.local.yml up -d --wait
