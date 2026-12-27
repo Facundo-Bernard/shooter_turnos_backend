@@ -29,10 +29,17 @@
     aside.innerHTML = `<a class="shooter-brand" href="/admin/juegos"><span>${icon('crown')}</span><span><strong>CogniJuegos</strong><small>Torre de Control</small></span></a>${menu}`;
     const header = document.createElement('header');
     header.className = 'shooter-header';
-    header.innerHTML = `<a class="shooter-summary" href="/admin/juegos">${icon('back')}Resumen</a><div><strong>Shooter por turnos</strong><span>Editor de cartas y acciones</span></div><div class="shooter-operator"><strong></strong><span></span></div>`;
+    header.innerHTML = `<a class="shooter-summary" href="/admin/juegos">${icon('back')}Resumen</a><div><strong>Shooter por turnos</strong><span>Editor de cartas y acciones</span></div><div class="shooter-account"><div class="shooter-operator"><strong></strong><span></span></div></div>`;
     const session = window.shooterSession.read();
     header.querySelector('.shooter-operator strong').textContent = session?.user || 'Operador';
     header.querySelector('.shooter-operator span').textContent = session?.email || '';
+    if (!session || session.email === 'shooter@localhost') {
+        const login = document.createElement('a');
+        login.className = 'shooter-summary shooter-login';
+        login.href = '/admin/login?cuenta=1';
+        login.textContent = 'Iniciar sesión';
+        header.querySelector('.shooter-account').append(login);
+    }
     const tabs = document.createElement('nav');
     tabs.className = 'shooter-tabs';
     tabs.setAttribute('aria-label', 'Administración del shooter');
