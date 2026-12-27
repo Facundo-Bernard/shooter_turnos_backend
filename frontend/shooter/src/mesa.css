@@ -28,6 +28,8 @@
 .shooter-simulator button.mesa-card:not(:disabled) { cursor:grab; }
 .shooter-simulator button.mesa-card[aria-pressed=true] { border-color:var(--accent); background:#354153; }
 .shooter-simulator button.mesa-card:disabled { opacity:.7; }
+.shooter-simulator button.mesa-card-roja:disabled { opacity:1; border-color:#bd747e; background:#33232c; }
+.mesa-card-roja em { color:#ffb9c1; }
 .mesa-card small, .mesa-played small { color:var(--muted); font-size:11px; text-transform:uppercase; }
 .mesa-card strong, .mesa-played strong, .mesa-drag strong { font-size:15px; line-height:1.3; }
 .mesa-card span, .mesa-played span, .mesa-drag span { font-size:12px; font-weight:400; line-height:1.5; color:var(--muted); }

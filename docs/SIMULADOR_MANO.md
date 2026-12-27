@@ -56,6 +56,10 @@ El backend se detiene antes de revelar el próximo turno y devuelve `resultado: 
 
 El arrastre utiliza eventos de puntero, con una copia visual que sigue el cursor o el dedo. Las zonas rechazan cartas ajenas y el servidor valida nuevamente pertenencia, requisitos y cartas ya gastadas. El clic y el teclado sirven como alternativa al arrastre.
 
+En **Preparación**, **Cambio automático de arma** viene activado en los dos modos del panel. Al revelar una carta con tipo de arma, el motor equipa el arma correspondiente antes de resolver las acciones. Las instrucciones de `CAMBIAR_ARMA` de las cartas quedan para el modo manual. En manual, las cartas incompatibles aparecen en rojo, salvo que incluyan un cambio propio. Si un participante no tiene jugadas válidas, el otro puede actuar sin esperar una elección. Un arma se identifica por su ID o por el nombre que coincide con el `grupo_arma` de la carta. Si el tipo no identifica un arma de forma inequívoca, la carta no se ofrece como jugada válida.
+
+El estado se conserva por combate en el backend. La vida y los modificadores generales pertenecen al combatiente. Cada arma lleva su propio cargador y fija el daño base de su ráfaga. La traza expone `arma_activa` y `municion_por_arma`; las condiciones leen las mismas estadísticas. El próximo inicio toma el valor de la casilla. Cambiarla durante una simulación descarta esa sesión de prueba.
+
 ## Combate completo
 
 **Simulador completo** juega varias manos hasta victoria, derrota o empate. Cada mano empieza con diez instancias sorteadas por participante y requiere elegir cinco. Se usa el mazo del catálogo cargado. Las instancias no elegidas vuelven a su mazo y las usadas van al descarte. Si el mazo no alcanza para la siguiente oferta, se recicla el descarte. Cuando ninguno puede jugar, se descartan las cartas restantes y el motor cierra la mano antes de volver a repartir. La vida, el arma equipada, la munición y los efectos que aún están vigentes siguen en el mismo combate.

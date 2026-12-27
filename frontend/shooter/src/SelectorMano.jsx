@@ -42,7 +42,7 @@ export default function SelectorMano({
                                 onClick={() => alternar(carta.instancia)}
                             >
                                 {carta.arte ? <img src={carta.arte} alt="" style={{ maxWidth: '100%' }} /> : null}
-                                <small>{carta.categoria}</small>
+                                <small>{carta.categoria}{carta.grupo_arma && <> · {carta.grupo_arma}</>}</small>
                                 <strong>{carta.nombre}</strong>
                                 <span>{carta.descripcion || 'Sin descripción.'}</span>
                                 {marcada ? <em aria-hidden="true">Elegida</em> : null}

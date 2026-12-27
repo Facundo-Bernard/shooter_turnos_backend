@@ -93,13 +93,44 @@ def test_buff_de_dano_de_mano_sigue_al_combatiente_si_cambia_de_arma():
     cierres = [paso["estado"] for paso in resultado["pasos"] if paso["nodo"] == "limpiar"]
     assert cierres[1]["enemigo"]["vida"] == pytest.approx(88)
     assert cierres[2]["jugador"]["arma_id"] == "pistola"
+    assert cierres[2]["jugador"]["arma_activa"]["dano_base"] == 30
+    assert cierres[2]["jugador"]["municion_por_arma"] == {"rifle": 4, "pistola": 5}
     assert cierres[2]["jugador"]["modificadores"] == [{
         "nombre": "buff", "descripcion": "", "atributo": "final", "valor": 1.2, "operacion": "multiplicar",
         "duracion": "mano", "arma": None, "carta": None,
     }]
     assert resultado["final"]["enemigo"]["vida"] == pytest.approx(52)
     assert resultado["final"]["jugador"]["vida"] == 90
+    assert resultado["final"]["jugador"]["municion_por_arma"] == {"rifle": 4, "pistola": 4}
     assert resultado["final"]["jugador"]["modificadores"] == []
+
+
+def test_equipamiento_automatico_usa_el_cargador_de_cada_arma_y_conserva_vida():
+    cartas = {tipo: carta(tipo, [tiros()], grupo_arma=tipo) for tipo in ("pistola", "escopeta", "rifle")}
+    armas = {"rifle": arma(), "pistola": arma("Pistola", dano=30, capacidad=6),
+             "escopeta": arma("Escopeta", dano=100, capacidad=3)}
+    resultado = ejecutar(config(
+        jugador={"cartas": ["pistola", "escopeta", "rifle", "pistola"], "municion": 2, "vida": 63},
+        enemigo={"cartas": [], "vida_maxima": 300}, cambio_arma_automatico=True,
+    ), cartas, armas)
+    assert resultado["final"]["enemigo"]["vida"] == 130
+    assert resultado["final"]["jugador"]["vida"] == 63
+    assert resultado["final"]["jugador"]["arma_nombre"] == "Pistola"
+    assert resultado["final"]["jugador"]["municion_por_arma"] == {"rifle": 1, "Pistola": 4, "Escopeta": 2}
+    assert resultado["final"]["jugador"]["descarte"][0]["grupo_arma"] == "pistola"
+
+
+def test_modo_manual_permite_turno_del_rival_si_solo_quedan_cartas_rojas():
+    cartas = {"pistola": carta("pistola", [tiros()], grupo_arma="pistola"), "ataque": carta()}
+    solicitud = config(jugador={"cartas": ["pistola"]}, enemigo={"cartas": ["ataque"]}, interactiva=True)
+    inicial = ejecutar(solicitud, cartas)
+    assert inicial["disponibles"]["jugador"] == []
+    assert inicial["final"]["jugador"]["mano"][0]["grupo_arma"] == "pistola"
+    resultado = ejecutar(config(jugador={"cartas": ["pistola"]}, enemigo={"cartas": ["ataque"]}, interactiva=True,
+                               jugadas=[{"jugador": None}]), cartas)
+    assert resultado["resultado"] == "mano_finalizada"
+    assert resultado["final"]["jugador"]["vida"] == 90
+    assert resultado["final"]["enemigo"]["vida"] == 100
 
 
 def test_dano_simultaneo_se_consolida_despues_de_ambos_ejecutores():

@@ -6,7 +6,7 @@ import './mesa.css';
 const lados = [['jugador', 'Jugador 1'], ['enemigo', 'Jugador 2']];
 const nombres = {esperando_mano: 'Elegí cinco cartas', esperando_jugadas: 'Esperando las jugadas del turno', mano_finalizada: 'Mano completada', victoria: 'Ganó el jugador 1', derrota: 'Ganó el jugador 2', empate: 'Empate', sin_jugadas: 'No quedan jugadas válidas'};
 function Ficha({carta}) {
-    return <><small>{carta.categoria}</small><strong>{carta.nombre}</strong><span>{carta.descripcion || 'Sin descripción.'}</span></>;
+    return <><small>{carta.categoria}{carta.grupo_arma && <> · {carta.grupo_arma}</>}</small><strong>{carta.nombre}</strong><span>{carta.descripcion || 'Sin descripción.'}</span></>;
 }
 const atributos = {
     base: ['dano', 'Daño base'], final: ['dano', 'Daño final'], recibido: ['defensa', 'Daño recibido'],
@@ -148,7 +148,7 @@ function Mesa({completa, activa}) {
             setOcupado(false);
         }
     }
-    const listo=esperando && lados.every(([lado])=>lado==='enemigo'&&automatico || !resultado.final[lado].mano.length || elegidas[lado]!==undefined);
+    const listo=esperando && lados.every(([lado])=>lado==='enemigo'&&automatico || !resultado.disponibles[lado].length || elegidas[lado]!==undefined);
     const titulo = completa ? 'Combate completo' : 'Mesa de una mano';
     return <section className="mesa" hidden={!activa} aria-label={titulo}>
         <div className="mesa-toolbar"><h2>{titulo}</h2><button type="button" className="sim-primary" onClick={iniciar} disabled={ocupado}>{resultado?(completa?'Reiniciar combate':'Reiniciar mesa'):(completa?'Iniciar combate':'Jugar una mano')}</button>
@@ -179,15 +179,16 @@ function Mesa({completa, activa}) {
                     </div>
                     <div className="mesa-hand" role="list" aria-label={`Cartas disponibles del ${nombre.toLowerCase()}`}>{estado.mano.map(carta=>{
                         const habilitada=permitido(lado,carta.instancia), marcada=elegidas[lado]===carta.instancia;
+                        const inutilizable=esperando && !resultado.disponibles[lado].includes(carta.instancia);
                         return <div role="listitem" key={carta.instancia}>
-                            <button type="button" className="mesa-card" data-card={carta.instancia} data-side={lado} draggable={false} disabled={!habilitada} aria-pressed={marcada}
+                            <button type="button" className={`mesa-card${inutilizable?' mesa-card-roja':''}`} data-card={carta.instancia} data-side={lado} draggable={false} disabled={!habilitada} aria-pressed={marcada}
                                 aria-label={`Jugar ${carta.nombre} · ${nombre}`} onClick={()=>{if(suprimirClick.current){suprimirClick.current=false;return;}elegir(lado,carta.instancia);}}
                                 onDragStart={e=>e.preventDefault()}
                                 onPointerDown={e=>{suprimirClick.current=false;if(habilitada&&e.button===0){e.currentTarget.setPointerCapture(e.pointerId);tactil.current={lado,carta,x:e.clientX,y:e.clientY,movido:false};}}}
                                 onPointerMove={e=>{const origen=tactil.current;if(origen){origen.movido=origen.movido||Math.hypot(e.clientX-origen.x,e.clientY-origen.y)>6;if(origen.movido)setArrastre({carta:origen.carta,x:e.clientX,y:e.clientY});}}}
                                 onPointerCancel={()=>{tactil.current=null;setArrastre(null);}}
                                 onPointerUp={e=>{const movimiento=tactil.current;tactil.current=null;setArrastre(null);if(movimiento?.movido){suprimirClick.current=true;const destino=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-drop-side]');if(destino?.dataset.dropSide===movimiento.lado)elegir(movimiento.lado,movimiento.carta.instancia);}}}>
-                                <Ficha carta={carta}/>{marcada?<em>Preparada para jugar</em>:!auto&&esperando&&!habilitada?<em>No cumple los requisitos</em>:null}
+                                <Ficha carta={carta}/>{marcada?<em>Preparada para jugar</em>:inutilizable?<em>Inutilizable este turno</em>:null}
                             </button>
                         </div>;
                     })}{!estado.mano.length&&<p className="ge-hint">Sin cartas en la mano.</p>}</div>

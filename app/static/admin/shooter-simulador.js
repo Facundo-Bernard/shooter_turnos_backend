@@ -157,7 +157,7 @@
             }
             if (!catalogs.armas.length) {const vacia=element('option','No hay armas guardadas');vacia.value='';weaponSelect.append(vacia);}
             for (const card of catalogs.cartas) {
-                const option = element('option', `${card.nombre} · ${card.categoria}`);
+                const option = element('option', `${card.nombre} · ${card.categoria}${card.grupo_arma ? ` · ${card.grupo_arma}` : ''}`);
                 option.value = card.id;
                 cardSelect.append(option);
             }
@@ -231,7 +231,8 @@
         finally { setBusy(false); }
     }
     function configuration() {
-        const config = {grafo: window.shooterGraphEditor.getGraph(), semilla: Number($('seed').value), ejemplo: isExample};
+        const config = {grafo: window.shooterGraphEditor.getGraph(), semilla: Number($('seed').value), ejemplo: isExample,
+            cambio_arma_automatico: $('auto-weapon').checked};
         for (const side of sides) {
             config[side] = {arma_id: $(`${side}-arma`).value, cartas: hand[side].filter(Boolean), pasivas: [...$(`${side}-passives`).querySelectorAll('input:checked')].map(input => input.value)};
             for (const key of ['vida', 'vida_maxima', 'municion', 'precision', 'penetracion', 'resistencia']) config[side][key] = Number($(`${side}-${key}`).value);
@@ -270,7 +271,8 @@
             const panel = element('div', undefined, 'sim-side-state');
             panel.append(element('h3', side === 'jugador' ? 'Jugador' : 'Rival'));
             panel.append(element('p', `Vida ${state.vida} / ${state.vida_maxima} · Munición ${state.municion} / ${state.capacidad}`));
-            panel.append(element('p', `Arma: ${state.arma_nombre} · Daño pendiente: ${state.dano_pendiente}`));
+            const base = state.arma_activa ? ` · Daño base: ${state.arma_activa.dano_base}` : '';
+            panel.append(element('p', `Arma: ${state.arma_nombre}${base} · Daño pendiente: ${state.dano_pendiente}`));
             panel.append(element('p', `Mano (${state.mano.length}): ${state.mano.map(card => card.nombre).join(', ') || 'vacía'}`));
             panel.append(element('p', `Carta seleccionada: ${state.seleccionada?.nombre || 'ninguna'}`));
             panel.append(element('p', `Descarte (${state.descarte.length}): ${state.descarte.map(card => card.nombre).join(', ') || 'vacío'}`));
