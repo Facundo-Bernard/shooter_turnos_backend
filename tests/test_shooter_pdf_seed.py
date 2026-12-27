@@ -135,3 +135,84 @@ def test_cifras_del_pdf_y_limite_del_cargador(id, gun, danio):
             'vida_maxima': 1000, 'vida': 1000}
     result = simular_mano(Simulacion.model_validate({'jugador':lado, 'enemigo':{**lado,'cartas':[]}}), cartas, armas, efectos)
     assert result['final']['enemigo']['vida'] == 1000 - danio
+
+
+
+def test_recarga_rapida_y_combo_multiplican_la_rafaga_antes_del_limite_de_municion():
+    _, cartas, armas, efectos = modelos()
+    prefijo = "shooter_pdf_v1_principal_"
+    id_arma = "shooter_pdf_v1_arma_pistola"
+    mano = [prefijo + id for id in ("combo", "recarga_rapida", "pistola_vaciar")]
+    solicitud = Simulacion.model_validate({
+        "semilla": 42, "cambio_arma_automatico": True,
+        "jugador": {"cartas": mano, "arma_id": id_arma, "municion": 1},
+        "enemigo": {"cartas": [], "arma_id": id_arma, "vida_maxima": 1000},
+    })
+    resultado = simular_mano(solicitud, cartas, armas, efectos)
+    rafaga, = [r for paso in resultado["pasos"] for r in paso.get("rafagas", [])]
+    assert rafaga["disparos_base"] == 6
+    assert [ajuste["operacion"] for ajuste in rafaga["ajustes_disparos"]] == ["multiplicar", "multiplicar"]
+    assert rafaga["solicitados"] == 24
+    assert len(rafaga["balas"]) == rafaga["municion_antes"] == 6
+    assert rafaga["municion_despues"] == 0
+
+
+def test_disparo_medido_recarga_despues_de_disparar_lo_disponible():
+    _, cartas, armas, efectos = modelos()
+    arma = "shooter_pdf_v1_arma_pistola"
+    for municion in (0, 1, 2):
+        solicitud = Simulacion.model_validate({
+            "jugador": {"cartas": ["shooter_pdf_v1_principal_pistola_medido"], "arma_id": arma, "municion": municion},
+            "enemigo": {"cartas": [], "arma_id": arma},
+        })
+        resultado = simular_mano(solicitud, cartas, armas, efectos)
+        rafaga, = [r for paso in resultado["pasos"] for r in paso.get("rafagas", [])]
+        assert rafaga["solicitados"] == 3
+        assert len(rafaga["balas"]) == municion
+        assert rafaga["municion_despues"] == 0
+        assert resultado["final"]["jugador"]["municion"] == 6
+
+
+def test_elimina_bala_es_temporal_y_no_afecta_la_ofensiva_del_turno_actual():
+    _, cartas, armas, efectos = modelos()
+    prefijo = "shooter_pdf_v1_principal_"
+    arma = "shooter_pdf_v1_arma_rifle"
+    solicitud = Simulacion.model_validate({
+        "jugador": {"cartas": [prefijo + "elimina_bala"], "arma_id": arma},
+        "enemigo": {"cartas": [prefijo + "rifle_basico"] * 3, "arma_id": arma},
+    })
+    resultado = simular_mano(solicitud, cartas, armas, efectos)
+    assert [r["solicitados"] for paso in resultado["pasos"] for r in paso.get("rafagas", [])] == [3, 2, 3]
+
+
+@pytest.mark.parametrize(("carta_rival", "dano_segundo_turno"), [("rifle_basico", 20), ("recargar", 10)])
+def test_gambito_mira_la_carta_revelada_solo_en_el_turno_siguiente(carta_rival, dano_segundo_turno):
+    _, cartas, armas, efectos = modelos()
+    prefijo = "shooter_pdf_v1_principal_"
+    arma = "shooter_pdf_v1_arma_rifle"
+    solicitud = Simulacion.model_validate({
+        "interactiva": True,
+        "jugador": {"cartas": [prefijo + "gambito", prefijo + "rifle_basico", prefijo + "rifle_basico"], "arma_id": arma},
+        "enemigo": {"cartas": [prefijo + "rifle_basico", prefijo + carta_rival, prefijo + "rifle_basico"], "arma_id": arma},
+        "jugadas": [{"jugador": "c1", "enemigo": "c4", "enemigo_automatico": False},
+                    {"jugador": "c2", "enemigo": "c5", "enemigo_automatico": False},
+                    {"jugador": "c3", "enemigo": "c6", "enemigo_automatico": False}],
+    })
+    resultado = simular_mano(solicitud, cartas, armas, efectos)
+    assert [[b["dano_bruto"] for b in r["balas"]] for paso in resultado["pasos"] for r in paso.get("rafagas", [])
+            if r["actor"] == "jugador"] == [[dano_segundo_turno] * 3, [10, 10, 10]]
+
+
+
+def test_magia_blanca_resta_disparos_y_conserva_la_capacidad():
+    _, cartas, armas, efectos = modelos()
+    prefijo = "shooter_pdf_v1_principal_"
+    arma = "shooter_pdf_v1_arma_rifle"
+    solicitud = Simulacion.model_validate({
+        "jugador": {"cartas": [prefijo + "magia_blanca", prefijo + "rifle_basico"], "arma_id": arma},
+        "enemigo": {"cartas": [], "arma_id": arma},
+    })
+    resultado = simular_mano(solicitud, cartas, armas, efectos)
+    rafaga, = [r for paso in resultado["pasos"] for r in paso.get("rafagas", [])]
+    assert (rafaga["disparos_base"], rafaga["solicitados"], rafaga["capacidad"]) == (3, 1, 10)
+    assert rafaga["balas"][0]["dano_bruto"] == 15

@@ -33,7 +33,7 @@ El diseño también propone condiciones enemigas rotativas, como un enemigo que 
 1. Registrar las decisiones ocultas del enemigo y del jugador. Pasar conserva una carta y deja al rival actuar. Pasar frente a un escudo puede hacerle gastar la defensa en vano. Pasar frente a un ataque puede costar vida.
 2. Revelar ambas decisiones. Leer cartas, variables, pasivas y efectos pendientes. Preparar curaciones, defensas y modificadores que afectan ambas jugadas.
 3. Recorrer las acciones en orden y comprobar condiciones. El grafo de la p. 22 procesa primero al jugador y luego al enemigo. Distingue acciones elementales, disparos y repetición de cartas. Cada paso puede emitir eventos y activar otros efectos.
-4. Consolidar el daño pendiente de ambos lados, procesar efectos derivados y descartar las cartas usadas. Consumir usos y retirar los efectos vencidos. Registrar el resultado antes de decidir si continúa el combate.
+4. Si la jugada del jugador 1 deja al rival en cero, cerrar el combate con victoria antes de ejecutar la carta rival. En los demás casos, consolidar el daño pendiente de ambos lados, procesar efectos derivados y descartar las cartas usadas. Consumir usos y retirar los efectos vencidos. Registrar el resultado antes de decidir si continúa el combate.
 5. Si alguien murió, resolver el combate. Con ambas manos vacías, cerrar la mano y preparar otra. Si solo una quedó vacía, el otro participante sigue jugando hasta agotar su mano o terminar el combate.
 
 **Ejemplo.** Si quedan dos cartas propias y una rival, y ambos juegan una, queda un turno sin respuesta rival. La pasiva propuesta *Pistolero* transformaría las cartas restantes en disparos. La munición disponible sigue siendo relevante.
@@ -125,7 +125,6 @@ Primer paso propuesto para el juego ejecutable: resolver un combate aislado de p
 | --- | --- |
 | Tamaño inicial de mano | La p. 11 propone cinco cartas y la p. 39 sugiere cuatro. Ambas admiten variaciones por condiciones de partida. |
 | Pasar | Resolver el caso de pases consecutivos y si se admite pasar cuando el rival ya agotó la mano. |
-| Daño simultáneo | Fijar el resultado cuando los dos combatientes mueren en la misma resolución. |
 | Balance | Unificar las fórmulas de las pp. 6–7 y los ejemplos de las pp. 34–38, incluida la munición insuficiente en una ráfaga. |
 | Medallas | Elegir si la capacidad pertenece al personaje o al arma y cómo se amplía. |
 | Contenido rotativo | Definir cómo conviven la selección aleatoria de jefes por piso y las condiciones diarias. |

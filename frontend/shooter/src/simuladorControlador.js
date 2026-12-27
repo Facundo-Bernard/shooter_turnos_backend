@@ -1,5 +1,5 @@
-(() => {
-    const $ = id => document.getElementById(id);
+export function montar(vista) {
+    const $ = id => vista.querySelector("#" + window.CSS.escape(id));
     const api = '/api/admin/shooter';
     const sides = ['jugador', 'enemigo'];
     const hand = {jugador: [], enemigo: []};
@@ -7,6 +7,21 @@
     let graph = null;
     let simulation = null;
     let current = -1;
+    let first = 0;
+    let last = -1;
+    const variables = [
+        ['Vida', s => s.vida], ['Vida máxima', s => s.vida_maxima],
+        ['Arma equipada', s => s.arma_mostrada === false ? 'Sin arma' : s.arma_nombre],
+        ['Daño base', s => s.arma_mostrada === false ? null : s.arma_activa?.dano_base],
+        ['Daño pendiente', s => s.dano_pendiente], ['Munición', s => s.arma_mostrada === false ? null : s.municion],
+        ['Capacidad', s => s.arma_mostrada === false ? null : s.capacidad], ['Munición por arma', s => s.municion_por_arma],
+        ['Precisión', s => s.precision], ['Penetración', s => s.penetracion],
+        ['Resistencia', s => s.resistencia], ['Mitigación', s => s.mitigacion],
+        ['Cartas en mano', s => s.mano.map(carta => carta.nombre)],
+        ['Carta seleccionada', s => s.seleccionada?.nombre],
+        ['Descarte', s => s.descarte.map(carta => carta.nombre)],
+        ['Buffs pendientes y activos', s => s.buffs ?? s.modificadores ?? s.estados],
+    ];
     let isExample = false;
     let busy = false;
     let modo = 'mano';
@@ -251,6 +266,8 @@
         $('sim-result').hidden = true;
         $('state-inspector').hidden = true;
         $('trace-list').replaceChildren();
+        $('trace-filters').hidden = true;
+        $('variable-history').hidden = true;
         for (const id of ['previous-step', 'next-step', 'end-step', 'step-range']) $(id).disabled = true;
         $('step-range').value = 0;
         $('step-label').textContent = 'Sin simulación';
@@ -270,9 +287,9 @@
             const state = after[side];
             const panel = element('div', undefined, 'sim-side-state');
             panel.append(element('h3', side === 'jugador' ? 'Jugador' : 'Rival'));
-            panel.append(element('p', `Vida ${state.vida} / ${state.vida_maxima} · Munición ${state.municion} / ${state.capacidad}`));
-            const base = state.arma_activa ? ` · Daño base: ${state.arma_activa.dano_base}` : '';
-            panel.append(element('p', `Arma: ${state.arma_nombre}${base} · Daño pendiente: ${state.dano_pendiente}`));
+            panel.append(element('p', `Vida ${state.vida} / ${state.vida_maxima}${state.arma_mostrada === false ? '' : ` · Munición ${state.municion} / ${state.capacidad}`}`));
+            const base = state.arma_mostrada !== false && state.arma_activa ? ` · Daño base: ${state.arma_activa.dano_base}` : '';
+            panel.append(element('p', `Arma: ${state.arma_mostrada === false ? 'Sin arma' : state.arma_nombre}${base} · Daño pendiente: ${state.dano_pendiente}`));
             panel.append(element('p', `Mano (${state.mano.length}): ${state.mano.map(card => card.nombre).join(', ') || 'vacía'}`));
             panel.append(element('p', `Carta seleccionada: ${state.seleccionada?.nombre || 'ninguna'}`));
             panel.append(element('p', `Descarte (${state.descarte.length}): ${state.descarte.map(card => card.nombre).join(', ') || 'vacío'}`));
@@ -280,42 +297,88 @@
             summary.append(panel);
         }
     }
-    function selectStep(index) {
+    function snapshot(index) {
+        return simulation.pasos[index]?.estado || simulation.inicial;
+    }
+    function nombrePaso(paso) {
+        const grafoPaso = paso.grafo === 'mano' ? window.shooterHandGraph?.grafo : graph;
+        return grafoPaso?.nodos.find(node => node.id === paso.nodo)?.etiqueta || paso.nodo;
+    }
+    function opciones(select, entradas, anterior) {
+        select.replaceChildren(...entradas.map(([valor, nombre]) => new window.Option(nombre, valor)));
+        if (entradas.some(([valor]) => String(valor) === anterior)) select.value = anterior;
+    }
+    function acotarRecorrido(turno) {
+        const mano = Number($('trace-hand').value);
+        const enMano = paso => (paso.mano ?? 1) === mano;
+        const turnos = [...new Set(simulation.pasos.filter(paso => enMano(paso) && paso.turno > 0 && paso.grafo !== 'mano').map(paso => paso.turno))];
+        opciones($('trace-turn'), [['', 'Mano entera'], ...turnos.map(n => [n, `Turno ${n}`])], turno);
+        const seleccionado = Number($('trace-turn').value);
+        const incluido = paso => enMano(paso) && (!seleccionado || paso.turno === seleccionado);
+        const inicio = simulation.pasos.findIndex(incluido);
+        first = Math.max(0, inicio);
+        last = simulation.pasos.findLastIndex(incluido);
+    }
+    function mostrarEvolucion() {
+        const side = $('variable-side').value;
+        const leer = variables[Number($('variable-field').value)][1];
+        const filas = document.createDocumentFragment();
+        let anterior;
+        for (let i = first - 1; i <= last; i++) {
+            const valor = leer(snapshot(i)[side]);
+            const texto = typeof valor === 'object' && valor !== null
+                ? JSON.stringify(valor, null, 2) : String(valor ?? '—');
+            if (i > first - 1 && texto === anterior) continue;
+            anterior = texto;
+            const fila = element('tr');
+            const celda = element('td');
+            const nombre = i === first - 1 ? 'Estado inicial de la selección' : `${i - first + 1}. ${nombrePaso(simulation.pasos[i])}`;
+            const boton = element('button', nombre);
+            boton.type = 'button';
+            boton.addEventListener('click', () => selectStep(i, true));
+            celda.append(boton);
+            const cambio = element('td');
+            cambio.append(element('pre', texto));
+            fila.append(celda, cambio);
+            filas.append(fila);
+        }
+        $('variable-values').replaceChildren(filas);
+    }
+    function selectStep(index, centrar = false) {
         if (!simulation) return;
-        current = Math.max(-1, Math.min(index, simulation.pasos.length - 1));
-        const step = simulation.pasos[current];
-        const previous = simulation.pasos[current - 1];
-        const total = simulation.pasos.length;
-        $('previous-step').disabled = current < 0;
-        $('next-step').disabled = current >= total - 1;
-        $('end-step').disabled = current >= total - 1;
+        const inicial = first - 1;
+        current = Math.max(inicial, Math.min(index, last));
+        const step = current >= first ? simulation.pasos[current] : null;
+        const total = last - first + 1;
+        $('previous-step').disabled = current <= inicial;
+        $('next-step').disabled = current >= last;
+        $('end-step').disabled = current >= last;
         $('step-range').disabled = !total;
         $('step-range').max = total;
-        $('step-range').value = current + 1;
-        $('step-label').textContent = step ? `Paso ${current + 1} de ${total} · Turno ${step.turno}${step.actor ? ` · ${step.actor === 'jugador' ? 'Jugador' : 'Rival'}` : ''}` : `Estado inicial · ${total} pasos en la simulación`;
-        $('step-description').textContent = step?.detalle || 'Manos preparadas. Avanzá al siguiente nodo para iniciar la resolución.';
+        $('step-range').value = current - inicial;
+        $('step-label').textContent = step ? `Paso ${current - inicial} de ${total} · Turno ${step.turno}${step.actor ? ` · ${step.actor === 'jugador' ? 'Jugador' : 'Rival'}` : ''}` : `Estado inicial de la selección · ${total} pasos`;
+        $('step-description').textContent = step?.detalle || 'Avanzá para ver el primer nodo de la selección.';
         $('step-events').textContent = step ? [step.rama && `Salida: ${step.rama}`, step.eventos?.length && `Momentos: ${step.eventos.join(' · ')}`].filter(Boolean).join(' · ') : '';
         for (const [tipo, editor] of [['turno', window.shooterGraphEditor], ['mano', window.shooterHandGraph]]) {
-            const anteriores = simulation.pasos.slice(0, current + 1).filter(paso => (paso.grafo || 'turno') === tipo);
+            const anteriores = simulation.pasos.slice(first, current + 1).filter(paso => (paso.grafo || 'turno') === tipo);
             editor?.showStep({pasos:anteriores, current:anteriores.length - 1});
         }
         const list = $('trace-list');
         list.replaceChildren();
-        const start = Math.max(0, current - 15);
-        for (let i = start; i < Math.min(total, start + 40); i++) {
+        const start = Math.max(first, current - 15);
+        for (let i = start; i <= Math.min(last, start + 39); i++) {
             const item = simulation.pasos[i];
             const li = element('li');
-            const grafoPaso = item.grafo === 'mano' ? window.shooterHandGraph?.grafo : graph;
-            const nombre = grafoPaso?.nodos.find(node => node.id === item.nodo)?.etiqueta || item.nodo;
-            const button = element('button', `${i + 1}. ${nombre}`);
+            const button = element('button', `${i - inicial}. ${nombrePaso(item)}`);
             button.type = 'button';
             button.title = item.detalle;
             if (i === current) button.setAttribute('aria-current', 'step');
-            button.addEventListener('click', () => selectStep(i));
+            button.addEventListener('click', () => selectStep(i, true));
             li.append(button);
             list.append(li);
         }
-        renderState(previous?.estado || simulation.inicial, step?.estado || simulation.inicial);
+        renderState(snapshot(step ? current - 1 : inicial), snapshot(current));
+        if (centrar && step) centerCurrentNode();
     }
     function centerCurrentNode() {
         const paso = simulation?.pasos[current];
@@ -327,14 +390,24 @@
         clearSimulation();
     });
     function showResult(result, mesa = false) {
+        const continuar = mesa && simulation;
+        const posicion = current;
+        const mano = continuar ? $('trace-hand').value : String(result.numero_mano ?? 1);
+        const turno = continuar ? $('trace-turn').value : '';
         simulation = result;
+        const manos = [...new Set(result.pasos.map(paso => paso.mano ?? 1))];
+        opciones($('trace-hand'), (manos.length ? manos : [1]).map(n => [n, `Mano ${n}`]), mano);
+        acotarRecorrido(turno);
+        $('trace-filters').hidden = false;
+        $('variable-history').hidden = false;
         const labels = {esperando_mano: 'Esperando selección de mano', esperando_jugadas: 'Esperando las jugadas del turno', victoria: 'Victoria del jugador', derrota: 'Victoria del rival', empate: 'Empate', mano_finalizada: 'Mano completada', sin_jugadas: 'Sin jugadas disponibles'};
         $('sim-result').hidden = false;
         $('result-title').textContent = labels[result.resultado] || result.resultado;
         const cantidad = result.turnos_resueltos ?? (result.turnos - Number(result.resultado === 'esperando_jugadas'));
         $('result-description').textContent = `${result.numero_mano ? `Mano ${result.numero_mano} · ` : ''}${cantidad} turnos · Semilla ${result.semilla} · ${result.pasos.length} pasos.`;
-        $('sim-status').textContent = mesa ? 'Podés inspeccionar el recorrido de los turnos jugados en la mesa.' : 'Simulación completada. Avanzá nodo por nodo o elegí «Ver resultado».';
-        selectStep(mesa ? result.pasos.length - 1 : -1);
+        $('sim-status').textContent = 'Explorá los pasos registrados y la evolución de las variables en el recorrido.';
+        selectStep(continuar ? posicion : first - 1);
+        mostrarEvolucion();
     }
     window.shooterSimulator = {
         configuration: completa => {
@@ -352,6 +425,14 @@
             return configuration();
         },
         showResult: result => showResult(result, true),
+        limpiarRecorrido,
+        explorarTurno(mano, turno) {
+            if (!simulation) return;
+            $('trace-hand').value = mano;
+            acotarRecorrido(String(turno));
+            selectStep(first, true);
+            mostrarEvolucion();
+        },
         tableBusy: false,
     };
     function cambiarModo(nuevo) {
@@ -388,10 +469,19 @@
     $('sim-form').addEventListener('change', clearSimulation);
     $('load-example').addEventListener('click', loadExample);
     $('reload-catalogs').addEventListener('click', loadCatalogs);
-    $('previous-step').addEventListener('click', () => selectStep(current - 1));
-    $('next-step').addEventListener('click', () => { selectStep(current + 1); centerCurrentNode(); });
-    $('end-step').addEventListener('click', () => { selectStep(simulation.pasos.length - 1); centerCurrentNode(); });
-    $('step-range').addEventListener('input', event => selectStep(Number(event.target.value) - 1));
+    opciones($('variable-field'), variables.map(([nombre], i) => [i, nombre]));
+    for (const id of ['trace-hand', 'trace-turn']) {
+        $(id).addEventListener('change', () => {
+            acotarRecorrido(id === 'trace-hand' ? '' : $('trace-turn').value);
+            selectStep(first - 1);
+            mostrarEvolucion();
+        });
+    }
+    for (const id of ['variable-side', 'variable-field']) $(id).addEventListener('change', mostrarEvolucion);
+    $('previous-step').addEventListener('click', () => selectStep(current - 1, true));
+    $('next-step').addEventListener('click', () => selectStep(current + 1, true));
+    $('end-step').addEventListener('click', () => selectStep(last, true));
+    $('step-range').addEventListener('input', event => selectStep(first - 1 + Number(event.target.value), true));
     for (const side of sides) makeParticipant(side);
     (async () => {
         try {
@@ -406,4 +496,4 @@
         catch (error) { $('sim-status').textContent = error.message; }
         await loadCatalogs();
     })();
-})();
+}

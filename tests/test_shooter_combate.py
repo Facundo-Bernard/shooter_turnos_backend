@@ -45,7 +45,11 @@ def test_dos_manos_preservan_estado_y_resuelven_combate():
     assert resultado["resultado"] == "derrota"
     assert resultado["numero_mano"] == 2
     assert resultado["turnos_resueltos"] == 8
-    assert any(paso["grafo"] == "mano" for paso in resultado["pasos"] if "grafo" in paso)
+    pasos = resultado["pasos"]
+    assert [paso["mano"] for paso in pasos] == sorted(paso["mano"] for paso in pasos)
+    for mano in (1, 2):
+        assert any(paso["mano"] == mano and paso.get("grafo") == "mano" for paso in pasos)
+        assert any(paso["mano"] == mano and paso["nodo"] == "revelar" for paso in pasos)
 
 
 def test_rechaza_repetir_una_instancia_en_la_eleccion():

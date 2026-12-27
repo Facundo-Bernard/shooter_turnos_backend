@@ -6,7 +6,7 @@ from pydantic import Field
 
 from .grafo_mano import INICIO_MANO, NODOS_MANO
 from .schemas import Modelo, Texto
-from .simulacion import LIMITES, Instancia, Motor, Simulacion
+from .simulacion import CARTAS_RETIRADAS, LIMITES, Instancia, Motor, Simulacion
 
 TAMANO_MANO = 5
 TAMANO_OFERTA = 10
@@ -38,7 +38,7 @@ class Combate:
         } | {"interactiva": True, "jugadas": []})
         self.motor = Motor(config, cartas, armas, efectos)
         self.azar = Random(solicitud.semilla)
-        ids = sorted(cartas)
+        ids = sorted(set(cartas) - CARTAS_RETIRADAS)
         if solicitud.ejemplo and ids and len(ids) < TAMANO_OFERTA:
             # El ejemplo aislado contiene cuatro definiciones que pueden repetirse como instancias.
             ids *= (TAMANO_OFERTA + len(ids) - 1) // len(ids)

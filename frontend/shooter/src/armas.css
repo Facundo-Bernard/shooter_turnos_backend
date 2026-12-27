@@ -1,0 +1,6 @@
+:where(.shooter-view[data-shooter-view="armas"]) {
+a{color:#a9ceff}form,article{background:#222730;padding:18px;border-radius:10px;margin:14px 0}
+label{display:block;margin:10px 0}input,button{font:inherit;padding:8px;border-radius:5px}
+input:not([type=file]){display:block;width:100%;box-sizing:border-box;background:#15191f;color:#fff;border:1px solid #555}
+button{cursor:pointer}img{max-width:180px;max-height:130px;object-fit:contain}#status{color:#ffcf80}
+}

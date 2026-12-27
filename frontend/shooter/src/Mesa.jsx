@@ -1,12 +1,14 @@
 import React, {useEffect, useId, useRef, useState} from 'react';
 import {request} from './api';
 import SelectorMano from './SelectorMano';
+import DetalleDisparos from './DetalleDisparos';
+import DescripcionGlosario from './DescripcionGlosario';
 import './mesa.css';
 
 const lados = [['jugador', 'Jugador 1'], ['enemigo', 'Jugador 2']];
 const nombres = {esperando_mano: 'Elegí cinco cartas', esperando_jugadas: 'Esperando las jugadas del turno', mano_finalizada: 'Mano completada', victoria: 'Ganó el jugador 1', derrota: 'Ganó el jugador 2', empate: 'Empate', sin_jugadas: 'No quedan jugadas válidas'};
-function Ficha({carta}) {
-    return <><small>{carta.categoria}{carta.grupo_arma && <> · {carta.grupo_arma}</>}</small><strong>{carta.nombre}</strong><span>{carta.descripcion || 'Sin descripción.'}</span></>;
+function Ficha({carta, enBoton = false}) {
+    return <><small>{carta.categoria}{carta.grupo_arma && <> · {carta.grupo_arma}</>}</small><strong>{carta.nombre}</strong><DescripcionGlosario texto={carta.descripcion || 'Sin descripción.'} enBoton={enBoton}/></>;
 }
 const atributos = {
     base: ['dano', 'Daño base'], final: ['dano', 'Daño final'], recibido: ['defensa', 'Daño recibido'],
@@ -20,17 +22,36 @@ const iconos = {
     carga: 'M3 14V8l2-4 2 4v6m1 0V8l2-4 2 4v6m1 0V8l2-4 2 4v6M3 16h14',
 };
 const operaciones = {multiplicar: '×', sumar: '+', restar: '−', fijar: '='};
-const duraciones = {mano: 'Esta mano', turno: 'Este turno', combate: 'Este combate', proximo_uso: 'Próximo uso'};
+const duraciones = {
+    mano: 'Resto de la mano', combate: 'Resto de la mano', permanente: 'Resto de la mano', turno: 'Este turno',
+    siguiente_ataque: 'Próximo ataque', siguiente_carta: 'Próxima carta', siguiente_turno: 'Próximo turno',
+    proximo_uso: 'Próximo uso', ataque: 'Este ataque', jugada: 'Esta jugada',
+};
+const momentosBuff = {
+    ANTES_DE_ATACAR: 'Al atacar', ANTES_DE_RECIBIR_DAÑO: 'Al recibir daño',
+    AL_INICIAR_TURNO: 'Al iniciar el turno', AL_FINALIZAR_TURNO: 'Al cerrar el turno',
+    AL_INICIAR_MANO: 'Al iniciar la mano', AL_FINALIZAR_MANO: 'Al cerrar la mano',
+};
 
-function IconoModificador({mod, estado, abierto, abrir, cerrar}) {
+function atributoBuff(mod) {
+    return mod.atributo ?? mod.atributo_pendiente ?? (mod.accion === 'AFECTAR_DISPAROS' ? 'disparos' : undefined);
+}
+
+function IconoModificador({grupo, estado, abierto, abrir, cerrar}) {
+    const mod = grupo[0];
     const descripcionId = useId();
-    const [icono, atributo] = atributos[mod.atributo] ?? ['dano', mod.atributo];
-    const duracion = duraciones[mod.duracion] ?? mod.duracion.replaceAll('_', ' ');
+    const tipo = atributoBuff(mod);
+    const [icono, atributo] = atributos[tipo] ?? ['dano', tipo];
+    const momento = momentosBuff[mod.disparador] ?? mod.disparador?.replaceAll('_', ' ').toLowerCase();
+    const duracion = duraciones[mod.duracion] ?? mod.duracion?.replaceAll('_', ' ');
+    const proximo = mod.duracion?.startsWith('siguiente_') || mod.duracion === 'proximo_uso';
+    const vigencia = mod.estado === 'pendiente' ? ['Pendiente', proximo ? duracion : momento].filter(Boolean).join(' · ')
+        : mod.estado === 'activo' ? ['Activo', duracion === 'Resto de la mano' ? 'resto de la mano' : duracion].filter(Boolean).join(' · ') : duracion;
     const arma = mod.arma === estado.arma_id ? estado.arma_nombre : mod.arma;
     const carta = estado.mano.find(c => c.instancia === mod.carta)?.nombre ?? mod.carta;
 
     return <li onMouseEnter={abrir} onMouseLeave={cerrar}>
-        <button type="button" className="mesa-buff" aria-label={`${mod.nombre} · ${atributo}`}
+        <button type="button" className="mesa-buff" aria-label={[mod.nombre, atributo, vigencia].filter(Boolean).join(' · ')}
             aria-describedby={descripcionId} onFocus={abrir} onBlur={cerrar}
             onClick={abrir} onKeyDown={evento => {
                 if (evento.key === 'Escape') cerrar();
@@ -39,8 +60,16 @@ function IconoModificador({mod, estado, abierto, abrir, cerrar}) {
         </button>
         <div className="mesa-buff-info" id={descripcionId} role="tooltip" hidden={!abierto}>
             <strong>{mod.nombre}</strong>
-            {mod.descripcion && <span>{mod.descripcion}</span>}
-            <span>{atributo} {operaciones[mod.operacion]} {mod.valor} · {duracion}</span>
+            {mod.descripcion && <DescripcionGlosario texto={mod.descripcion} enBoton/>}
+            {grupo.map((efecto, indice) => {
+                const tipoEfecto = atributoBuff(efecto);
+                const etiqueta = atributos[tipoEfecto]?.[1] ?? tipoEfecto;
+                return etiqueta && <span key={indice}>{[
+                    etiqueta, efecto.valor == null ? null : operaciones[efecto.operacion], efecto.valor,
+                ].filter(v => v != null).join(' ')}</span>;
+            })}
+            {mod.tipo_buff && <span>{mod.tipo_buff === 'temporal' ? 'Temporal' : 'Stackeable'}</span>}
+            {vigencia && <span>{vigencia}</span>}
             {arma && <span>Arma: {arma}</span>}
             {carta && <span>Carta: {carta}</span>}
         </div>
@@ -49,14 +78,20 @@ function IconoModificador({mod, estado, abierto, abrir, cerrar}) {
 
 function Modificadores({estado}) {
     const [abierto, setAbierto] = useState(null);
-    const activos = estado.modificadores ?? [];
+    const activos = estado.buffs ?? estado.modificadores ?? [];
     if (!activos.length) return null;
+    const grupos = new Map();
+    for (const [indice, mod] of activos.entries()) {
+        const clave = mod.grupo == null ? `buff-${indice}`
+            : `${mod.grupo}-${mod.estado}-${mod.disparador}-${mod.duracion}-${mod.arma}-${mod.carta}`;
+        if (!grupos.has(clave)) grupos.set(clave, []);
+        grupos.get(clave).push(mod);
+    }
 
     return <div className="mesa-buffs">
         <span>Buffos</span>
-        <ul aria-label="Modificadores activos">{activos.map((mod, i) => {
-            const clave = `${mod.nombre}-${mod.atributo}-${mod.arma}-${mod.carta}-${i}`;
-            return <IconoModificador key={clave} mod={mod} estado={estado} abierto={abierto === clave}
+        <ul aria-label="Buffos pendientes y activos">{[...grupos].map(([clave, grupo]) => {
+            return <IconoModificador key={clave} grupo={grupo} estado={estado} abierto={abierto === clave}
                 abrir={() => setAbierto(clave)} cerrar={() => setAbierto(actual => actual === clave ? null : actual)}/>;
         })}</ul>
     </div>;
@@ -65,7 +100,7 @@ function Mesa({completa, activa}) {
     const [base, setBase] = useState(null), [resultado, setResultado] = useState(null), [jugadas, setJugadas] = useState([]);
     const [elegidas, setElegidas] = useState({}), [automatico, setAutomatico] = useState(true), [ocupado,setOcupado] = useState(false);
     const [mensaje,setMensaje] = useState('Prepará las manos arriba o cargá el ejemplo. Después iniciá la mesa.');
-    const [anteriores,setAnteriores] = useState(null), [arrastre,setArrastre] = useState(null);
+    const [turnoExplorado,setTurnoExplorado] = useState(''), [arrastre,setArrastre] = useState(null);
     const [selecciones, setSelecciones] = useState([]);
     const [oferta, setOferta] = useState({jugador:[], enemigo:[]});
     const tactil = useRef(null), revision = useRef(0), suprimirClick = useRef(false);
@@ -74,7 +109,7 @@ function Mesa({completa, activa}) {
         const reset = evento => {
             if (evento.detail === 'mano' && completa) return;
             revision.current += 1;
-            setResultado(null); setBase(null); setJugadas([]); setElegidas({}); setAnteriores(null); setArrastre(null); tactil.current=null;
+            setResultado(null); setBase(null); setJugadas([]); setElegidas({}); setTurnoExplorado(''); setArrastre(null); tactil.current=null;
             setSelecciones([]); setOferta({jugador:[], enemigo:[]});
             setMensaje(evento.detail === 'mano' ? 'Podés jugar la mano preparada en la mesa.' : 'La configuración cambió. Iniciá la mesa de nuevo para usarla.');
         };
@@ -102,7 +137,8 @@ function Mesa({completa, activa}) {
             const snapshot=JSON.parse(JSON.stringify({...config,decisiones:[],interactiva:true,jugadas:[]}));
             const data=await request(ruta,snapshot);
             if(version!==revision.current)return;
-            setBase({...snapshot,firma_catalogo:data.firma_catalogo});setResultado(data);setJugadas([]);setElegidas({});setAnteriores(null);
+            window.shooterSimulator.limpiarRecorrido();
+            setBase({...snapshot,firma_catalogo:data.firma_catalogo});setResultado(data);setJugadas([]);setElegidas({});setTurnoExplorado('');
             setSelecciones([]);setOferta({jugador:[], enemigo:[]});
             setMensaje(nombres[data.resultado]||data.resultado);
         } catch(e) {if(version===revision.current)setMensaje(e.message);}
@@ -117,11 +153,6 @@ function Mesa({completa, activa}) {
         try {
             const data=await request(ruta,{...base,jugadas:siguientes,...(completa?{selecciones_mano:selecciones}:{})});
             if(version!==revision.current)return;
-            const revelaciones=new Set(base.grafo.nodos.filter(n=>(n.operacion||n.id)==='revelar').map(n=>n.id));
-            const ultima=data.pasos.findLast(p=>p.grafo!=='mano'&&revelaciones.has(p.nodo));
-            const cierre=ultima&&data.pasos.findLast(p=>p.grafo!=='mano'&&p.turno===ultima.turno);
-            setAnteriores(ultima?{turno:ultima.turno, estado:cierre?.estado,
-                jugador:ultima.estado.jugador.seleccionada,enemigo:ultima.estado.enemigo.seleccionada}:null);
             setResultado(data);setJugadas(siguientes);setElegidas({});setMensaje(nombres[data.resultado]||data.resultado);
             if(data.resultado==='esperando_mano')setOferta({jugador:[], enemigo:[]});
         } catch(e) {if(version===revision.current)setMensaje(e.message);}
@@ -148,6 +179,36 @@ function Mesa({completa, activa}) {
             setOcupado(false);
         }
     }
+    const operaciones = new Map(base?.grafo.nodos.map(n => [n.id, n.operacion || n.id]));
+    const turnosJugados = new Map();
+    const pasos = resultado?.pasos ?? [];
+    for (const [indice, paso] of pasos.entries()) {
+        if (paso.grafo === 'mano') continue;
+        const mano = paso.mano ?? 1;
+        const clave = `${mano}-${paso.turno}`;
+        const operacion = operaciones.get(paso.nodo);
+        if (!turnosJugados.has(clave)) {
+            turnosJugados.set(clave, {mano, turno:paso.turno, rafagas:[], dano:{jugador:0, enemigo:0},
+                inicial: pasos[indice - 1]?.estado ?? resultado.inicial});
+        }
+        const jugado = turnosJugados.get(clave);
+        if (operacion === 'revelar') {
+            jugado.revelado = true;
+            jugado.jugador = paso.estado.jugador.seleccionada;
+            jugado.enemigo = paso.estado.enemigo.seleccionada;
+        }
+        if (jugado.cerrado) continue;
+        jugado.estado = paso.estado;
+        if (operacion === 'es_jugador' && paso.rama === 'Victoria inmediata') jugado.rivalInterrumpido = true;
+        if (paso.rafagas) jugado.rafagas.push(...paso.rafagas);
+        for (const [lado] of lados) jugado.dano[lado] += paso.dano_infligido?.[lado] ?? 0;
+        if (['limpiar', 'finalizar_mano', 'resultado'].includes(operacion)) jugado.cerrado = true;
+    }
+    for (const [clave, jugado] of turnosJugados) {
+        if (!jugado.revelado) turnosJugados.delete(clave);
+    }
+    const turnoVisible = turnosJugados.has(turnoExplorado) ? turnoExplorado : turnosJugados.keys().next().value;
+    const turnoSeleccionado = turnosJugados.get(turnoVisible);
     const listo=esperando && lados.every(([lado])=>lado==='enemigo'&&automatico || !resultado.disponibles[lado].length || elegidas[lado]!==undefined);
     const titulo = completa ? 'Combate completo' : 'Mesa de una mano';
     return <section className="mesa" hidden={!activa} aria-label={titulo}>
@@ -171,7 +232,7 @@ function Mesa({completa, activa}) {
                 const estado=resultado.final[lado], auto=lado==='enemigo'&&automatico;
                 const elegida=estado.mano.find(c=>c.instancia===elegidas[lado]);
                 return <section className="mesa-lado" key={lado} aria-label={`Mano del ${nombre.toLowerCase()}`}>
-                    <h3>{nombre}</h3><p className="mesa-stats">Vida {estado.vida} / {estado.vida_maxima} · Munición {estado.municion} / {estado.capacidad} · {estado.arma_nombre}</p>
+                    <h3>{nombre}</h3><p className="mesa-stats">Vida {estado.vida} / {estado.vida_maxima} · {estado.arma_mostrada === false ? 'Sin arma' : `Munición ${estado.municion} / ${estado.capacidad} · ${estado.arma_nombre}`}</p>
                     <Modificadores estado={estado}/>
                     {!repartiendo && <><div className={`mesa-drop ${elegida?'mesa-preparada':''}`} data-drop-side={lado} role="group" aria-label={`Zona de juego del ${nombre.toLowerCase()}`}
                        >
@@ -188,7 +249,7 @@ function Mesa({completa, activa}) {
                                 onPointerMove={e=>{const origen=tactil.current;if(origen){origen.movido=origen.movido||Math.hypot(e.clientX-origen.x,e.clientY-origen.y)>6;if(origen.movido)setArrastre({carta:origen.carta,x:e.clientX,y:e.clientY});}}}
                                 onPointerCancel={()=>{tactil.current=null;setArrastre(null);}}
                                 onPointerUp={e=>{const movimiento=tactil.current;tactil.current=null;setArrastre(null);if(movimiento?.movido){suprimirClick.current=true;const destino=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-drop-side]');if(destino?.dataset.dropSide===movimiento.lado)elegir(movimiento.lado,movimiento.carta.instancia);}}}>
-                                <Ficha carta={carta}/>{marcada?<em>Preparada para jugar</em>:inutilizable?<em>Inutilizable este turno</em>:null}
+                                <Ficha carta={carta} enBoton/>{marcada?<em>Preparada para jugar</em>:inutilizable?<em>Inutilizable este turno</em>:null}
                             </button>
                         </div>;
                     })}{!estado.mano.length&&<p className="ge-hint">Sin cartas en la mano.</p>}</div>
@@ -197,9 +258,28 @@ function Mesa({completa, activa}) {
                 </section>;
             })}</div>
             {esperando && <button type="button" className="mesa-resolver" disabled={!listo||ocupado} onClick={resolver}>Resolver turno</button>}
-            {anteriores&&<section className="mesa-ultima" aria-label="Últimas cartas jugadas"><h3>Turno {anteriores.turno} resuelto</h3><div>{lados.map(([lado,nombre])=><div key={lado}><h4>{nombre}</h4>{anteriores[lado]?<div className="mesa-played"><Ficha carta={anteriores[lado]}/></div>:<p>Pasó.</p>}{anteriores.estado&&<p className="mesa-stats">Vida {anteriores.estado[lado].vida} · Munición {anteriores.estado[lado].municion}</p>}</div>)}</div></section>}
+            {turnoSeleccionado && <section className="mesa-ultima" aria-label="Historial de cartas jugadas">
+                <h3>Cartas jugadas</h3>
+                <label>Turno resuelto
+                    <select aria-label="Turno resuelto" value={turnoVisible} onChange={e => setTurnoExplorado(e.target.value)}>
+                        {[...turnosJugados].map(([id, paso]) => <option key={id} value={id}>
+                            {completa && `Mano ${paso.mano} · `}Turno {paso.turno}
+                        </option>)}
+                    </select>
+                </label>
+                <a href="#sim-grafos" onClick={() => window.shooterSimulator.explorarTurno(turnoSeleccionado.mano, turnoSeleccionado.turno)}>Ver este turno en los grafos</a>
+                <p className="mesa-stats">Daño después de la mitigación. La vida compara el inicio y el cierre del turno.</p>
+                <div>{lados.map(([lado, nombre]) => <div key={lado}>
+                    <h4>{nombre}</h4>
+                    {turnoSeleccionado[lado] ? <div className="mesa-played"><Ficha carta={turnoSeleccionado[lado]}/></div> : <p>Pasó.</p>}
+                    {lado === 'enemigo' && turnoSeleccionado.rivalInterrumpido && turnoSeleccionado.enemigo && <p className="ge-hint">Carta revelada. El rival quedó fuera de combate antes de ejecutarla.</p>}
+                    <DetalleDisparos rafagas={turnoSeleccionado.rafagas.filter(rafaga => rafaga.actor === lado)}
+                        dano={turnoSeleccionado.dano[lado]} inicial={turnoSeleccionado.inicial?.[lado]}
+                        final={turnoSeleccionado.estado[lado]}/>
+                </div>)}</div>
+            </section>}
         </>}
-        {arrastre&&<div className="mesa-drag" style={{left:arrastre.x+12,top:arrastre.y+12}} aria-hidden="true"><Ficha carta={arrastre.carta}/></div>}
+        {arrastre&&<div className="mesa-drag" style={{left:arrastre.x+12,top:arrastre.y+12}} aria-hidden="true"><Ficha carta={arrastre.carta} enBoton/></div>}
     </section>;
 }
 

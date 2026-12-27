@@ -31,8 +31,8 @@
 .shooter-simulator button.mesa-card-roja:disabled { opacity:1; border-color:#bd747e; background:#33232c; }
 .mesa-card-roja em { color:#ffb9c1; }
 .mesa-card small, .mesa-played small { color:var(--muted); font-size:11px; text-transform:uppercase; }
-.mesa-card strong, .mesa-played strong, .mesa-drag strong { font-size:15px; line-height:1.3; }
-.mesa-card span, .mesa-played span, .mesa-drag span { font-size:12px; font-weight:400; line-height:1.5; color:var(--muted); }
+.mesa-card strong, .mesa-played strong, .mesa-drag strong { display:block; text-align:center; font-size:15px; line-height:1.3; }
+.mesa-card span, .mesa-played span, .mesa-drag span { white-space:pre-line; font-size:12px; font-weight:400; line-height:1.5; color:var(--muted); }
 .mesa-card em { color:var(--accent); font-style:normal; font-size:11px; }
 .mesa-played { display:flex; flex-direction:column; gap:6px; width:100%; max-width:280px; }
 .shooter-simulator .mesa-resolver { background:var(--accent); color:var(--bg); margin-top:16px; }
@@ -41,3 +41,41 @@
 .mesa-ultima h4 { margin:8px 0; }
 .mesa-drag { position:fixed; z-index:100; pointer-events:none; width:165px; padding:12px; display:flex; flex-direction:column; gap:8px; border:1px solid var(--accent); border-radius:10px; background:var(--panel); }
 @media(max-width:760px) { .mesa {padding:16px;} .mesa-lados {grid-template-columns:1fr;} }
+
+.mesa-debug { margin-top: 12px; min-width: 0; }
+.mesa-debug-resumen { display: flex; flex-wrap: wrap; gap: 12px 24px; margin-bottom: 10px; }
+.mesa-debug-resumen div { display: grid; gap: 2px; }
+.mesa-debug-resumen span, .mesa-rafaga-titulo span, .mesa-cargador span,
+.mesa-balas span, .mesa-balas small, .mesa-cargador small { color: var(--muted); font-size: 12px; }
+.mesa-debug-resumen strong { font-size: 17px; font-variant-numeric: tabular-nums; }
+.mesa-rafaga { border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin-bottom: 8px; }
+.mesa-rafaga-titulo { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px; }
+.mesa-cargadores { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(125px, 100%), 1fr)); gap: 10px; margin-top: 10px; }
+.mesa-cargador { display: grid; gap: 4px; }
+.mesa-cargador strong { color: var(--text); }
+.mesa-cargador progress { width: 100%; accent-color: var(--accent); }
+.mesa-cargador-celdas { display: flex; flex-wrap: wrap; gap: 3px; }
+.mesa-cargador-celdas i { width: 6px; height: 14px; border: 1px solid #65778b; border-radius: 4px 4px 2px 2px; }
+.mesa-cargador-celdas i.cargada { background: var(--accent); border-color: var(--accent); }
+.mesa-balas { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 0; padding: 0; list-style: none; }
+.mesa-balas li { display: grid; padding: 5px 8px; border-radius: 6px; border: 1px solid var(--border); }
+.mesa-balas li[data-impacto=true] strong { color: var(--accent); }
+@media (max-width: 600px) { .mesa-ultima > div { grid-template-columns: 1fr; } }
+
+.mesa-calculo-disparos {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 0;
+    margin: 10px 0;
+}
+.mesa-calculo-disparos li {
+    display: grid;
+    gap: 2px;
+    padding: 5px 8px;
+    background: var(--bg);
+    border-radius: 6px;
+    font-variant-numeric: tabular-nums;
+}
+.mesa-calculo-disparos span { color: var(--muted); font-size: 12px; }

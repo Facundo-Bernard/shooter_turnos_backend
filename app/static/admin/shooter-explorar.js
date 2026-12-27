@@ -1,3 +1,5 @@
+import {shooterMapasApi} from "./shooter-mapas-api.js";
+
 (() => {
     const id = new URLSearchParams(location.search).get("mapa");
     const canvas = document.getElementById("mapa");

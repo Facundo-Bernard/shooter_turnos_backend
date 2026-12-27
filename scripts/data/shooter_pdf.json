@@ -91,7 +91,7 @@
       "notas": [],
       "documento": {
         "nombre": "Disparo básico (R)",
-        "descripcion": "Dispara 3 balas con el daño base del rifle.",
+        "descripcion": "Dispara 3 veces con el daño base del rifle por impacto.",
         "arte": "",
         "categoria": "ofensiva",
         "grupo_arma": "rifle",
@@ -114,6 +114,10 @@
             "recurrente": false
           }
         ]
+      },
+      "revision_glosario": {
+        "descripcion": "Dispara 3 balas con el daño base del rifle.",
+        "huella_acciones": "570e4a0cd0587c42cde81618b29ab1a9a6bc428452109f06df8af6287c032b37"
       }
     },
     {
@@ -126,7 +130,7 @@
       "notas": [],
       "documento": {
         "nombre": "Disparo de cadera (R)",
-        "descripcion": "Dispara 6 balas con el 50 % del daño base del rifle por bala.",
+        "descripcion": "Dispara 6 veces con el 50 % del daño base del rifle por impacto.",
         "arte": "",
         "categoria": "ofensiva",
         "grupo_arma": "rifle",
@@ -165,6 +169,10 @@
             "recurrente": false
           }
         ]
+      },
+      "revision_glosario": {
+        "descripcion": "Dispara 6 balas con el 50 % del daño base del rifle por bala.",
+        "huella_acciones": "1f4469e5a4901c58ffd778f6ce16c2fe0d1ed825f11f82275c5dc4921d1cc8fc"
       }
     },
     {
@@ -177,7 +185,7 @@
       "notas": [],
       "documento": {
         "nombre": "Disparo apuntado (R)",
-        "descripcion": "Dispara 1 bala con el doble del daño base del rifle.",
+        "descripcion": "Dispara 1 vez con el doble del daño base del rifle por impacto.",
         "arte": "",
         "categoria": "ofensiva",
         "grupo_arma": "rifle",
@@ -216,6 +224,10 @@
             "recurrente": false
           }
         ]
+      },
+      "revision_glosario": {
+        "descripcion": "Dispara 1 bala con el doble del daño base del rifle.",
+        "huella_acciones": "585f598037a6f7dc3152479e00a99bb27588d09c97e0e4024e45bebd8fab1598"
       }
     },
     {
@@ -228,7 +240,7 @@
       "notas": [],
       "documento": {
         "nombre": "Disparo fuerte (S)",
-        "descripcion": "Dispara 1 cartucho con el daño base de la escopeta.",
+        "descripcion": "Dispara 1 vez con el daño base de la escopeta por impacto.",
         "arte": "",
         "categoria": "ofensiva",
         "grupo_arma": "escopeta",
@@ -251,6 +263,10 @@
             "recurrente": false
           }
         ]
+      },
+      "revision_glosario": {
+        "descripcion": "Dispara 1 cartucho con el daño base de la escopeta.",
+        "huella_acciones": "c40beff92358759dc0ebb9630eeb8829a88ce9dec34fcb79e8792f42a949dd67"
       }
     },
     {
@@ -263,7 +279,7 @@
       "notas": [],
       "documento": {
         "nombre": "Disparo ráfaga (S)",
-        "descripcion": "Dispara 2 cartuchos con el 75 % del daño base por cartucho.",
+        "descripcion": "Dispara 2 veces con el 75 % del daño base de la escopeta por impacto.",
         "arte": "",
         "categoria": "ofensiva",
         "grupo_arma": "escopeta",
@@ -302,6 +318,10 @@
             "recurrente": false
           }
         ]
+      },
+      "revision_glosario": {
+        "descripcion": "Dispara 2 cartuchos con el 75 % del daño base por cartucho.",
+        "huella_acciones": "8261a936b2ca4d6d0bebe58ca65512605fa3500bcf26b2d2629ee4c8f595260c"
       }
     },
     {
@@ -314,7 +334,7 @@
       "notas": [],
       "documento": {
         "nombre": "Disparo frenético (S)",
-        "descripcion": "Intenta disparar 4 cartuchos con el 25 % del daño base por cartucho; se detiene si falta munición.",
+        "descripcion": "Dispara 4 veces con el 25 % del daño base de la escopeta por impacto.",
         "arte": "",
         "categoria": "ofensiva",
         "grupo_arma": "escopeta",
@@ -353,6 +373,10 @@
             "recurrente": false
           }
         ]
+      },
+      "revision_glosario": {
+        "descripcion": "Intenta disparar 4 cartuchos con el 25 % del daño base por cartucho; se detiene si falta munición.",
+        "huella_acciones": "d5a120ce22bdfa0e358b4194db8306fa1d07181e10cc1b0518b065fde4bf7bf1"
       }
     },
     {
@@ -365,24 +389,12 @@
       "notas": [],
       "documento": {
         "nombre": "Disparo desesperado (S)",
-        "descripcion": "Cambia a la escopeta y dispara 1 cartucho con el 75 % de su daño base.",
+        "descripcion": "Dispara 1 vez con el 75 % del daño base de la escopeta por impacto.",
         "arte": "",
         "categoria": "ofensiva",
         "grupo_arma": "escopeta",
         "requisitos": [],
         "acciones": [
-          {
-            "accion_id": "CAMBIAR_ARMA",
-            "parametros": {
-              "objetivo": "propio",
-              "arma_destino": "especifica",
-              "arma_id": "shooter_pdf_v1_arma_escopeta",
-              "alcance": "equipada"
-            },
-            "disparador": "AL_EJECUTAR_CARTA",
-            "duracion": "instantanea",
-            "recurrente": false
-          },
           {
             "accion_id": "AFECTAR_DANO",
             "parametros": {
@@ -416,6 +428,10 @@
             "recurrente": false
           }
         ]
+      },
+      "revision_glosario": {
+        "descripcion": "Cambia a la escopeta y dispara 1 cartucho con el 75 % de su daño base.",
+        "huella_acciones": "6af6c070ee225385ab8532fd9a4005402ae32b9ba88f67a6ac28c9f3fa427fa1"
       }
     },
     {
@@ -428,7 +444,7 @@
       "notas": [],
       "documento": {
         "nombre": "Disparo básico (P)",
-        "descripcion": "Dispara 2 balas con el daño base de la pistola por bala.",
+        "descripcion": "Dispara 2 veces con el daño base de la pistola por impacto.",
         "arte": "",
         "categoria": "ofensiva",
         "grupo_arma": "pistola",
@@ -451,6 +467,10 @@
             "recurrente": false
           }
         ]
+      },
+      "revision_glosario": {
+        "descripcion": "Dispara 2 balas con el daño base de la pistola por bala.",
+        "huella_acciones": "6b1fae8fb652bc5544807e7865339a79898e73f5565213e0acdad616d7f3e99b"
       }
     },
     {
@@ -465,7 +485,7 @@
       ],
       "documento": {
         "nombre": "Disparo medido (P)",
-        "descripcion": "Dispara 3 balas con el daño base de la pistola y después recarga.",
+        "descripcion": "Dispara 3 veces con el daño base de la pistola por impacto.\nLlena el cargador de la pistola.",
         "arte": "",
         "categoria": "ofensiva",
         "grupo_arma": "pistola",
@@ -505,6 +525,10 @@
             "recurrente": false
           }
         ]
+      },
+      "revision_glosario": {
+        "descripcion": "Dispara 3 balas con el daño base de la pistola y después recarga.",
+        "huella_acciones": "ba72fa5ff15d8ce44ca37190a062c828857341ae4723facddea880c9db64a311"
       }
     },
     {
@@ -517,7 +541,7 @@
       "notas": [],
       "documento": {
         "nombre": "Vaciar el cargador (P)",
-        "descripcion": "Intenta disparar 6 balas con el 50 % del daño base por bala.",
+        "descripcion": "Dispara 6 veces con el 50 % del daño base de la pistola por impacto.",
         "arte": "",
         "categoria": "ofensiva",
         "grupo_arma": "pistola",
@@ -556,6 +580,10 @@
             "recurrente": false
           }
         ]
+      },
+      "revision_glosario": {
+        "descripcion": "Intenta disparar 6 balas con el 50 % del daño base por bala.",
+        "huella_acciones": "1f4469e5a4901c58ffd778f6ce16c2fe0d1ed825f11f82275c5dc4921d1cc8fc"
       }
     },
     {
@@ -568,24 +596,12 @@
       "notas": [],
       "documento": {
         "nombre": "Desenfundado (P)",
-        "descripcion": "Cambia a la pistola y dispara 2 balas con el 75 % de su daño base por bala.",
+        "descripcion": "Dispara 2 veces con el 75 % del daño base de la pistola por impacto.",
         "arte": "",
         "categoria": "ofensiva",
         "grupo_arma": "pistola",
         "requisitos": [],
         "acciones": [
-          {
-            "accion_id": "CAMBIAR_ARMA",
-            "parametros": {
-              "objetivo": "propio",
-              "arma_destino": "especifica",
-              "arma_id": "shooter_pdf_v1_arma_pistola",
-              "alcance": "equipada"
-            },
-            "disparador": "AL_EJECUTAR_CARTA",
-            "duracion": "instantanea",
-            "recurrente": false
-          },
           {
             "accion_id": "AFECTAR_DANO",
             "parametros": {
@@ -619,6 +635,10 @@
             "recurrente": false
           }
         ]
+      },
+      "revision_glosario": {
+        "descripcion": "Cambia a la pistola y dispara 2 balas con el 75 % de su daño base por bala.",
+        "huella_acciones": "1354fe51e54a0d2fc07c91b00197f4c9310781da29aba9f6ba6165eefcacd483"
       }
     },
     {
@@ -660,6 +680,10 @@
             }
           }
         ]
+      },
+      "revision_glosario": {
+        "descripcion": "Bloquea el daño de los disparos recibidos durante este turno.",
+        "huella_acciones": "b34c185b11645fc143846ba9455b77ffbcb1e7abfa2d3e6d29d2f99cd29dfa00"
       }
     },
     {
@@ -669,11 +693,11 @@
         7,
         26
       ],
-      "simulador_compatible": false,
+      "simulador_compatible": true,
       "notas": [],
       "documento": {
         "nombre": "Mitigación",
-        "descripcion": "Reduce a la mitad el daño base de la siguiente carta rival si es ofensiva.",
+        "descripcion": "Temporal. Solo durante el turno siguiente, si el rival revela una carta ofensiva, reduce a la mitad su daño base por impacto.",
         "arte": "",
         "categoria": "defensiva",
         "grupo_arma": null,
@@ -684,23 +708,27 @@
             "parametros": {
               "objetivo": "rival",
               "tipo": "base",
-              "seleccion": "siguiente",
+              "seleccion": "actual",
               "operacion": "multiplicar",
               "valor": {
                 "tipo": "fijo",
                 "valor": 0.5
               }
             },
-            "disparador": "ANTES_DE_EJECUTAR_CARTA",
-            "duracion": "siguiente_carta",
+            "disparador": "AL_REVELAR_CARTAS",
+            "duracion": "siguiente_turno",
             "recurrente": false,
             "condicion": {
-              "variable": "carta_siguiente_rival.categoria",
+              "variable": "carta_actual_rival.categoria",
               "comparador": "igual",
               "valor": "ofensiva"
             }
           }
         ]
+      },
+      "revision_glosario": {
+        "descripcion": "Reduce a la mitad el daño base de la siguiente carta rival si es ofensiva.",
+        "huella_acciones": "3c11bc5f03d84539fe966760c95ad8e2db1a0045ef40b7db27ed5d86d4295367"
       }
     },
     {
@@ -710,11 +738,11 @@
         7,
         26
       ],
-      "simulador_compatible": false,
+      "simulador_compatible": true,
       "notas": [],
       "documento": {
         "nombre": "Elimina bala",
-        "descripcion": "Resta un disparo a la siguiente carta rival si es ofensiva.",
+        "descripcion": "Temporal. Solo durante el turno siguiente, si el rival revela una carta ofensiva, dispara 1 vez menos.",
         "arte": "",
         "categoria": "defensiva",
         "grupo_arma": null,
@@ -724,7 +752,7 @@
             "accion_id": "AFECTAR_DISPAROS",
             "parametros": {
               "objetivo": "rival",
-              "seleccion": "siguiente",
+              "seleccion": "actual",
               "operacion": "restar",
               "cantidad": {
                 "tipo": "fijo",
@@ -732,16 +760,20 @@
               },
               "costo_extra": "normal"
             },
-            "disparador": "ANTES_DE_EJECUTAR_CARTA",
-            "duracion": "siguiente_carta",
+            "disparador": "AL_REVELAR_CARTAS",
+            "duracion": "siguiente_turno",
             "recurrente": false,
             "condicion": {
-              "variable": "carta_siguiente_rival.categoria",
+              "variable": "carta_actual_rival.categoria",
               "comparador": "igual",
               "valor": "ofensiva"
             }
           }
         ]
+      },
+      "revision_glosario": {
+        "descripcion": "Resta un disparo a la siguiente carta rival si es ofensiva.",
+        "huella_acciones": "272759c0f4f646ad6d827237755abe7c7e143cb6ff443aee0faf4573c639b541"
       }
     },
     {
@@ -756,7 +788,7 @@
       "notas": [],
       "documento": {
         "nombre": "Escudo gambito",
-        "descripcion": "Bloquea los disparos del turno. Si bloquea un ataque, el próximo ataque propio suma 2 disparos gratuitos.",
+        "descripcion": "Bloquea el daño de los disparos recibidos durante este turno.\nStackeable. Si bloqueas, añade 2 disparos gratuitos a tu próximo ataque.",
         "arte": "",
         "categoria": "defensiva",
         "grupo_arma": null,
@@ -790,13 +822,17 @@
               "portador": "combatiente",
               "estado_id": "shooter_pdf_v1_efecto_escudo_gambito",
               "operacion": "aplicar",
-              "acumulacion": "ignorar"
+              "acumulacion": "sumar"
             },
             "disparador": "AL_BLOQUEAR",
             "duracion": "turno",
             "recurrente": false
           }
         ]
+      },
+      "revision_glosario": {
+        "descripcion": "Bloquea los disparos del turno. Si bloquea un ataque, el próximo ataque propio suma 2 disparos gratuitos.",
+        "huella_acciones": "3608e155b38fb61028bb8bc13631b1b13efc6b2c630457d8f445959f9a4ecb83"
       }
     },
     {
@@ -812,7 +848,7 @@
       ],
       "documento": {
         "nombre": "Combo",
-        "descripcion": "Duplica los disparos del próximo ataque propio.",
+        "descripcion": "Stackeable. Tu próximo ataque dispara el doble de veces.",
         "arte": "",
         "categoria": "utilidad",
         "grupo_arma": null,
@@ -840,6 +876,10 @@
             }
           }
         ]
+      },
+      "revision_glosario": {
+        "descripcion": "Duplica los disparos del próximo ataque propio.",
+        "huella_acciones": "42a21c959625bf7f4dfb66f05ec99845f18dfcf7a21f7eb2196d239e901e44bb"
       }
     },
     {
@@ -853,7 +893,7 @@
       "notas": [],
       "documento": {
         "nombre": "Hechizo",
-        "descripcion": "Suma 20 al daño base de los ataques propios durante el resto de la mano.",
+        "descripcion": "Stackeable. Suma 20 al daño base por impacto de tus ataques durante el resto de la mano.",
         "arte": "",
         "categoria": "utilidad",
         "grupo_arma": null,
@@ -876,6 +916,10 @@
             "recurrente": false
           }
         ]
+      },
+      "revision_glosario": {
+        "descripcion": "Suma 20 al daño base de los ataques propios durante el resto de la mano.",
+        "huella_acciones": "376c87dec57aa533d74f5e8295a398d326c97e5bfda13b14fb6f769561131d3a"
       }
     },
     {
@@ -889,7 +933,7 @@
       "notas": [],
       "documento": {
         "nombre": "Magia blanca",
-        "descripcion": "Aumenta el daño propio un 50 % y reduce la capacidad del cargador en 2 durante la mano.",
+        "descripcion": "Stackeable. Aumenta un 50 % el daño final por impacto de tus ataques durante el resto de la mano.\nStackeable. Tus ataques disparan 2 veces menos durante el resto de la mano.",
         "arte": "",
         "categoria": "utilidad",
         "grupo_arma": null,
@@ -912,22 +956,26 @@
             "recurrente": false
           },
           {
-            "accion_id": "AFECTAR_MUNICION",
+            "accion_id": "AFECTAR_DISPAROS",
+            "disparador": "AL_EJECUTAR_CARTA",
+            "duracion": "mano",
+            "recurrente": false,
             "parametros": {
-              "arma": "activa",
-              "atributo": "capacidad",
+              "objetivo": "propio",
+              "seleccion": "todas",
               "operacion": "restar",
-              "valor": {
+              "cantidad": {
                 "tipo": "fijo",
                 "valor": 2
               },
-              "limite": "normal"
-            },
-            "disparador": "AL_EJECUTAR_CARTA",
-            "duracion": "mano",
-            "recurrente": false
+              "costo_extra": "normal"
+            }
           }
         ]
+      },
+      "revision_glosario": {
+        "descripcion": "Aumenta el daño propio un 50 % y reduce en 2 la capacidad de todos tus cargadores durante la mano.",
+        "huella_acciones": "ed0a6a742a7c9e8108c9dc7758d1129e99de7cd0b49301eaea4061e4c58d870f"
       }
     },
     {
@@ -942,7 +990,7 @@
       "notas": [],
       "documento": {
         "nombre": "Recargar",
-        "descripcion": "Llena el cargador del arma equipada hasta su capacidad efectiva.",
+        "descripcion": "Llena el cargador del arma equipada.",
         "arte": "",
         "categoria": "utilidad",
         "grupo_arma": null,
@@ -966,6 +1014,10 @@
             "recurrente": false
           }
         ]
+      },
+      "revision_glosario": {
+        "descripcion": "Llena el cargador del arma equipada hasta su capacidad efectiva.",
+        "huella_acciones": "4ed023e759d8164de03529f19c2ca69ede9bd793daf9bf7542dd8c26ed20605b"
       }
     },
     {
@@ -980,7 +1032,7 @@
       "notas": [],
       "documento": {
         "nombre": "Recarga rápida",
-        "descripcion": "Recarga el arma. El próximo ataque dispara 2 veces con un 50 % de probabilidad de acierto.",
+        "descripcion": "Llena el cargador del arma equipada.\nStackeable. Tu próximo ataque dispara el doble de veces.\nFija en 50 % la precisión por disparo de ese ataque.",
         "arte": "",
         "categoria": "utilidad",
         "grupo_arma": null,
@@ -1008,7 +1060,7 @@
             "parametros": {
               "objetivo": "propio",
               "seleccion": "actual",
-              "operacion": "fijar",
+              "operacion": "multiplicar",
               "cantidad": {
                 "tipo": "fijo",
                 "valor": 2
@@ -1037,6 +1089,10 @@
             "recurrente": false
           }
         ]
+      },
+      "revision_glosario": {
+        "descripcion": "Llena el cargador del arma equipada. Tu próximo ataque multiplica por 2 su cantidad total de disparos y tiene un 50 % de probabilidad de acierto por disparo.",
+        "huella_acciones": "f36bc9bd8e957d4eed3ccbd68d2297e2bf04458c8b58051a5e3716e188d59c50"
       }
     },
     {
@@ -1050,7 +1106,7 @@
       "notas": [],
       "documento": {
         "nombre": "Carga plus",
-        "descripcion": "Aumenta en 2 la capacidad del cargador durante el resto de la mano; no añade munición.",
+        "descripcion": "Stackeable. Aumenta en 2 la capacidad de todos tus cargadores durante el resto de la mano.",
         "arte": "",
         "categoria": "utilidad",
         "grupo_arma": null,
@@ -1059,7 +1115,7 @@
           {
             "accion_id": "AFECTAR_MUNICION",
             "parametros": {
-              "arma": "activa",
+              "arma": "todas",
               "atributo": "capacidad",
               "operacion": "sumar",
               "valor": {
@@ -1073,6 +1129,10 @@
             "recurrente": false
           }
         ]
+      },
+      "revision_glosario": {
+        "descripcion": "Aumenta en 2 la capacidad de todos tus cargadores durante el resto de la mano.",
+        "huella_acciones": "2be32ecdb34d33857083130f2987f0b314d9d89e0998bf6cecbba7c6d38231b5"
       }
     },
     {
@@ -1082,11 +1142,11 @@
         7,
         26
       ],
-      "simulador_compatible": false,
+      "simulador_compatible": true,
       "notas": [],
       "documento": {
         "nombre": "Gambito",
-        "descripcion": "Duplica el daño del próximo ataque propio si la siguiente carta rival es ofensiva.",
+        "descripcion": "Temporal. Solo durante el turno siguiente, si el rival revela una carta ofensiva, duplica el daño final por impacto de tu primer ataque.",
         "arte": "",
         "categoria": "utilidad",
         "grupo_arma": null,
@@ -1105,15 +1165,19 @@
               }
             },
             "disparador": "ANTES_DE_ATACAR",
-            "duracion": "siguiente_ataque",
+            "duracion": "siguiente_turno",
             "recurrente": false,
             "condicion": {
-              "variable": "carta_siguiente_rival.categoria",
+              "variable": "carta_actual_rival.categoria",
               "comparador": "igual",
               "valor": "ofensiva"
             }
           }
         ]
+      },
+      "revision_glosario": {
+        "descripcion": "Duplica el daño del próximo ataque propio si la siguiente carta rival es ofensiva.",
+        "huella_acciones": "12cd67aa3e64fee1893ab53bc3bdef91205078e85aacfc0ddcbe58395567ca80"
       }
     },
     {
@@ -1127,7 +1191,7 @@
       "notas": [],
       "documento": {
         "nombre": "Cambio calculado",
-        "descripcion": "Intercambia esta carta por una carta del mazo que incluya cambiar de arma, elegida por el jugador.",
+        "descripcion": "Carta fuera de uso en el modo actual de equipamiento automático.",
         "arte": "",
         "categoria": "utilidad",
         "grupo_arma": null,
@@ -1153,6 +1217,10 @@
             "recurrente": false
           }
         ]
+      },
+      "revision_glosario": {
+        "descripcion": "Intercambia esta carta por una carta del mazo que incluya cambiar de arma, elegida por el jugador.",
+        "huella_acciones": "261e54d20773c5b311fe162500c527dbbd45b5ad4181221841fb5ced73f9801c"
       }
     },
     {

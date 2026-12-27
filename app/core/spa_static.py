@@ -13,8 +13,13 @@ class SPAStaticFiles(StaticFiles):
     """Sirve el build del panel y delega las rutas del cliente a index.html."""
 
     async def get_response(self, path: str, scope):
+        if path in {"shooter-armas.html", "shooter-mapas.html"}:
+            path = "shooter-simulador.html"
         try:
-            return await super().get_response(path, scope)
+            response = await super().get_response(path, scope)
+            if path == "shooter-simulador.html":
+                response.headers["Cache-Control"] = "no-cache"
+            return response
         except StarletteHTTPException as exc:
             # Un asset faltante es un 404 real; solo las rutas del cliente caen al index.
             if exc.status_code != 404 or os.path.splitext(path)[1]:

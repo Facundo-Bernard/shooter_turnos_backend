@@ -97,7 +97,7 @@ def test_una_baja_cierra_el_combate_sin_pedir_otra_jugada():
     config['enemigo'].update(cartas=['tiro'],vida=10)
     inicial=ejecutar(config,catalogos)
     config['jugadas']=[{'jugador':instancia(inicial,'jugador','tiro')}]
-    assert ejecutar(config,catalogos)['resultado']=='empate'
+    assert ejecutar(config,catalogos)['resultado']=='victoria'
 
 
 def test_las_25_descripciones_son_breves_y_no_son_notas_de_fuente():

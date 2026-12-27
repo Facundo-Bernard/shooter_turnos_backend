@@ -1,3 +1,5 @@
+import DescripcionGlosario from './DescripcionGlosario';
+
 export default function SelectorMano({
     cartas,
     cantidad = 5,
@@ -44,7 +46,7 @@ export default function SelectorMano({
                                 {carta.arte ? <img src={carta.arte} alt="" style={{ maxWidth: '100%' }} /> : null}
                                 <small>{carta.categoria}{carta.grupo_arma && <> · {carta.grupo_arma}</>}</small>
                                 <strong>{carta.nombre}</strong>
-                                <span>{carta.descripcion || 'Sin descripción.'}</span>
+                                <DescripcionGlosario texto={carta.descripcion || 'Sin descripción.'} enBoton/>
                                 {marcada ? <em aria-hidden="true">Elegida</em> : null}
                             </button>
                         </div>

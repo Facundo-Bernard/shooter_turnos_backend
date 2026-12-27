@@ -1,9 +1,7 @@
 // Marco visual del administrador para los editores estáticos existentes.
 (() => {
     const main = document.querySelector('main');
-    const page = document.body.classList.contains('shooter-simulator') ? 'simulador' : document.body.classList.contains('shooter-weapons') ? 'armas' : 'mapas';
     const exploring = document.body.classList.contains('shooter-explore');
-    const title = exploring ? 'Exploración del mapa' : page === 'simulador' ? 'Simulador de Shooter' : page === 'armas' ? 'Armas del shooter' : 'Mapas del shooter';
     const paths = {
         crown: 'm2 5 5 5 5-7 5 7 5-5-3 14H5L2 5Zm4 17h12',
         summary: 'm12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5L12 3Z',
@@ -40,26 +38,27 @@
         login.textContent = 'Iniciar sesión';
         header.querySelector('.shooter-account').append(login);
     }
-    const tabs = document.createElement('nav');
-    tabs.className = 'shooter-tabs';
-    tabs.setAttribute('aria-label', 'Administración del shooter');
-    for (const [id, label] of [['cartas', 'Cartas'], ['efectos', 'Efectos y pasivas'], ['acciones', 'Acciones'], ['momentos', 'Momentos'], ['variables', 'Variables'], ['armas', 'Armas'], ['mapas', 'Mapas'], ['simulador', 'Simulador']]) {
-        const a = document.createElement('a');
-        a.href = ['armas', 'mapas', 'simulador'].includes(id) ? `/admin/shooter-${id}.html` : `/admin/juegos?seccion=shooter&tab=${id}`;
-        a.textContent = label;
-        if (id === page) a.setAttribute('aria-current', 'page');
-        tabs.append(a);
+    if (exploring) {
+        const tabs = document.createElement('nav');
+        tabs.className = 'shooter-tabs';
+        tabs.setAttribute('aria-label', 'Administración del shooter');
+        for (const [id, label] of [['cartas', 'Cartas'], ['efectos', 'Efectos y pasivas'], ['acciones', 'Acciones'], ['momentos', 'Momentos'], ['variables', 'Variables'], ['armas', 'Armas'], ['mapas', 'Mapas'], ['simulador', 'Simulador']]) {
+            const a = document.createElement('a');
+            a.href = ['armas', 'mapas', 'simulador'].includes(id) ? `/admin/shooter-${id}.html` : `/admin/juegos?seccion=shooter&tab=${id}`;
+            a.textContent = label;
+            if (id === 'mapas') a.setAttribute('aria-current', 'page');
+            tabs.append(a);
+        }
+        const heading = main.querySelector('h1');
+        heading.classList.add('shooter-page-title');
+        heading.after(tabs);
     }
-    const heading = exploring ? main.querySelector('h1') : document.createElement('h2');
-    heading.className = 'shooter-page-title';
-    if (!exploring) heading.textContent = title;
     const mobile = document.createElement('details');
     mobile.className = 'shooter-mobile-nav';
     mobile.innerHTML = `<summary>Menú del panel</summary>${menu}`;
     const content = document.createElement('div');
     content.className = 'shooter-content';
     document.body.classList.add('shooter-integrated');
-    main.prepend(heading, tabs);
     content.append(header, mobile, main);
     document.body.prepend(aside, content);
 })();

@@ -7,70 +7,13 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/admin/shooter-panel.css">
-    <link rel="stylesheet" href="/admin/shooter-simulador.css">
+    <link rel="stylesheet" href="/admin/shooter-panel.css?v=2">
     <script src="/admin/shooter-session.js"></script>
-    <script src="/admin/shooter-shell.js" defer></script>
-    <script src="/admin/shooter-simulador.js" defer></script>
-    <link rel="stylesheet" href="/admin/grafo-editor/editor.css?v=3">
-    <script src="/admin/grafo-editor/editor.js?v=3" defer></script>
+    <script src="/admin/shooter-shell.js?v=3" defer></script>
+    <link rel="stylesheet" href="/admin/grafo-editor/editor.css?v=20">
+    <script src="/admin/grafo-editor/editor.js?v=20" defer></script>
 </head>
-<body class="shooter-weapons shooter-simulator">
-<main>
-    <h1>Simulador de Shooter</h1>
-    <div class="sim-modes" role="group" aria-label="Modo de simulación">
-        <button type="button" id="mode-hand" aria-pressed="true">Simulador de mano</button>
-        <button type="button" id="mode-complete" aria-pressed="false">Simulador completo</button>
-    </div>
-    <p id="mode-description" class="sim-intro">Jugá la mano preparada en la mesa o resolvela automáticamente desde Preparación.</p>
-    <details id="sim-setup" class="sim-setup">
-        <summary>Preparación de la simulación</summary>
-        <form id="sim-form" class="sim-form">
-            <div class="sim-toolbar">
-                <label>Semilla de azar<input id="seed" type="number" value="42" min="0" max="2147483647" step="1" required></label>
-                <button type="button" id="load-example">Cargar ejemplo</button>
-                <button type="button" id="reload-catalogs">Usar mis catálogos</button>
-                <button id="run-simulation" type="submit" class="sim-primary" disabled>Simular mano automáticamente</button>
-            </div>
-            <label class="sim-arma-auto"><input id="auto-weapon" type="checkbox" checked> Cambio automático de arma</label>
-            <p id="catalog-status" role="status">Cargando cartas, armas y grafo…</p>
-            <div id="participants" class="sim-participants"></div>
-        </form>
-    </details>
-    <p id="sim-status" role="status" aria-live="polite"></p>
-    <div id="shooter-table"></div>
-    <section id="sim-result" class="sim-result" hidden aria-label="Resultado de la simulación">
-        <h2 id="result-title"></h2>
-        <p id="result-description"></p>
-    </section>
-    <section id="sim-grafos" class="sim-workspace" aria-label="Grafos y recorrido">
-        <section class="sim-graph-panel" aria-labelledby="sim-hand-graph-title">
-            <h2 id="sim-hand-graph-title">Grafo de mano</h2>
-            <div id="shooter-graph-hand"></div>
-        </section>
-        <section class="sim-graph-panel" aria-labelledby="sim-turn-graph-title">
-            <h2 id="sim-turn-graph-title">Grafo de turno</h2>
-            <div id="shooter-graph-editor"></div>
-        </section>
-        <div class="sim-trace-panel">
-            <h2>Recorrido</h2>
-            <div class="sim-playback">
-                <button type="button" id="previous-step" disabled>Anterior</button>
-                <button type="button" id="next-step" disabled>Siguiente nodo</button>
-                <button type="button" id="end-step" disabled>Ver resultado</button>
-            </div>
-            <label class="sim-progress-label" for="step-range" id="step-label">Sin simulación</label>
-            <input id="step-range" type="range" min="0" max="0" value="0" disabled>
-            <p id="step-description" class="sim-step-description">Jugá un turno en la mesa o cargá el ejemplo desde Preparación de la simulación.</p>
-            <p id="step-events" class="sim-hint"></p>
-            <ol id="trace-list" class="sim-trace-list" aria-label="Pasos de la simulación"></ol>
-        </div>
-    </section>
-    <section id="state-inspector" class="sim-state-panel" hidden aria-label="Estado del combate">
-        <h2>Estado en este paso</h2>
-        <div id="state-summary" class="sim-state-summary"></div>
-        <details><summary>Comparar estado antes y después</summary><div class="sim-snapshots"><div><h3>Antes</h3><pre id="state-before"></pre></div><div><h3>Después</h3><pre id="state-after"></pre></div></div></details>
-    </section>
-</main>
+<body class="shooter-workspace">
+    <main id="shooter-workspace"></main>
 </body>
 </html>

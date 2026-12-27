@@ -93,3 +93,13 @@
 .sim-state-panel summary { cursor: pointer; color: var(--accent); font-size: 14px; }
 @media (max-width: 850px) { .sim-participants { grid-template-columns: 1fr; } }
 @media (max-width: 550px) { .sim-fields { grid-template-columns: 1fr 1fr; } .sim-fields > label:first-child { grid-column: 1 / -1; } .sim-participant, .sim-graph-panel, .sim-trace-panel, .sim-state-panel { padding: 16px; } .sim-add-card { flex-wrap: wrap; } .sim-add-card label { flex-basis: 100%; } .sim-state-summary, .sim-snapshots { grid-template-columns: 1fr; } .sim-trace-list { max-height: 240px; } .sim-toolbar button, .sim-modes button { flex: 1 1 auto; } }
+.sim-trace-filters { display:flex; flex-wrap:wrap; gap:12px; margin:12px 0; }
+.sim-trace-filters[hidden] { display:none; }
+.sim-trace-filters label { flex:1 1 150px; min-width:0; }
+.sim-variable-history { margin-top:16px; border-top:1px solid var(--border); padding-top:12px; }
+.sim-variable-history summary { cursor:pointer; color:var(--accent); }
+.sim-variable-values { max-height:300px; overflow:auto; }
+.sim-variable-values table { width:100%; border-collapse:collapse; text-align:left; }
+.sim-variable-values td, .sim-variable-values th { padding:8px; border-bottom:1px solid var(--border); vertical-align:top; }
+.sim-variable-values pre { margin:0; white-space:pre-wrap; overflow-wrap:anywhere; font-size:13px; }
+.sim-workspace > .sim-trace-panel { margin:0 0 16px; }

@@ -105,6 +105,131 @@ def test_buff_de_dano_de_mano_sigue_al_combatiente_si_cambia_de_arma():
     assert resultado["final"]["jugador"]["modificadores"] == []
 
 
+def test_capacidad_global_usa_un_solo_buff_sin_sumar_balas_y_vence_al_cerrar_la_mano():
+    mejora = accion("AFECTAR_MUNICION", {
+        "arma": "todas", "atributo": "capacidad", "operacion": "sumar",
+        "valor": {"tipo": "fijo", "valor": 2}, "limite": "normal",
+    }, duracion="mano")
+    cartas = {
+        "mejora": carta("mejora", [mejora]),
+        "tiro": carta("tiro", [tiros()], grupo_arma="pistola"),
+    }
+    resultado = ejecutar(config(
+        jugador={"cartas": ["mejora", "tiro"], "municion": 1},
+        enemigo={"cartas": []}, cambio_arma_automatico=True,
+    ), cartas, {"rifle": arma(), "pistola": arma("pistola", capacidad=3)})
+    assert resultado["inicial"]["jugador"]["arma_mostrada"] is False
+    cierres = [paso["estado"]["jugador"] for paso in resultado["pasos"] if paso["nodo"] == "limpiar"]
+    rifle, pistola = cierres
+    assert rifle["arma_mostrada"] is True
+    assert (rifle["capacidad"], rifle["municion"]) == (7, 1)
+    assert (pistola["capacidad"], pistola["municion"]) == (5, 2)
+    assert len(pistola["modificadores"]) == 1
+    assert pistola["modificadores"][0]["arma"] is None
+    assert resultado["final"]["jugador"]["capacidad"] == 3
+    assert resultado["final"]["jugador"]["modificadores"] == []
+
+
+@pytest.mark.parametrize(("alcance", "balas_pistola"), [("todas", 4), ("activa", 2)])
+def test_sumar_municion_respeta_el_alcance_y_los_cargadores_independientes(alcance, balas_pistola):
+    recarga = accion("AFECTAR_MUNICION", {
+        "arma": alcance, "atributo": "municion", "operacion": "sumar",
+        "valor": {"tipo": "fijo", "valor": 2}, "limite": "permitir_exceso",
+    })
+    cartas = {
+        "recarga": carta("recarga", [recarga]),
+        "tiro": carta("tiro", [tiros()], grupo_arma="pistola"),
+    }
+    resultado = ejecutar(config(
+        jugador={"cartas": ["recarga", "tiro"], "municion": 1},
+        enemigo={"cartas": []}, cambio_arma_automatico=True,
+    ), cartas, {"rifle": arma(), "pistola": arma("pistola", capacidad=3)})
+    assert resultado["final"]["jugador"]["municion_por_arma"] == {"rifle": 3, "pistola": balas_pistola}
+
+
+def efecto_disparos(operacion, valor):
+    return accion("AFECTAR_DISPAROS", {
+        "objetivo": "propio", "seleccion": "actual", "operacion": operacion,
+        "cantidad": {"tipo": "fijo", "valor": valor}, "costo_extra": "normal",
+    }, momento="ANTES_DE_ATACAR", duracion="siguiente_ataque")
+
+
+@pytest.mark.parametrize(("orden", "disparos"), [
+    (("combo", "recarga"), 4),
+    (("recarga", "combo"), 4),
+    (("combo", "recarga", "combo"), 8),
+])
+def test_efectos_pendientes_se_apilan_y_se_consumen_al_cerrar_el_ataque(orden, disparos):
+    precision = accion("AFECTAR_ATRIBUTO", {
+        "objetivo": "propio", "entidad": "combatiente", "atributo": "precision",
+        "seleccion": "actual", "operacion": "fijar", "valor": {"tipo": "fijo", "valor": 0},
+    }, momento="ANTES_DE_ATACAR", duracion="siguiente_ataque")
+    cartas = {
+        "combo": carta("combo", [efecto_disparos("multiplicar", 2)]),
+        "recarga": carta("recarga", [efecto_disparos("fijar", 2), precision]),
+        "tiro": carta("tiro", [tiros(6)]),
+    }
+    resultado = ejecutar(config(
+        jugador={"cartas": [*orden, "tiro"]}, enemigo={"cartas": []},
+    ), cartas, {"rifle": arma(capacidad=10)})
+    cierres = [paso["estado"]["jugador"] for paso in resultado["pasos"] if paso["nodo"] == "limpiar"]
+    pendientes = cierres[-2]["buffs"]
+    assert len(pendientes) == len(orden) + 1
+    assert all(buff["estado"] == "pendiente" for buff in pendientes)
+    assert cierres[-1]["municion"] == 10 - disparos
+    assert cierres[-1]["precision"] == 1
+    assert cierres[-1]["buffs"] == []
+    paso = next(p for p in resultado["pasos"] if p["nodo"] == "disparos")
+    assert f"{disparos} disparos de {disparos} · 0 impactos" in paso["detalle"]
+    assert paso["detalle"].count("activa recarga") == 1
+    assert paso["detalle"].count("Se consume recarga") == 1
+    assert len({b["grupo"] for b in pendientes if b["nombre"] == "recarga"}) == 1
+    rafaga, = paso["rafagas"]
+    assert rafaga["disparos_base"] == 6
+    assert rafaga["ajustes_disparos"][:2] == [
+        {"nombre": "recarga", "operacion": "fijar", "valor": 2, "antes": 6, "despues": 2},
+        {"nombre": "combo", "operacion": "multiplicar", "valor": 2, "antes": 2, "despues": 4},
+    ]
+    assert rafaga["ajustes_disparos"][-1]["despues"] == disparos
+    assert rafaga["municion_antes"] == 10
+    assert rafaga["municion_despues"] == 10 - disparos
+    assert len(rafaga["balas"]) == disparos
+    assert all(not b["impacto"] and b["dano_neto"] == 0 and b["costo"] == 1 for b in rafaga["balas"])
+
+
+def test_debug_de_disparos_distingue_dano_base_dano_neto_y_vida_restante():
+    resultado = ejecutar(config(jugador={"cartas": ["tiro"]}, enemigo={"cartas": [], "resistencia": 0.5}),
+                        {"tiro": carta("tiro", [tiros(2)])})
+    paso = next(p for p in resultado["pasos"] if p["nodo"] == "disparos")
+    rafaga, = paso["rafagas"]
+    assert rafaga["capacidad"] == 5
+    assert rafaga["balas"] == [{"impacto": True, "costo": 1, "dano_bruto": 10, "dano_neto": 5}] * 2
+    assert paso["dano_infligido"] == {"jugador": 10}
+    assert resultado["final"]["enemigo"]["vida"] == 90
+
+
+def test_rafaga_sin_municion_conserva_el_buff_hasta_un_disparo_real():
+    recarga = accion("AFECTAR_MUNICION", {
+        "arma": "activa", "atributo": "municion", "operacion": "fijar",
+        "valor": {"tipo": "fijo", "valor": 5}, "limite": "normal",
+    })
+    cartas = {
+        "combo": carta("combo", [efecto_disparos("multiplicar", 2)]),
+        "recarga": carta("recarga", [recarga]),
+        "tiro": carta("tiro", [tiros()]),
+    }
+    resultado = ejecutar(config(
+        jugador={"cartas": ["combo", "tiro", "recarga", "tiro"], "municion": 0}, enemigo={"cartas": []},
+    ), cartas)
+    rafagas = [paso for paso in resultado["pasos"] if paso["nodo"] == "disparos"]
+    assert "Ataque vacío · 0 disparos" in rafagas[0]["detalle"]
+    assert "AL_DISPARAR" not in rafagas[0]["eventos"]
+    assert "ANTES_DE_ATACAR" not in rafagas[0]["eventos"]
+    assert rafagas[0]["estado"]["jugador"]["buffs"][0]["estado"] == "pendiente"
+    assert "2 disparos de 2" in rafagas[1]["detalle"]
+    assert rafagas[1]["estado"]["jugador"]["buffs"] == []
+
+
 def test_equipamiento_automatico_usa_el_cargador_de_cada_arma_y_conserva_vida():
     cartas = {tipo: carta(tipo, [tiros()], grupo_arma=tipo) for tipo in ("pistola", "escopeta", "rifle")}
     armas = {"rifle": arma(), "pistola": arma("Pistola", dano=30, capacidad=6),
@@ -133,20 +258,23 @@ def test_modo_manual_permite_turno_del_rival_si_solo_quedan_cartas_rojas():
     assert resultado["final"]["enemigo"]["vida"] == 100
 
 
-def test_dano_simultaneo_se_consolida_despues_de_ambos_ejecutores():
+def test_golpe_letal_del_jugador_termina_antes_de_la_respuesta():
     resultado = ejecutar(config(jugador={"vida": 10}, enemigo={"vida": 10}))
-    assert resultado["resultado"] == "empate"
-    assert resultado["final"]["jugador"]["vida"] == 0
+    assert resultado["resultado"] == "victoria"
+    assert resultado["final"]["jugador"]["vida"] == 10
     assert resultado["final"]["enemigo"]["vida"] == 0
-    pasos = resultado["pasos"]
-    consolidar = next(i for i, paso in enumerate(pasos) if paso["nodo"] == "consolidar")
-    registros = [(i, paso["actor"]) for i, paso in enumerate(pasos) if paso["nodo"] == "registrar"]
-    assert [actor for _, actor in registros] == ["jugador", "enemigo"]
-    assert all(i < consolidar for i, _ in registros)
-    assert any(paso["estado"]["jugador"]["dano_pendiente"] > 0
-               and paso["estado"]["enemigo"]["dano_pendiente"] > 0
-               and paso["estado"]["jugador"]["vida"] == 10
-               and paso["estado"]["enemigo"]["vida"] == 10 for paso in pasos[:consolidar])
+    assert len(resultado["final"]["jugador"]["descarte"]) == 1
+    assert len(resultado["final"]["enemigo"]["mano"]) == 1
+    assert resultado["pasos"][-1]["nodo"] == "es_jugador"
+    assert [paso["actor"] for paso in resultado["pasos"] if paso["nodo"] == "registrar"] == ["jugador"]
+
+
+def test_golpe_no_letal_del_jugador_permite_la_respuesta():
+    resultado = ejecutar(config(jugador={"vida": 10}, enemigo={"vida": 11}))
+    assert resultado["resultado"] == "derrota"
+    assert resultado["final"]["jugador"]["vida"] == 0
+    assert resultado["final"]["enemigo"]["vida"] == 1
+    assert [paso["actor"] for paso in resultado["pasos"] if paso["nodo"] == "registrar"] == ["jugador", "enemigo"]
 
 
 def test_orden_del_grafo_respeta_cierre_y_eventos_del_turno():
@@ -395,7 +523,7 @@ def test_motor_continua_entre_manos_sin_reiniciar_el_combate():
     assert motor.ejecutar_hasta_pausa(por_turno=True) == "esperando_jugadas"
     assert (motor.turno, motor.turno_en_mano) == (3, 1)
     assert motor.ejecutar_hasta_pausa(JugadaMesa(jugador=tiro.instancia), por_turno=True) == "mano_finalizada"
-    assert motor.enemigo.vida == 20
+    assert motor.enemigo.vida == 40
     assert motor.jugador.vida == 60
     assert motor.jugador.arma.id == "pistola"
     assert motor.jugador.municion == 3
@@ -427,3 +555,15 @@ def test_motor_cierra_mano_bloqueada_y_evalua_el_efecto_de_cierre(vida_enemigo, 
         assert motor.turno == 2
         assert motor.ejecutar_hasta_pausa(JugadaMesa(jugador=None)) == "mano_finalizada"
         assert set(motor.jugadas) == {2}
+
+
+@pytest.mark.parametrize("municion", [0, 1])
+def test_disparos_gratuitos_salen_aunque_se_agote_el_cargador(municion):
+    bonus = efecto_disparos("sumar", 2)
+    bonus["parametros"]["costo_extra"] = "gratuito"
+    cartas = {"bonus": carta("bonus", [bonus]), "tiro": carta("tiro", [tiros(3)])}
+    resultado = ejecutar(config(jugador={"cartas": ["bonus", "tiro"], "municion": municion},
+                                enemigo={"cartas": []}), cartas)
+    rafaga, = [r for paso in resultado["pasos"] for r in paso.get("rafagas", [])]
+    assert rafaga["solicitados"] == 5
+    assert [b["costo"] for b in rafaga["balas"]] == [1] * municion + [0, 0]

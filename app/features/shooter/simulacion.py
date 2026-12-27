@@ -1,6 +1,6 @@
 """Motor de resolución de manos. Toda la memoria mutable pertenece a una simulación."""
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from math import isfinite
 from random import Random
 from typing import Annotated
@@ -16,6 +16,7 @@ from .simulacion_grafo import GRAFO, GRAFO_BASE, Grafo
 
 Proporcion = Annotated[Numero, Field(ge=0, le=1)]
 DIRECTOS = {"AL_REVELAR_CARTAS", "ANTES_DE_EJECUTAR_CARTA", "AL_EJECUTAR_CARTA"}
+CARTAS_RETIRADAS = {"shooter_pdf_v1_principal_cambio_calculado"}
 LIMITES = {"turnos": 64, "pasos": 4096, "eventos": 4096, "repeticiones": 32, "disparos": 512,
            "estados": 1024, "cartas": 80}
 
@@ -94,20 +95,82 @@ class Instancia:
                     grupo_arma=c.grupo_arma, descripcion=c.descripcion, arte=c.arte)
 
 
-@dataclass
-class Modificador:
-    estado: EstadoAplicado
-    atributo: str
-    valor: float
+@dataclass(eq=False)
+class Buff:
+    efecto: EstadoAplicado
+    portador: str
+    objetivo: str
+    escucha: bool = True
+    atributo: str | None = None
+    valor: float | None = None
     arma: str | None = None
     carta: str | None = None
+    solo_ataque: bool = False
+    grupo: int | None = None
 
     def vista(self):
-        accion = self.estado.accion
-        return dict(nombre=self.estado.nombre, descripcion=self.estado.descripcion,
+        accion = self.efecto.accion
+        return dict(nombre=self.efecto.nombre, descripcion=self.efecto.descripcion,
                     atributo=self.atributo, valor=self.valor,
-                    operacion=accion.parametros["operacion"], duracion=accion.duracion,
+                    operacion=accion.parametros.get("operacion"), duracion=accion.duracion,
                     arma=self.arma, carta=self.carta)
+
+
+class Buffs:
+    """Una colección mutable por combate, compartida por ambos combatientes."""
+
+    def __init__(self):
+        self.entradas: list[Buff] = []
+        self.siguiente_grupo = 0
+
+    def programar(self, portador, efectos):
+        self.siguiente_grupo += 1
+        nuevos = [Buff(efecto, portador, portador, grupo=self.siguiente_grupo) for efecto in efectos]
+        for buff in nuevos:
+            efecto = buff.efecto
+            if efecto.accion.duracion == "siguiente_turno":
+                self.entradas[:] = [
+                    anterior for anterior in self.entradas
+                    if not (anterior.portador == portador
+                            and anterior.efecto.accion.duracion == "siguiente_turno"
+                            and anterior.efecto.origen.tipo == efecto.origen.tipo
+                            and anterior.efecto.origen.id == efecto.origen.id
+                            and anterior.efecto.origen.accion == efecto.origen.accion)
+                ]
+            self.entradas.append(buff)
+        return nuevos
+
+    def de(self, objetivo):
+        return [buff for buff in self.entradas if buff.objetivo == objetivo]
+
+    def escuchas(self, portador):
+        return [buff for buff in self.entradas if buff.portador == portador and buff.escucha]
+
+    def retirar(self, buff):
+        if buff in self.entradas:
+            self.entradas.remove(buff)
+
+    def consumir(self, buff):
+        if buff.escucha and buff.efecto.accion.recurrente:
+            buff.atributo = None
+            buff.valor = None
+            buff.solo_ataque = False
+        else:
+            self.retirar(buff)
+
+    def activos(self, lado, atributo=None, arma=None):
+        carta = lado.seleccionada.instancia if lado.seleccionada else None
+        return [buff for buff in self.de(lado.nombre)
+                if buff.atributo is not None and (atributo is None or buff.atributo == atributo)
+                and (not buff.arma or buff.arma == (arma or lado.arma.id))
+                and (not buff.carta or buff.carta == carta)]
+
+
+ORDEN_OPERACIONES = {"fijar": 0, "multiplicar": 1, "sumar": 2, "restar": 2}
+
+
+def prioridad(buff):
+    return ORDEN_OPERACIONES[buff.efecto.accion.parametros["operacion"]]
 
 
 @dataclass
@@ -116,13 +179,13 @@ class Combatiente:
     config: Configuracion
     arma: ArmaResultado
     mano: list[Instancia]
+    buffs: Buffs
     vida: float = field(init=False)
     balas: dict[str, int] = field(init=False)
     descarte: list[Instancia] = field(default_factory=list)
     historial: list[Instancia] = field(default_factory=list)
-    estados: list[EstadoAplicado] = field(default_factory=list)
-    modificadores: list[Modificador] = field(default_factory=list)
     seleccionada: Instancia | None = None
+    arma_mostrada: bool = False
     arma_previa: ArmaResultado | None = None
     restaurar: ArmaResultado | None = None
     jugada: int = 0
@@ -148,14 +211,10 @@ class Combatiente:
 
     def ajustar(self, atributo, base, arma=None, *, consumir=False):
         # Consultar el estado para el panel o una condición nunca consume una bonificación.
-        for mod in tuple(self.modificadores):
-            if mod.atributo != atributo or (mod.arma and mod.arma != (arma or self.arma.id)):
-                continue
-            if mod.carta and (not self.seleccionada or self.seleccionada.instancia != mod.carta):
-                continue
-            base = operar(base, mod.estado.accion.parametros["operacion"], mod.valor)
-            if consumir and mod.estado.accion.duracion == "proximo_uso":
-                self.modificadores.remove(mod)
+        for buff in sorted(self.buffs.activos(self, atributo, arma), key=prioridad):
+            base = operar(base, buff.efecto.accion.parametros["operacion"], buff.valor)
+            if consumir and buff.efecto.accion.duracion == "proximo_uso":
+                self.buffs.consumir(buff)
         return max(0, base)
 
     def atributo(self, nombre, arma=None, *, consumir=False):
@@ -172,15 +231,22 @@ class Combatiente:
 
     def vista(self):
         activa = self.estado_arma_activa()
+        efectos = self.buffs.de(self.nombre)
         return dict(
             vida=self.vida, vida_maxima=self.config.vida_maxima, municion=activa["municion_actual"],
             capacidad=activa["capacidad_efectiva"], arma_id=self.arma.id, arma_nombre=self.arma.nombre,
-            arma_activa=activa, municion_por_arma=dict(self.balas),
+            arma_activa=activa, arma_mostrada=self.arma_mostrada, municion_por_arma=dict(self.balas),
             dano_pendiente=self.pendiente, mano=[c.vista() for c in self.mano],
             descarte=[c.vista() for c in self.descarte],
             seleccionada=self.seleccionada.vista() if self.seleccionada else None,
-            estados=list(dict.fromkeys(e.nombre for e in self.estados)),
-            modificadores=[mod.vista() for mod in self.modificadores],
+            estados=list(dict.fromkeys(buff.efecto.nombre for buff in efectos if buff.escucha)),
+            modificadores=[buff.vista() for buff in efectos if buff.atributo is not None],
+            buffs=[{**buff.vista(), "estado": "activo" if buff.atributo is not None else buff.efecto.estado,
+                    "disparador": buff.efecto.accion.disparador, "grupo": buff.grupo,
+                    "tipo_buff": "temporal" if buff.efecto.accion.duracion == "siguiente_turno" else "stackeable"
+                    if buff.efecto.accion.duracion in ("mano", "siguiente_ataque", "siguiente_carta", "proximo_uso") else None,
+                    "accion": buff.efecto.accion.accion_id, "atributo_pendiente": buff.efecto.accion.parametros.get("atributo")}
+                   for buff in efectos],
             resistencia=self.atributo("resistencia"), precision=activa["precision"],
             penetracion=activa["penetracion"], mitigacion=self.atributo("mitigacion"),
         )
@@ -204,18 +270,21 @@ class Motor:
         self.profundidad = 0
         self.eventos = []
         self.notas = []
+        self.rafagas = []
+        self.dano_infligido = {}
         self.lados = []
+        self.buffs = Buffs()
         for nombre in ("jugador", "enemigo"):
             config = getattr(solicitud, nombre)
             arma = buscar(armas, config.arma_id, "Arma")
             mano = [self.crear(id) for id in config.cartas]
-            lado = Combatiente(nombre, config, arma, mano)
+            lado = Combatiente(nombre, config, arma, mano, self.buffs)
             self.lados.append(lado)
             for id in config.pasivas:
                 pasiva = buscar(efectos, id, "Efecto")
                 if pasiva.tipo != "pasiva":
                     raise ValueError(f"No es una pasiva: {id}")
-                lado.estados.extend(self.estados_de(lado, pasiva))
+                self.buffs.programar(lado.nombre, self.estados_de(lado, pasiva))
         self.jugador, self.enemigo = self.lados
 
     def consumir(self, recurso, n=1):
@@ -281,6 +350,8 @@ class Motor:
             if siguiente:
                 clave = "carta_siguiente" if participante is lado else "carta_siguiente_rival"
                 variables[f"{clave}.categoria"] = siguiente.definicion.categoria
+            if participante is not lado and elegida:
+                variables["carta_actual_rival.categoria"] = elegida.definicion.categoria
             if participante is lado:
                 for clave, carta in (("carta_actual", c), ("carta_anterior", anterior), ("carta_siguiente", siguiente)):
                     if carta:
@@ -322,6 +393,8 @@ class Motor:
     def cartas_validas(self, lado):
         validas = []
         for carta in lado.mano:
+            if carta.definicion.id in CARTAS_RETIRADAS:
+                continue
             arma = self.arma_para_carta(lado, carta)
             if arma is not None and all(cumple(req, self.variables(lado, carta, arma=arma))
                                        for req in carta.definicion.requisitos):
@@ -367,12 +440,14 @@ class Motor:
         for portador in self.lados if lado is None else [lado]:
             evento = self.ventana(portador, momento)
             self.limpiar(portador, evento)
-            for estado in list(portador.estados):
-                if estado in portador.estados:
-                    self.activar(portador, estado, evento)
+            grupos = set()
+            for buff in self.buffs.escuchas(portador.nombre):
+                if buff in self.buffs.entradas:
+                    self.activar(portador, buff, evento, grupos)
         self.profundidad -= 1
 
-    def activar(self, lado, estado, evento):
+    def activar(self, lado, buff, evento, grupos):
+        estado = buff.efecto
         accion = estado.accion
         if not corresponde(estado, evento) or (estado.estado == "activo" and not accion.recurrente):
             return
@@ -380,32 +455,46 @@ class Motor:
             return
         estado.estado = "activo"
         if estado.usos_restantes == 1 or accion.duracion == "instantanea":
-            lado.estados.remove(estado)
+            buff.escucha = False
         elif estado.usos_restantes is not None:
             estado.usos_restantes -= 1
-        self.notas.append(f"{lado.nombre} · {estado.nombre} · {accion.accion_id}")
+        grupo = buff.grupo if buff.grupo is not None else buff
+        if grupo not in grupos:
+            grupos.add(grupo)
+            self.notas.append(f"{lado.nombre} activa {estado.nombre}")
         self.aplicar(lado, estado, evento.momento)
+        if not buff.escucha and buff.atributo is None:
+            self.buffs.retirar(buff)
 
     def limpiar(self, lado, evento, cierre=False):
-        def vigente(e):
-            if cierre and e.accion.duracion in ("instantanea", "jugada", "ataque"):
-                return False
-            if evento.momento == "AL_CAMBIAR_ARMA" and e.accion.duracion == "hasta_otro_cambio":
-                return False
-            return not vencido(e, evento)
+        for buff in list(self.buffs.entradas):
+            if buff.portador != lado.nombre:
+                continue
+            duracion = buff.efecto.accion.duracion
+            if (vencido(buff.efecto, evento)
+                    or cierre and duracion in ("instantanea", "jugada", "ataque")
+                    or evento.momento == "AL_CAMBIAR_ARMA" and duracion == "hasta_otro_cambio"):
+                self.buffs.retirar(buff)
 
-        lado.estados = [e for e in lado.estados if vigente(e)]
-        lado.modificadores = [m for m in lado.modificadores if vigente(m.estado)]
+    def cerrar_buffs_de_mano(self):
+        for buff in list(self.buffs.entradas):
+            origen = buff.efecto.origen
+            if buff.escucha and origen.tipo == "pasiva" and origen.estado_padre is None:
+                self.buffs.consumir(buff)
+            else:
+                self.notas.append(f"Vence {buff.efecto.nombre} · fin de mano")
+                self.buffs.retirar(buff)
 
     def aplicar_estado(self, lado, estado, momento):
         p = estado.accion.parametros
         referencia = buscar(self.efectos, p["estado_id"], "Estado")
         if p["portador"] != "combatiente" or "intensidad" in p:
             raise ValueError("APLICAR_ESTADO admite portador combatiente sin intensidad personalizada")
-        existentes = [e for e in lado.estados if e.origen.tipo != "carta" and e.origen.id == referencia.id]
+        existentes = [buff for buff in self.buffs.de(lado.nombre)
+                      if buff.efecto.origen.estado_padre is not None and buff.efecto.origen.id == referencia.id]
         if p["operacion"] in ("quitar", "renovar") or p["acumulacion"] in ("renovar", "reemplazar"):
-            lado.estados = [e for e in lado.estados if e not in existentes]
-            lado.modificadores = [m for m in lado.modificadores if m.estado.origen.id != referencia.id]
+            for buff in existentes:
+                self.buffs.retirar(buff)
         elif existentes and p["acumulacion"] == "ignorar":
             return
         if p["operacion"] == "quitar":
@@ -413,14 +502,14 @@ class Motor:
         if self.profundidad > 24:
             raise ValueError("Ciclo de referencias entre estados")
         self.profundidad += 1
-        hijos = self.estados_de(lado, referencia, estado.id, p)
-        lado.estados.extend(hijos)
+        hijos = self.buffs.programar(lado.nombre, self.estados_de(lado, referencia, estado.id, p))
+        grupos = set()
         for hijo in hijos:
-            if hijo in lado.estados:
-                self.activar(lado, hijo, self.ventana(lado, momento))
+            if hijo in self.buffs.entradas:
+                self.activar(lado, hijo, self.ventana(lado, momento), grupos)
         self.profundidad -= 1
 
-    def modificar(self, lado, estado, atributo, valor, arma=None):
+    def modificar(self, lado, estado, atributo, valor, arma=None, *, portador=None, solo_ataque=False):
         p = estado.accion.parametros
         seleccion = p.get("seleccion", "actual")
         carta = None
@@ -438,12 +527,20 @@ class Motor:
             arma = lado.arma.id
         if p.get("entidad") == "parte_del_cuerpo":
             raise ValueError("La mano aislada no tiene un modelo de partes del cuerpo")
-        if p.get("entidad") == "carta" and seleccion == "actual":
+        carta_del_turno = (portador is not None and portador is not lado
+                           and estado.accion.duracion == "siguiente_turno")
+        if (p.get("entidad") == "carta" or solo_ataque or carta_del_turno) and seleccion == "actual":
             if not lado.seleccionada:
                 self.notas.append("No hay carta seleccionada que modificar")
                 return
             carta = lado.seleccionada.instancia
-        lado.modificadores.append(Modificador(estado, atributo, valor, arma, carta))
+        buff = next((b for b in self.buffs.entradas if b.efecto is estado and b.atributo is None), None)
+        if buff is None:
+            buff = Buff(estado, (portador or lado).nombre, lado.nombre, escucha=False)
+            self.buffs.entradas.append(buff)
+        buff.objetivo = lado.nombre
+        buff.atributo, buff.valor, buff.arma, buff.carta = atributo, valor, arma, carta
+        buff.solo_ataque = solo_ataque
 
     def cambiar_arma(self, lado, p):
         if p["arma_destino"] == "especifica":
@@ -464,6 +561,7 @@ class Motor:
         else:
             lado.restaurar = None
         lado.arma_previa, lado.arma = lado.arma, nueva
+        lado.arma_mostrada = True
         lado.balas.setdefault(nueva.id, nueva.balas_base)
 
     def equipar_por_carta(self, lado, carta):
@@ -481,17 +579,24 @@ class Motor:
     def municion(self, lado, estado, valor):
         p = estado.accion.parametros
         armas = [lado.arma]
-        if p["arma"] == "especifica":
+        alcance, atributo = p["arma"], p["atributo"]
+        if alcance == "especifica":
             armas = [buscar(self.armas, p["arma_id"], "Arma")]
-        elif p["arma"] == "todas":
+        elif alcance == "todas":
             armas = [self.armas[id] for id in sorted(self.armas)]
+
+        if atributo != "municion":
+            # La capacidad y el costo son modificadores del combatiente. Sin ID abarcan todo su arsenal.
+            arma_id = None if alcance == "todas" else armas[0].id
+            self.modificar(lado, estado, atributo, valor, arma_id)
+            if atributo == "costo" or p["limite"] != "normal":
+                return
+
         for arma in armas:
             antes = lado.balas.setdefault(arma.id, arma.balas_base)
-            if p["atributo"] == "municion":
+            if atributo == "municion":
                 lado.balas[arma.id] = cantidad(operar(antes, p["operacion"], valor))
-            else:
-                self.modificar(lado, estado, p["atributo"], valor, arma.id)
-            if p["limite"] == "normal" and p["atributo"] != "costo":
+            if p["limite"] == "normal":
                 lado.balas[arma.id] = min(lado.balas[arma.id], lado.capacidad(arma))
             if lado.balas[arma.id] > antes:
                 self.emitir("AL_RECARGAR", lado)
@@ -511,24 +616,82 @@ class Motor:
         destino.pendiente = operar(destino.pendiente, "sumar", neto)
         if destino.bloqueado:
             self.emitir("AL_BLOQUEAR", destino)
+        if neto:
+            self.dano_infligido[origen.nombre] = operar(self.dano_infligido.get(origen.nombre, 0), "sumar", neto)
+        return neto
 
     def rafaga(self, lado):
+        arma = lado.arma
+        reporte = dict(actor=lado.nombre, arma=arma.nombre, arma_id=arma.id,
+                       capacidad=lado.capacidad(arma), municion_antes=lado.municion,
+                       municion_despues=lado.municion, disparos_base=lado.disparos,
+                       solicitados=lado.disparos, ajustes_disparos=[], balas=[])
+        self.rafagas.append(reporte)
+        grupo = lado.seleccionada.definicion.grupo_arma if lado.seleccionada else None
+        if grupo and not self.mismo_tipo_arma(arma, grupo):
+            reporte["motivo"] = "El arma no coincide con la carta"
+            self.notas.append(f"{arma.nombre} no coincide con el tipo de la carta: {grupo}")
+            return
+        if not lado.disparos:
+            reporte["motivo"] = "Ataque vacío"
+            self.notas.append("Ataque vacío · 0 disparos")
+            return
+
+        costo_inicial = cantidad(lado.ajustar("costo", 1, arma.id))
+        if lado.municion < costo_inicial and not lado.gratis:
+            # Solo vale preparar un ataque sin balas si un efecto puede habilitar un disparo.
+            puede_habilitar = any(
+                buff.efecto.accion.disparador == "ANTES_DE_ATACAR"
+                and (buff.efecto.accion.accion_id in ("AFECTAR_MUNICION", "APLICAR_ESTADO", "CAMBIAR_ARMA", "ALTERAR_CARTA")
+                     or buff.efecto.accion.parametros.get("costo_extra") == "gratuito")
+                for buff in self.buffs.escuchas(lado.nombre)
+            )
+            if not puede_habilitar:
+                reporte["motivo"] = "Munición insuficiente"
+                self.notas.append("Ataque vacío · 0 disparos · munición insuficiente")
+                return
+
+        antes = list(self.buffs.entradas)
+        antes_ataque = {buff: replace(buff, efecto=buff.efecto.model_copy())
+                        for buff in antes if buff.portador == lado.nombre
+                        and buff.efecto.accion.duracion == "siguiente_ataque"
+                        and buff.efecto.ventana.ataque == lado.ataque}
         lado.ataque += 1
         self.emitir("ANTES_DE_ATACAR", lado)
         arma = lado.arma
-        grupo = lado.seleccionada.definicion.grupo_arma if lado.seleccionada else None
-        if grupo and not self.mismo_tipo_arma(arma, grupo):
-            self.notas.append(f"{arma.nombre} no coincide con el tipo de la carta: {grupo}")
-            return
+        reporte.update(arma=arma.nombre, arma_id=arma.id, capacidad=lado.capacidad(arma),
+                       municion_antes=lado.municion)
         hechos = aciertos = 0
-        total = lado.disparos = cantidad(lado.ajustar("disparos", lado.disparos, arma.id, consumir=True))
-        for indice in range(total):
-            self.consumir("disparos")
+        total = reporte["disparos_base"] = lado.disparos
+        efectos = sorted(self.buffs.activos(lado, "disparos", arma.id), key=prioridad)
+        for buff in efectos:
+            parametros = buff.efecto.accion.parametros
+            siguiente = cantidad(operar(total, parametros["operacion"], buff.valor))
+            reporte["ajustes_disparos"].append(dict(nombre=buff.efecto.nombre,
+                operacion=parametros["operacion"], valor=buff.valor, antes=total, despues=siguiente))
+            if parametros["costo_extra"] == "gratuito":
+                lado.gratis += max(0, siguiente - total)
+            lado.gratis = min(lado.gratis, siguiente)
+            total = siguiente
+        lado.disparos = total
+        reporte["solicitados"] = total
+        indice = 0
+        normales = total - lado.gratis
+        while indice < total:
             costo = 0 if indice >= total - lado.gratis else cantidad(lado.ajustar("costo", 1, arma.id))
             if lado.balas[arma.id] < costo:
+                reporte["motivo"] = "Munición insuficiente"
                 self.notas.append("Munición insuficiente")
+                if indice < normales < total:
+                    indice = normales
+                    continue
                 break
-            if indice < total - lado.gratis:
+            self.consumir("disparos")
+            if not hechos:
+                for buff in efectos:
+                    if buff.efecto.accion.duracion == "proximo_uso":
+                        self.buffs.consumir(buff)
+            if indice < normales:
                 lado.ajustar("costo", 1, arma.id, consumir=True)
             lado.balas[arma.id] -= costo
             hechos += 1
@@ -536,11 +699,43 @@ class Motor:
             if costo and not lado.balas[arma.id]:
                 self.emitir("AL_AGOTAR_MUNICION", lado)
             lado.impacto = self.azar.random() < lado.atributo("precision", arma.id, consumir=True)
-            if lado.impacto:
+            impacto = lado.impacto
+            bruto = neto = 0
+            if impacto:
                 aciertos += 1
                 self.emitir("AL_IMPACTAR", lado)
                 base = lado.ajustar("base", arma.dano_base, arma.id, consumir=True)
-                self.dano(lado, self.rival(lado), lado.ajustar("final", base, arma.id, consumir=True), arma_origen=arma.id)
+                bruto = lado.ajustar("final", base, arma.id, consumir=True)
+                neto = self.dano(lado, self.rival(lado), bruto, arma_origen=arma.id)
+            reporte["balas"].append(dict(impacto=impacto, costo=costo, dano_bruto=bruto, dano_neto=neto))
+            indice += 1
+        reporte["municion_despues"] = lado.balas[arma.id]
+        if not hechos:
+            lado.ataque -= 1
+            # Una ráfaga vacía no consume los efectos reservados para el próximo ataque.
+            actuales = set(self.buffs.entradas)
+            originales = {buff.efecto.id for buff in antes_ataque}
+            nuevas = [buff for buff in self.buffs.entradas if buff not in antes and buff.efecto.id not in originales]
+            self.buffs.entradas[:] = [
+                antes_ataque.get(buff, buff) for buff in antes if buff in actuales or buff in antes_ataque
+            ] + nuevas
+            reporte.setdefault("motivo", "Ataque vacío")
+            self.notas.append("Ataque vacío · 0 disparos")
+        grupos_consumidos = set()
+        for buff in list(self.buffs.entradas):
+            if buff.portador != lado.nombre:
+                continue
+            if (buff.solo_ataque or buff.atributo is not None and buff.efecto.accion.duracion == "ataque"
+                    or hechos and buff.efecto.accion.duracion == "siguiente_ataque"
+                    and buff.efecto.ventana.ataque + 1 <= lado.ataque):
+                grupo = buff.grupo if buff.grupo is not None else buff
+                if hechos and grupo not in grupos_consumidos:
+                    grupos_consumidos.add(grupo)
+                    self.notas.append(f"Se consume {buff.efecto.nombre} · fin del ataque")
+                if buff.efecto.accion.duracion == "siguiente_ataque":
+                    self.buffs.retirar(buff)
+                else:
+                    self.buffs.consumir(buff)
         self.notas.append(f"{hechos} disparos de {total} · {aciertos} impactos")
 
     def aplicar(self, lado, estado, momento=None):
@@ -557,8 +752,10 @@ class Motor:
             self.alterar(lado, destino, estado)
         elif tipo == "AFECTAR_DISPAROS":
             valor = self.valor(lado, estado, "cantidad")
-            if p["seleccion"] != "actual" or destino is not lado:
-                self.modificar(destino, estado, "disparos", valor)
+            if momento == "ANTES_DE_ATACAR" and p["seleccion"] == "actual" and destino is lado:
+                self.modificar(lado, estado, "disparos", valor, solo_ataque=True)
+            elif p["seleccion"] != "actual" or destino is not lado:
+                self.modificar(destino, estado, "disparos", valor, portador=lado)
             else:
                 antes = lado.disparos
                 lado.disparos = cantidad(operar(antes, p["operacion"], valor))
@@ -576,7 +773,8 @@ class Motor:
             else:
                 self.dano(lado, destino, actual - nueva, p["mitigacion"] == "aplicable")
         elif tipo in ("AFECTAR_DANO", "AFECTAR_ATRIBUTO"):
-            self.modificar(destino, estado, p.get("tipo") or p["atributo"], self.valor(lado, estado))
+            self.modificar(destino, estado, p.get("tipo") or p["atributo"], self.valor(lado, estado),
+                           portador=lado, solo_ataque=momento == "ANTES_DE_ATACAR" and a.duracion == "siguiente_turno")
         else:
             raise ValueError(f"Acción sin resolución: {tipo}")
 
@@ -611,9 +809,10 @@ class Motor:
                 copia = self.crear(carta.definicion.id)
                 destino.mano.append(copia)
                 if p["conservar_modificadores"]:
-                    destino.modificadores.extend([
-                        Modificador(m.estado, m.atributo, m.valor, m.arma, copia.instancia)
-                        for m in destino.modificadores if m.carta == carta.instancia
+                    self.buffs.entradas.extend([
+                        replace(buff, escucha=False, carta=copia.instancia)
+                        for buff in self.buffs.de(destino.nombre)
+                        if buff.atributo is not None and buff.carta == carta.instancia
                     ])
         elif op == "quitar" and p["seleccion"] == "siguiente" and n == 1:
             destino.mano.remove(carta)
@@ -645,7 +844,7 @@ class Motor:
 
     def preparar(self, lado, carta):
         """Separar los pasos de la jugada de los efectos que esperan un evento."""
-        directas = []
+        directas, pendientes = [], []
         for estado in self.estados_de(lado, carta.definicion):
             accion = estado.accion
             if accion.disparador in DIRECTOS and accion.duracion not in VENTANAS_SIGUIENTES:
@@ -655,7 +854,9 @@ class Motor:
                     raise ValueError("No se admite un modificador condicional después de otro paso de disparos")
                 directas.append(estado)
             else:
-                lado.estados.append(estado)
+                pendientes.append(estado)
+        if pendientes:
+            self.buffs.programar(lado.nombre, pendientes)
         return directas
 
     def clasificar(self):
@@ -681,9 +882,9 @@ class Motor:
                     pasos.append(estado)
             self.acciones[lado.nombre] = pasos
 
-    def consolidar(self):
+    def consolidar(self, lados=None):
         afectados = []
-        for lado in self.lados:
+        for lado in self.lados if lados is None else lados:
             if lado.pendiente > 0:
                 lado.recibido = min(lado.vida, lado.pendiente)
                 lado.vida -= lado.recibido
@@ -742,6 +943,7 @@ class Motor:
                 lado.seleccionada = carta
                 if carta:
                     lado.jugada += 1
+                    lado.arma_mostrada = True
                 self.notas.append(f"{lado.nombre} · {carta.definicion.nombre if carta else 'pasa'}")
             cambios = [lado for lado, carta in zip(self.lados, jugadas) if carta and self.equipar_por_carta(lado, carta)]
             for lado in cambios:
@@ -756,7 +958,7 @@ class Motor:
         elif nodo == "estados":
             for lado in self.lados:
                 self.limpiar(lado, self.ventana(lado))
-                self.notas.append(f"{lado.nombre} · {len(lado.estados)} efectos")
+                self.notas.append(f"{lado.nombre} · {len(self.buffs.de(lado.nombre))} efectos")
         elif nodo == "contexto":
             self.notas.append(f"Mano {self.mano} · turno {self.turno}")
         elif nodo == "al_revelar":
@@ -813,6 +1015,15 @@ class Motor:
             actor.historial.append(actor.seleccionada)
             self.notas.append(actor.seleccionada.definicion.nombre)
         elif nodo == "es_jugador":
+            if actor is self.jugador and self.jugador.vida > 0 and self.enemigo.pendiente >= self.enemigo.vida:
+                self.consolidar((self.enemigo,))
+                if actor.seleccionada:
+                    actor.mano.remove(actor.seleccionada)
+                    actor.descarte.append(actor.seleccionada)
+                    actor.seleccionada = None
+                self.resultado = "victoria"
+                self.notas.append("Victoria del jugador 1: el rival cayó antes de ejecutar su carta")
+                return "Victoria inmediata"
             return actor is self.jugador
         elif nodo == "consolidar":
             self.actor = None
@@ -857,8 +1068,7 @@ class Motor:
         elif nodo == "finalizar_mano":
             self.emitir("AL_FINALIZAR_MANO")
             self.consecuencias()
-            for lado in self.lados:
-                self.limpiar(lado, self.ventana(lado).model_copy(update={"mano": self.mano + 1}), cierre=True)
+            self.cerrar_buffs_de_mano()
         elif nodo == "resultado":
             self.resultado = "victoria" if self.jugador.vida else "derrota" if self.enemigo.vida else "empate"
             self.notas.append(self.resultado)
@@ -871,17 +1081,23 @@ class Motor:
         nodo = self.grafo.nodo(self.nodo)
         self.consumir("pasos")
         self.notas, self.eventos = [], []
+        self.rafagas, self.dano_infligido = [], {}
         try:
             rama = self.ejecutar_nodo()
         except (AttributeError, KeyError, IndexError) as error:
             raise ValueError(f"El nodo {nodo.etiqueta} ({nodo.id}) requiere un paso previo de preparación del combate") from error
         if isinstance(rama, bool):
             rama = "Sí" if rama else "No"
+        detalle_combate = {}
+        if self.rafagas:
+            detalle_combate["rafagas"] = self.rafagas
+        if self.dano_infligido:
+            detalle_combate["dano_infligido"] = self.dano_infligido
         self.pasos.append(dict(
-            nodo=self.nodo, turno=self.turno, actor=self.actor.nombre if self.actor else None,
+            **detalle_combate, nodo=self.nodo, mano=self.mano, turno=self.turno, actor=self.actor.nombre if self.actor else None,
             detalle=" · ".join(self.notas) or nodo.etiqueta, rama=rama, eventos=self.eventos, estado=self.foto(),
         ))
-        self.nodo = self.grafo.siguiente(self.nodo, rama)
+        self.nodo = self.grafo.siguiente(self.nodo, rama) if self.resultado is None else None
 
     def iniciar_mano(self, jugador: list[Instancia], enemigo: list[Instancia]):
         """Cargar instancias elegidas manteniendo el estado acumulado del combate."""

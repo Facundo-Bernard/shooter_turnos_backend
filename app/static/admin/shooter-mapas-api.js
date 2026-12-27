@@ -1,4 +1,4 @@
-async function shooterMapasApi(path, payload) {
+export async function shooterMapasApi(path, payload) {
     const headers = {Accept: "application/json", ...window.shooterSession.headers()};
     if (payload !== undefined) headers["Content-Type"] = "application/json";
     const response = await fetch(`/api/admin/shooter${path}`, {

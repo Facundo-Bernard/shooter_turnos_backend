@@ -105,6 +105,7 @@ VARIABLES_CARTAS = (
         for id, etiqueta in (
             ("carta_actual", "Carta actual"), ("carta_anterior", "Carta anterior"),
             ("carta_siguiente", "Carta siguiente"), ("carta_siguiente_rival", "Siguiente carta rival"),
+            ("carta_actual_rival", "Carta rival revelada"),
         )
     ),
     variable("carta_actual.tipo", "Cartas", "Tipo de carta actual", "texto", "Tipo específico de la carta actual.", "disparo"),
