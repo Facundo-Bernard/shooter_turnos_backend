@@ -41,6 +41,7 @@ def resolver_principal(datos, decisiones):
                 'duracion': 'instantanea'}]
             grupo = None
             nota = 'Base de curación elegida por el operador: vida ' + base + '.'
+            ficha['descripcion'] = 'Recupera el 50 % de la vida ' + {'actual':'actual', 'maxima':'máxima', 'faltante':'faltante'}[base] + '.'
         elif id == prefix + 'rifle_cambio_apurado' and decisiones.get('cambio_apurado'):
             modo = decisiones['cambio_apurado']
             if modo not in ('dos-disparos', 'dano-doble'):
@@ -59,11 +60,12 @@ def resolver_principal(datos, decisiones):
                 'disparador': 'AL_EJECUTAR_CARTA', 'duracion': 'instantanea'})
             grupo = 'rifle'
             nota = 'Interpretación elegida por el operador: ' + modo + '.'
+            ficha['descripcion'] = 'Cambia al rifle y ' + ('dispara 2 balas con su daño base.' if modo == 'dos-disparos' else 'dispara 1 bala con el doble de su daño base.')
         else:
             continue
         datos['cartas'].append({'id': id, 'perfil': 'principal', 'paginas': ficha['paginas'],
             'simulador_compatible': True, 'notas': [nota], 'documento': {'nombre': ficha['nombre'],
-            'descripcion': 'Fuente: Shooter_por_turnos.pdf. ' + nota,
+            'descripcion': ficha['descripcion'],
             'arte': '', 'categoria': 'utilidad' if grupo is None else 'ofensiva',
             'grupo_arma': grupo, 'requisitos': [], 'acciones': acciones}})
         resueltas.append(id)
@@ -127,6 +129,25 @@ def aplicar(db, documentos):
     return informe
 
 
+
+def actualizar_descripciones(db, datos):
+    """Modifica solo el texto de las 25 cartas principales ya existentes, con control de versión."""
+    fichas = [f for f in datos['cartas'] if f['perfil'] == 'principal']
+    textos = {f['id']: f['documento']['descripcion'] for f in fichas}
+    textos.update({f['id']: f['descripcion'] for f in datos['pendientes'] if f['perfil'] == 'principal'})
+    resultado = {'actualizadas': [], 'sin_cambios': [], 'ausentes': [], 'conflictos': []}
+    for id, descripcion in textos.items():
+        actual = db['shooter_cartas'].find_one({'_id': id})
+        if actual is None:
+            resultado['ausentes'].append(id)
+        elif actual.get('descripcion') == descripcion:
+            resultado['sin_cambios'].append(id)
+        else:
+            cambio = db['shooter_cartas'].update_one({'_id':id, 'version':actual['version']},
+                {'$set': {'descripcion':descripcion}, '$inc': {'version':1}})
+            resultado['actualizadas' if cambio.matched_count else 'conflictos'].append(id)
+    return resultado
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--perfil', choices=('principal', 'respaldo', 'todos'), default='principal')
@@ -141,6 +162,7 @@ def main(argv=None):
     parser.add_argument('--escenario', type=Path, help='Exportar configuración de una mano de prueba del perfil principal')
     parser.add_argument('--remedir-base', choices=('actual', 'maxima', 'faltante'), help='Decisión explícita para el 50%% de HP de Remedir')
     parser.add_argument('--cambio-apurado', choices=('dos-disparos', 'dano-doble'), help='Decisión explícita para daño básico × 2 de Cambio apurado')
+    parser.add_argument('--actualizar-descripciones', action='store_true', help='Con --apply actualiza solo descripciones principales existentes, sin insertar cartas ni cambiar acciones')
     parser.add_argument('--estricto', action='store_true', help='Abortar si el perfil contiene definiciones pendientes')
     args = parser.parse_args(argv)
     if args.apply and not args.database:
@@ -164,9 +186,9 @@ def main(argv=None):
         if args.apply:
             with MongoClient(args.uri, serverSelectionTimeoutMS=5000) as cliente:
                 cliente.admin.command('ping')
-                informe = aplicar(cliente[args.database], documentos)
+                informe = (actualizar_descripciones(cliente[args.database], datos) if args.actualizar_descripciones else aplicar(cliente[args.database], documentos))
             print('Carga completada: ' + ', '.join(f'{k}={len(v)}' for k, v in informe.items()))
-            for id in informe['editados_preservados']:
+            for id in informe.get('editados_preservados', []):
                 print(f'  Preservado sin sobrescribir: {id}')
         else:
             print('Validación terminada. No se conectó a Mongo ni se escribió en la base.')

@@ -1,6 +1,8 @@
 """API administrativa de las cartas del shooter por turnos."""
 
 from uuid import uuid4
+import hashlib
+import json
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from motor.motor_asyncio import AsyncIOMotorDatabase
@@ -194,8 +196,17 @@ async def ejecutar_simulador(
             efectos_mano = {d["_id"]: efecto_respuesta(d) async for d in efectos.find()}
         except PyMongoError as error:
             raise HTTPException(503, "Catálogo temporalmente no disponible") from error
+    firma = hashlib.sha256(json.dumps({
+        "cartas": {k:v.model_dump() for k,v in cartas_mano.items()},
+        "armas": {k:v.model_dump() for k,v in armas_mano.items()},
+        "efectos": {k:v.model_dump() for k,v in efectos_mano.items()},
+    }, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+    if solicitud.firma_catalogo and solicitud.firma_catalogo != firma:
+        raise HTTPException(409, "El catálogo cambió. Iniciá otra mesa para usar las definiciones actualizadas.")
     try:
-        return simular_mano(solicitud, cartas_mano, armas_mano, efectos_mano)
+        resultado = simular_mano(solicitud, cartas_mano, armas_mano, efectos_mano)
+        resultado["firma_catalogo"] = firma
+        return resultado
     except ValueError as error:
         raise HTTPException(422, str(error)) from error
 

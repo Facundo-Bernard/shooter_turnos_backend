@@ -91,7 +91,7 @@
       "notas": [],
       "documento": {
         "nombre": "Disparo básico (R)",
-        "descripcion": "Disparo básico (R) Fuente: Shooter_por_turnos.pdf, páginas 6; perfil principal.",
+        "descripcion": "Dispara 3 balas con el daño base del rifle.",
         "arte": "",
         "categoria": "ofensiva",
         "grupo_arma": "rifle",
@@ -126,7 +126,7 @@
       "notas": [],
       "documento": {
         "nombre": "Disparo de cadera (R)",
-        "descripcion": "Disparo de cadera (R) Fuente: Shooter_por_turnos.pdf, páginas 6; perfil principal.",
+        "descripcion": "Dispara 6 balas con el 50 % del daño base del rifle por bala.",
         "arte": "",
         "categoria": "ofensiva",
         "grupo_arma": "rifle",
@@ -177,7 +177,7 @@
       "notas": [],
       "documento": {
         "nombre": "Disparo apuntado (R)",
-        "descripcion": "Disparo apuntado (R) Fuente: Shooter_por_turnos.pdf, páginas 6; perfil principal.",
+        "descripcion": "Dispara 1 bala con el doble del daño base del rifle.",
         "arte": "",
         "categoria": "ofensiva",
         "grupo_arma": "rifle",
@@ -228,7 +228,7 @@
       "notas": [],
       "documento": {
         "nombre": "Disparo fuerte (S)",
-        "descripcion": "Disparo fuerte (S) Fuente: Shooter_por_turnos.pdf, páginas 6; perfil principal.",
+        "descripcion": "Dispara 1 cartucho con el daño base de la escopeta.",
         "arte": "",
         "categoria": "ofensiva",
         "grupo_arma": "escopeta",
@@ -263,7 +263,7 @@
       "notas": [],
       "documento": {
         "nombre": "Disparo ráfaga (S)",
-        "descripcion": "Disparo ráfaga (S) Fuente: Shooter_por_turnos.pdf, páginas 6; perfil principal.",
+        "descripcion": "Dispara 2 cartuchos con el 75 % del daño base por cartucho.",
         "arte": "",
         "categoria": "ofensiva",
         "grupo_arma": "escopeta",
@@ -314,7 +314,7 @@
       "notas": [],
       "documento": {
         "nombre": "Disparo frenético (S)",
-        "descripcion": "Disparo frenético (S) Fuente: Shooter_por_turnos.pdf, páginas 7; perfil principal.",
+        "descripcion": "Intenta disparar 4 cartuchos con el 25 % del daño base por cartucho; se detiene si falta munición.",
         "arte": "",
         "categoria": "ofensiva",
         "grupo_arma": "escopeta",
@@ -365,7 +365,7 @@
       "notas": [],
       "documento": {
         "nombre": "Disparo desesperado (S)",
-        "descripcion": "Disparo desesperado (S) Fuente: Shooter_por_turnos.pdf, páginas 7; perfil principal.",
+        "descripcion": "Cambia a la escopeta y dispara 1 cartucho con el 75 % de su daño base.",
         "arte": "",
         "categoria": "ofensiva",
         "grupo_arma": "escopeta",
@@ -428,7 +428,7 @@
       "notas": [],
       "documento": {
         "nombre": "Disparo básico (P)",
-        "descripcion": "Disparo básico (P) Fuente: Shooter_por_turnos.pdf, páginas 7; perfil principal.",
+        "descripcion": "Dispara 2 balas con el daño base de la pistola por bala.",
         "arte": "",
         "categoria": "ofensiva",
         "grupo_arma": "pistola",
@@ -465,7 +465,7 @@
       ],
       "documento": {
         "nombre": "Disparo medido (P)",
-        "descripcion": "Disparo medido (P) Fuente: Shooter_por_turnos.pdf, páginas 7; perfil principal.",
+        "descripcion": "Dispara 3 balas con el daño base de la pistola y después recarga.",
         "arte": "",
         "categoria": "ofensiva",
         "grupo_arma": "pistola",
@@ -517,7 +517,7 @@
       "notas": [],
       "documento": {
         "nombre": "Vaciar el cargador (P)",
-        "descripcion": "Vaciar el cargador (P) Fuente: Shooter_por_turnos.pdf, páginas 7; perfil principal.",
+        "descripcion": "Intenta disparar 6 balas con el 50 % del daño base por bala.",
         "arte": "",
         "categoria": "ofensiva",
         "grupo_arma": "pistola",
@@ -568,7 +568,7 @@
       "notas": [],
       "documento": {
         "nombre": "Desenfundado (P)",
-        "descripcion": "Desenfundado (P) Fuente: Shooter_por_turnos.pdf, páginas 7; perfil principal.",
+        "descripcion": "Cambia a la pistola y dispara 2 balas con el 75 % de su daño base por bala.",
         "arte": "",
         "categoria": "ofensiva",
         "grupo_arma": "pistola",
@@ -632,7 +632,7 @@
       "notas": [],
       "documento": {
         "nombre": "Defender",
-        "descripcion": "Defender Fuente: Shooter_por_turnos.pdf, páginas 7, 26; perfil principal.",
+        "descripcion": "Bloquea el daño de los disparos recibidos durante este turno.",
         "arte": "",
         "categoria": "defensiva",
         "grupo_arma": null,
@@ -673,7 +673,7 @@
       "notas": [],
       "documento": {
         "nombre": "Mitigación",
-        "descripcion": "Mitigación Fuente: Shooter_por_turnos.pdf, páginas 7, 26; perfil principal. Autoría válida; revisar compatibilidad del motor antes de usar esta carta en una simulación.",
+        "descripcion": "Reduce a la mitad el daño base de la siguiente carta rival si es ofensiva.",
         "arte": "",
         "categoria": "defensiva",
         "grupo_arma": null,
@@ -714,7 +714,7 @@
       "notas": [],
       "documento": {
         "nombre": "Elimina bala",
-        "descripcion": "Elimina bala Fuente: Shooter_por_turnos.pdf, páginas 7, 26; perfil principal. Autoría válida; revisar compatibilidad del motor antes de usar esta carta en una simulación.",
+        "descripcion": "Resta un disparo a la siguiente carta rival si es ofensiva.",
         "arte": "",
         "categoria": "defensiva",
         "grupo_arma": null,
@@ -756,7 +756,7 @@
       "notas": [],
       "documento": {
         "nombre": "Escudo gambito",
-        "descripcion": "Escudo gambito Fuente: Shooter_por_turnos.pdf, páginas 7, 26, 27; perfil principal.",
+        "descripcion": "Bloquea los disparos del turno. Si bloquea un ataque, el próximo ataque propio suma 2 disparos gratuitos.",
         "arte": "",
         "categoria": "defensiva",
         "grupo_arma": null,
@@ -812,7 +812,7 @@
       ],
       "documento": {
         "nombre": "Combo",
-        "descripcion": "Combo Fuente: Shooter_por_turnos.pdf, páginas 7, 26; perfil principal.",
+        "descripcion": "Duplica los disparos del próximo ataque propio.",
         "arte": "",
         "categoria": "utilidad",
         "grupo_arma": null,
@@ -853,7 +853,7 @@
       "notas": [],
       "documento": {
         "nombre": "Hechizo",
-        "descripcion": "Hechizo Fuente: Shooter_por_turnos.pdf, páginas 7, 26; perfil principal.",
+        "descripcion": "Suma 20 al daño base de los ataques propios durante el resto de la mano.",
         "arte": "",
         "categoria": "utilidad",
         "grupo_arma": null,
@@ -889,7 +889,7 @@
       "notas": [],
       "documento": {
         "nombre": "Magia blanca",
-        "descripcion": "Magia blanca Fuente: Shooter_por_turnos.pdf, páginas 7, 27; perfil principal.",
+        "descripcion": "Aumenta el daño propio un 50 % y reduce la capacidad del cargador en 2 durante la mano.",
         "arte": "",
         "categoria": "utilidad",
         "grupo_arma": null,
@@ -942,7 +942,7 @@
       "notas": [],
       "documento": {
         "nombre": "Recargar",
-        "descripcion": "Recargar Fuente: Shooter_por_turnos.pdf, páginas 7, 12, 27; perfil principal.",
+        "descripcion": "Llena el cargador del arma equipada hasta su capacidad efectiva.",
         "arte": "",
         "categoria": "utilidad",
         "grupo_arma": null,
@@ -980,7 +980,7 @@
       "notas": [],
       "documento": {
         "nombre": "Recarga rápida",
-        "descripcion": "Recarga rápida Fuente: Shooter_por_turnos.pdf, páginas 7, 27, 28; perfil principal.",
+        "descripcion": "Recarga el arma. El próximo ataque dispara 2 veces con un 50 % de probabilidad de acierto.",
         "arte": "",
         "categoria": "utilidad",
         "grupo_arma": null,
@@ -1050,7 +1050,7 @@
       "notas": [],
       "documento": {
         "nombre": "Carga plus",
-        "descripcion": "Carga plus Fuente: Shooter_por_turnos.pdf, páginas 7, 27; perfil principal.",
+        "descripcion": "Aumenta en 2 la capacidad del cargador durante el resto de la mano; no añade munición.",
         "arte": "",
         "categoria": "utilidad",
         "grupo_arma": null,
@@ -1086,7 +1086,7 @@
       "notas": [],
       "documento": {
         "nombre": "Gambito",
-        "descripcion": "Gambito Fuente: Shooter_por_turnos.pdf, páginas 7, 26; perfil principal. Autoría válida; revisar compatibilidad del motor antes de usar esta carta en una simulación.",
+        "descripcion": "Duplica el daño del próximo ataque propio si la siguiente carta rival es ofensiva.",
         "arte": "",
         "categoria": "utilidad",
         "grupo_arma": null,
@@ -1127,7 +1127,7 @@
       "notas": [],
       "documento": {
         "nombre": "Cambio calculado",
-        "descripcion": "Cambio calculado Fuente: Shooter_por_turnos.pdf, páginas 7, 28; perfil principal. Autoría válida; revisar compatibilidad del motor antes de usar esta carta en una simulación.",
+        "descripcion": "Intercambia esta carta por una carta del mazo que incluya cambiar de arma, elegida por el jugador.",
         "arte": "",
         "categoria": "utilidad",
         "grupo_arma": null,
@@ -2432,7 +2432,8 @@
       "paginas": [
         6
       ],
-      "motivo": "La expresión daño básico × 2 no aclara si son dos disparos o un disparo con daño doble; tampoco indica consumo de balas."
+      "motivo": "La expresión daño básico × 2 no aclara si son dos disparos o un disparo con daño doble; tampoco indica consumo de balas.",
+      "descripcion": "Cambia al rifle y ejecuta el ataque según la interpretación configurada."
     },
     {
       "id": "shooter_pdf_v1_principal_remedir",
@@ -2442,7 +2443,8 @@
         7,
         27
       ],
-      "motivo": "El 50% de HP no especifica si se calcula sobre vida actual, máxima o faltante. No se elige una base sin una decisión de diseño."
+      "motivo": "El 50% de HP no especifica si se calcula sobre vida actual, máxima o faltante. No se elige una base sin una decisión de diseño.",
+      "descripcion": "Recupera un 50 % de vida según la base de curación configurada."
     },
     {
       "id": "shooter_pdf_v1_respaldo_rifle_recarga_potente",

@@ -10,6 +10,10 @@ def ejemplo():
         parametros[valor] = {"tipo": "fijo", "valor": parametros[valor]}
         return CartaResultado(
             id=id, nombre=nombre, categoria=categoria, version=1,
+            descripcion={"tiro":"Dispara una bala con el daño del arma.",
+                         "rafaga":"Dispara hasta tres balas, según la munición disponible.",
+                         "cura":"Recupera 18 puntos de vida, sin superar la vida máxima.",
+                         "defensa":"Reduce a la mitad el daño recibido durante este turno."}[id],
             acciones=[dict(accion_id=accion_id, parametros=parametros,
                            disparador="AL_EJECUTAR_CARTA", duracion="instantanea")],
         )

@@ -50,11 +50,12 @@
         $('reload-catalogs').disabled = value;
         $('participants').inert = value;
         $('shooter-graph-editor').inert = value;
+        $('shooter-table').inert = value;
         $('run-simulation').textContent = value ? 'Resolviendo mano…' : 'Simular una mano';
     }
     function makeParticipant(side) {
         const fieldset = element('fieldset', undefined, 'sim-participant');
-        fieldset.append(element('legend', side === 'jugador' ? 'Jugador' : 'Rival aleatorio'));
+        fieldset.append(element('legend', side === 'jugador' ? 'Jugador 1' : 'Jugador 2'));
         const fields = element('div', undefined, 'sim-fields');
         const definitions = [
             ['arma', 'Arma', 'select'], ['vida', 'Vida actual', 'number', 100, .01, 1000000, 'any'],
@@ -242,6 +243,7 @@
         return config;
     }
     function clearSimulation() {
+        window.dispatchEvent(new CustomEvent('shooter-scenario-change'));
         if (!simulation) return;
         simulation = null;
         current = -1;
@@ -314,22 +316,36 @@
         graph = event.detail;
         clearSimulation();
     });
+    function showResult(result, mesa = false) {
+        simulation = result;
+        const labels = {esperando_jugadas: 'Esperando las jugadas del turno', victoria: 'Victoria del jugador', derrota: 'Victoria del rival', empate: 'Empate', mano_finalizada: 'Mano completada', sin_jugadas: 'Sin jugadas disponibles'};
+        $('sim-result').hidden = false;
+        $('result-title').textContent = labels[result.resultado] || result.resultado;
+        $('result-description').textContent = `${result.turnos} turnos · Semilla ${result.semilla} · ${result.pasos.length} pasos. ${result.resultado === 'mano_finalizada' ? 'Ambos participantes completaron esta mano; no se prepara otra.' : 'Podés inspeccionar cada paso del recorrido.'}`;
+        $('sim-status').textContent = mesa ? 'Podés inspeccionar el recorrido de los turnos jugados en la mesa.' : 'Simulación completada. Avanzá nodo por nodo o elegí «Ver resultado».';
+        selectStep(mesa ? result.pasos.length - 1 : -1);
+    }
+    window.shooterSimulator = {
+        configuration: () => {
+            if (!$('sim-form').reportValidity()) throw Error('Completá los valores iniciales del simulador.');
+            if (!catalogs.armas.length || !graph) throw Error('Cargá el ejemplo o las armas y cartas guardadas antes de iniciar la mesa.');
+            if (window.shooterGraphEditor.pending) throw Error('Esperá a que termine la operación del grafo.');
+            return configuration();
+        },
+        showResult: result => showResult(result, true),
+        tableBusy: false,
+    };
     $('sim-form').addEventListener('submit', async event => {
         event.preventDefault();
-        if (busy) return;
+        if (busy || window.shooterSimulator.tableBusy) return;
         if (window.shooterGraphEditor.pending) return void ($('sim-status').textContent = 'Esperá a que termine la operación del grafo.');
         if (!hand.jugador.some(Boolean) && !hand.enemigo.some(Boolean)) return void ($('sim-status').textContent = 'Agregá al menos una carta a alguna de las dos manos.');
+        window.dispatchEvent(new CustomEvent('shooter-scenario-change'));
         setBusy(true);
         $('sim-status').textContent = 'El backend está resolviendo la mano…';
         try {
             const result = await request('/simulador', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(configuration())});
-            simulation = result;
-            const labels = {victoria: 'Victoria del jugador', derrota: 'Victoria del rival', empate: 'Empate', mano_finalizada: 'Mano completada', sin_jugadas: 'Sin jugadas disponibles'};
-            $('sim-result').hidden = false;
-            $('result-title').textContent = labels[result.resultado] || result.resultado;
-            $('result-description').textContent = `${result.turnos} turnos · Semilla ${result.semilla} · ${result.pasos.length} pasos. ${result.resultado === 'mano_finalizada' ? 'Ambos participantes completaron esta mano; no se prepara otra.' : 'Podés inspeccionar cada paso del recorrido.'}`;
-            $('sim-status').textContent = 'Simulación completada. Avanzá nodo por nodo o elegí «Ver resultado».';
-            selectStep(-1);
+            showResult(result);
         } catch (error) { $('sim-status').textContent = error.message; }
         finally { setBusy(false); }
     });

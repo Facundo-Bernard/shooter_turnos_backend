@@ -40,6 +40,12 @@ class Configuracion(Modelo):
         return self
 
 
+class JugadaMesa(Modelo):
+    jugador: Texto | None
+    enemigo: Texto | None = None
+    enemigo_automatico: bool = Field(default=True, strict=True)
+
+
 class Simulacion(Modelo):
     jugador: Configuracion
     enemigo: Configuracion
@@ -47,6 +53,9 @@ class Simulacion(Modelo):
     decisiones: list[Texto | None] = Field(default_factory=list, max_length=LIMITES["turnos"])
     ejemplo: bool = Field(default=False, strict=True)
     grafo: Grafo | None = None
+    interactiva: bool = Field(default=False, strict=True)
+    jugadas: list[JugadaMesa] = Field(default_factory=list, max_length=LIMITES["turnos"])
+    firma_catalogo: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
 
 
 def operar(base, operacion, valor):
@@ -80,7 +89,7 @@ class Instancia:
 
     def vista(self):
         c = self.definicion
-        return dict(id=c.id, instancia=self.instancia, nombre=c.nombre, categoria=c.categoria)
+        return dict(id=c.id, instancia=self.instancia, nombre=c.nombre, categoria=c.categoria, descripcion=c.descripcion, arte=c.arte)
 
 
 @dataclass
@@ -224,7 +233,7 @@ class Motor:
             "combate.id": f"simulacion_{self.solicitud.semilla}", "combate.numero_mano": 1,
             "combate.numero_turno": self.turno, "combate.turno_en_mano": self.turno,
             "combate.grafo_id": "simulador_mano", "combate.nodo_id": self.nodo,
-            "combate.fase": "SELECCION_CARTA" if self.nodo == "revelar" else "RESOLUCION",
+            "combate.fase": "SELECCION_CARTA" if self.grafo.nodo(self.nodo).operacion == "revelar" else "RESOLUCION",
             "combate.resultado": self.resultado or "EN_CURSO",
             "arma_activa.dano_base": a.dano_base, "arma_activa.capacidad_maxima": a.balas_base,
             "arma_activa.capacidad_efectiva": lado.capacidad(a), "arma_activa.municion_actual": lado.municion,
@@ -270,10 +279,24 @@ class Motor:
     def cumple(self, lado, estado):
         return cumple(estado.accion.condicion, self.variables(lado, usos=estado.usos_restantes))
 
-    def elegir(self, lado):
-        validas = [c for c in lado.mano if all(
+    def cartas_validas(self, lado):
+        return [c for c in lado.mano if all(
             cumple(req, self.variables(lado, c)) for req in c.definicion.requisitos
         )]
+
+    def elegir(self, lado):
+        validas = self.cartas_validas(lado)
+        if self.solicitud.interactiva:
+            jugada = self.solicitud.jugadas[self.turno - 1]
+            if lado is self.enemigo and jugada.enemigo_automatico:
+                return self.azar.choice(validas) if validas else None
+            id = getattr(jugada, lado.nombre)
+            if id is None:
+                return None
+            carta = next((c for c in validas if c.instancia == id), None)
+            if carta is None:
+                raise ValueError(f"Turno {self.turno}: la carta elegida por {lado.nombre} no pertenece a su mano o no cumple los requisitos")
+            return carta
         if lado is self.enemigo:
             return self.azar.choice(validas) if validas else None
         if self.turno > len(self.solicitud.decisiones):
@@ -746,7 +769,7 @@ class Motor:
         elif nodo == "manos_vacias":
             return not any(lado.mano for lado in self.lados)
         elif nodo == "siguiente_turno":
-            return self.hubo_jugada or self.turno <= len(self.solicitud.decisiones)
+            return self.solicitud.interactiva or self.hubo_jugada or self.turno <= len(self.solicitud.decisiones)
         elif nodo == "finalizar_mano":
             self.emitir("AL_FINALIZAR_MANO")
             self.consecuencias()
@@ -763,8 +786,13 @@ class Motor:
     def ejecutar(self):
         inicial = self.foto()
         while self.nodo:
-            self.consumir("pasos")
             nodo = self.grafo.nodo(self.nodo)
+            if self.solicitud.interactiva and nodo.operacion == "revelar" and self.turno > len(self.solicitud.jugadas):
+                self.resultado = "esperando_jugadas"
+                break
+            if self.solicitud.interactiva and nodo.operacion == "revelar" and self.turno < 1:
+                raise ValueError("La mesa necesita iniciar el turno antes de revelar las cartas")
+            self.consumir("pasos")
             self.notas, self.eventos = [], []
             try:
                 rama = self.ejecutar_nodo()
@@ -778,7 +806,9 @@ class Motor:
             ))
             self.nodo = self.grafo.siguiente(self.nodo, rama)
         return dict(semilla=self.solicitud.semilla, resultado=self.resultado, turnos=self.turno,
-                    inicial=inicial, pasos=self.pasos, final=self.foto())
+                    inicial=inicial, pasos=self.pasos, final=self.foto(),
+                    disponibles={lado.nombre: [c.instancia for c in self.cartas_validas(lado)]
+                                 for lado in self.lados} if self.resultado == "esperando_jugadas" else {})
 
 
 def es_tiro(estado):

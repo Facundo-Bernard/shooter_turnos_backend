@@ -141,3 +141,15 @@ Una definición válida para el editor no garantiza que el simulador implemente 
 | respaldo | Granada | 27, 37 | La tabla ubica el daño de 30 en el turno siguiente; el respaldo ubica allí el +10% recibido por las partes. Falta resolver el momento del daño y el modelo corporal. |
 
 SHA-256 de la fuente: `4ee2bb877d0a77edb17d6faac2d9754e580006120140ebaded4a04e7d4ff86c2`.
+
+## Descripciones de las 25 cartas principales
+
+Las 23 definiciones principales y las dos fichas pendientes tienen textos funcionales breves en `descripcion`. Al resolver Remedir o Cambio apurado, el script ajusta su descripción a la interpretación elegida. La fuente, páginas y decisiones siguen en los metadatos de la semilla, sin ocupar el texto visible de la carta.
+
+Para actualizar **únicamente** las descripciones principales que ya existan en la base, conservando acciones y demás campos:
+
+```sh
+docker compose -f compose.local.yml exec -T backend python scripts/seed_shooter_pdf.py --apply --actualizar-descripciones --uri mongodb://mongo:27017 --database cognijuegos_shooter_local
+```
+
+Esta opción no inserta cartas ausentes. Informa actualizaciones, textos sin cambios, IDs ausentes y conflictos de versión. Cada actualización incrementa la versión con un filtro sobre la versión leída, para no pisar una edición concurrente.

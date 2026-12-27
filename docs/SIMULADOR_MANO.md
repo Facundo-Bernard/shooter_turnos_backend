@@ -41,3 +41,15 @@ npm run lint
 ```
 
 Los assets compilados se guardan en `app/static/admin/grafo-editor`; Docker no necesita Node ni las dependencias de desarrollo para servirlos.
+
+## Mesa visual por turnos
+
+En **Simulador**, preparar las manos o pulsar **Cargar ejemplo** y después **Iniciar mesa**. La mesa muestra nombre, categoría y descripción de cada carta, vida, arma, munición y descarte. Arrastrar una carta a la zona de su participante o seleccionarla con clic/teclado. **Resolver turno** confirma y resuelve las dos decisiones juntas. Se puede pasar sin consumir cartas. La mano termina al vaciar ambas manos o terminar el combate.
+
+**Jugador 2 automático (al azar)** permite delegar la elección al backend. Se puede cambiar el modo entre turnos; las decisiones anteriores no cambian. La traza del grafo sigue disponible para inspeccionar las operaciones de la mesa.
+
+El modo interactivo del mismo `POST /simulador` añade `interactiva: true` y `jugadas`, una lista de `{jugador: instancia|null, enemigo: instancia|null, enemigo_automatico: boolean}`. Los IDs son **instancias** de la mano, no IDs de definición. Así se pueden distinguir dos copias iguales. Sin esos campos, la API anterior mantiene su funcionamiento.
+
+El backend se detiene antes de revelar el próximo turno y devuelve `resultado: esperando_jugadas`, el estado actual y las instancias disponibles para cada participante. Cada solicitud reproduce la configuración y las jugadas confirmadas con la misma semilla. No se guarda una partida ni se calcula daño en el frontend. Repetir una solicitud no gasta cartas dos veces. `firma_catalogo` impide continuar con definiciones que hayan cambiado: un 409 pide iniciar otra mesa. Modificar la configuración o el grafo también reinicia la mesa visible.
+
+El arrastre utiliza eventos de puntero, con una copia visual que sigue el cursor o el dedo. Las zonas rechazan cartas ajenas y el servidor valida nuevamente pertenencia, requisitos y cartas ya gastadas. El clic y el teclado sirven como alternativa al arrastre.
