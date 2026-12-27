@@ -5,26 +5,56 @@
 .ge-editor select { width:100%; min-height:42px; background:var(--bg); color:var(--text); border:1px solid var(--border); border-radius:8px; padding:8px; margin-top:7px; font:inherit; }
 .ge-status { color:var(--accent); white-space:pre-wrap; overflow-wrap:anywhere; }
 .ge-hint { font-size:13px; color:var(--muted); line-height:1.5; }
-.ge-layout { display:grid; grid-template-columns:minmax(0,1fr) 310px; gap:16px; align-items:start; }
-.ge-diagram { min-width:0; }
-.ge-canvas { overflow:auto; height:600px; border:1px solid var(--border); border-radius:12px; background:var(--bg); }
-.ge-canvas > div { zoom:var(--ge-zoom,1); }
-.ge-lines { position:absolute; inset:0; pointer-events:none; }
-.ge-lines path { stroke:#a5b6ca; stroke-width:1.5; fill:none; }
-.ge-lines marker path { fill:#a5b6ca; stroke:none; }
-.ge-lines text { fill:var(--muted); font-size:12px; paint-order:stroke; stroke:var(--bg); stroke-width:4px; }
-.ge-lines .ge-line-selected path { stroke:var(--accent); stroke-width:2.5; }
-.shooter-simulator button.ge-node { position:absolute; display:flex; flex-direction:column; gap:5px; align-items:start; justify-content:center; width:240px; height:110px; padding:12px 16px; text-align:left; background:#203247; border:1px solid #526780; border-radius:12px; overflow:hidden; }
-.ge-node small { color:var(--muted); font-size:11px; }
-.ge-node strong { font-size:14px; line-height:1.3; }
-.ge-node span { color:var(--muted); font-size:11px; }
-.shooter-simulator .ge-node[aria-pressed=true], .shooter-simulator .ge-node.ge-active { background:#4b4639; border-color:var(--accent); }
-.shooter-simulator .ge-node.ge-visited { border-color:#92acb1; }
-.shooter-simulator .ge-node[data-type=decision] { border-style:dashed; }
-.shooter-simulator .ge-node[data-type=evento] { background:#302e46; }
-.shooter-simulator .ge-node[data-type=fin] { background:#304032; }
+.ge-layout { display:grid; grid-template-columns:minmax(0,1fr); gap:16px; align-items:start; }
+.ge-diagram, .ge-viewer { min-width:0; }
+.ge-viewer { display:grid; gap:10px; }
+.ge-navigation { display:flex; align-items:end; flex-wrap:wrap; gap:10px; }
+.ge-navigation .ge-jump { flex:1 1 220px; min-width:0; margin:0; color:var(--muted); font-weight:600; }
+.ge-jump select { margin-top:4px; }
+.ge-nav-actions, .ge-zoom { display:flex; align-items:center; gap:6px; }
+.shooter-simulator .ge-navigation button, .shooter-simulator .ge-links button { min-height:42px; padding:8px 12px; }
+.ge-zoom { gap:0; border:1px solid var(--border); border-radius:9px; overflow:hidden; }
+.shooter-simulator .ge-zoom button { border:0; border-radius:0; min-width:40px; background:transparent; font-variant-numeric:tabular-nums; }
+.shooter-simulator .ge-zoom button + button { border-left:1px solid var(--border); }
+.ge-legend { display:flex; flex-wrap:wrap; gap:6px 14px; align-items:center; color:var(--muted); font-size:12px; }
+.ge-legend > span:not(.ge-legend-help) { display:inline-flex; align-items:center; gap:6px; }
+.ge-legend > span:not(.ge-legend-help)::before { content:""; width:10px; height:10px; border:1px solid #657e98; border-radius:3px; background:#24384c; }
+.ge-legend > [data-type=decision]:not(.ge-legend-help)::before { border-style:dashed; background:#283b4c; }
+.ge-legend > [data-type=evento]:not(.ge-legend-help)::before { background:#36324e; border-color:#9184b4; }
+.ge-legend > [data-type=subgrafo]:not(.ge-legend-help)::before { background:#293e40; border-color:#779f9d; }
+.ge-legend > [data-type=fin]:not(.ge-legend-help)::before { background:#304036; border-color:#85a68f; }
+.ge-legend-help { margin-left:auto; }
+.ge-canvas { overflow:auto; height:clamp(380px, 58vh, 650px); border:1px solid var(--border); border-radius:12px; background-color:var(--bg); background-image:radial-gradient(#53677b 1px, transparent 1px); background-size:24px 24px; scrollbar-color:#667b92 var(--bg); }
+.ge-plane { position:relative; }
+.ge-lines { position:absolute; inset:0; pointer-events:none; overflow:visible; }
+.ge-lines path { stroke:#8195ab; stroke-width:1.7; fill:none; }
+.ge-lines marker path { fill:#8195ab; stroke:none; }
+.ge-lines text { fill:#d2dce8; font-size:13px; font-weight:600; paint-order:stroke; stroke:var(--bg); stroke-width:5px; stroke-linejoin:round; }
+.ge-lines marker[id$="-seleccion"] path { fill:var(--accent); }
+.ge-lines .ge-line-selected path { stroke:var(--accent); stroke-width:3; }
+.ge-lines .ge-line-selected text { fill:var(--accent); }
+.shooter-simulator button.ge-node { position:absolute; display:flex; flex-direction:column; gap:4px; align-items:start; justify-content:center; width:240px; height:110px; padding:10px 14px; text-align:left; background:#24384c; border:1px solid #657e98; border-radius:12px; overflow:hidden; }
+.ge-node small { color:#c5d6e8; font-size:11px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; }
+.ge-node strong { color:#f4f7fa; font-size:15px; line-height:1.25; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+.ge-node span { color:#c5d6e8; font-size:11px; overflow:hidden; text-overflow:ellipsis; max-width:100%; white-space:nowrap; }
+.shooter-simulator .ge-node[data-type=decision] { background:#283b4c; border:1px dashed #89a9c5; }
+.shooter-simulator .ge-node[data-type=evento] { background:#36324e; border-color:#9184b4; }
+.shooter-simulator .ge-node[data-type=evento] small, .shooter-simulator .ge-node[data-type=evento] span { color:#ddd3f3; }
+.shooter-simulator .ge-node[data-type=subgrafo] { background:#293e40; border-color:#779f9d; }
+.shooter-simulator .ge-node[data-type=fin] { background:#304036; border-color:#85a68f; }
+.shooter-simulator .ge-node[aria-pressed=true] { border:2px solid var(--accent); box-shadow:0 3px 9px #0005; }
+.shooter-simulator .ge-node.ge-visited { border-color:#a0c3bb; }
 .shooter-simulator .ge-node.ge-active { outline:2px solid var(--accent); outline-offset:3px; }
-.ge-inspector { min-width:0; margin:0; padding:16px; border:1px solid var(--border); border-radius:12px; }
+.ge-viewer :is(button, select, .ge-canvas):focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
+.ge-connections { display:grid; grid-template-columns:1.2fr 1fr 1fr; gap:16px; padding:14px 16px; border:1px solid var(--border); border-radius:12px; background:var(--panel, var(--bg)); }
+.ge-connections > div { min-width:0; }
+.ge-connections small { display:block; margin-bottom:6px; color:var(--muted); font-size:12px; font-weight:700; }
+.ge-selection strong, .ge-selection > span { display:block; overflow-wrap:anywhere; }
+.ge-selection > span, .ge-muted { color:var(--muted); font-size:12px; }
+.ge-links { display:flex; flex-wrap:wrap; gap:6px; }
+.shooter-simulator .ge-links button { text-align:left; overflow-wrap:anywhere; max-width:100%; min-height:34px; font-size:12px; }
+.ge-link span { color:var(--accent); font-weight:700; }
+.ge-inspector { width:100%; box-sizing:border-box; min-width:0; margin:0; padding:16px; border:1px solid var(--border); border-radius:12px; }
 .ge-inspector legend { font-size:14px; padding:0 6px; }
 .ge-inspector fieldset { border:1px solid var(--border); padding:10px; margin:12px 0; min-width:0; }
 .ge-inspector label:has(input[type=checkbox]) { display:flex; align-items:center; gap:8px; }
@@ -32,4 +62,4 @@
 .ge-coordinates { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
 .shooter-simulator .sim-workspace { display:block; }
 .shooter-simulator .sim-trace-panel { margin-top:20px; }
-@media(max-width:950px) { .ge-layout { grid-template-columns:1fr; } .ge-canvas { height:450px; } }
+@media(max-width:700px) { .ge-connections { grid-template-columns:1fr; gap:12px; } .ge-navigation .ge-jump { flex-basis:100%; } }

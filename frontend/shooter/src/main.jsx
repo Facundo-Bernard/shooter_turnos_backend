@@ -1,6 +1,6 @@
 import React, {useEffect, useRef, useState} from 'react';
 import {createRoot} from 'react-dom/client';
-import DiagramaNodos from './DiagramaNodos';
+import DiagramaNodos, {centrarEnLienzo} from './DiagramaNodos';
 import './style.css';
 
 const clone = value => JSON.parse(JSON.stringify(value));
@@ -69,7 +69,7 @@ function Editor() {
     const [selected, setSelected] = useState(''), [nuevoTipo, setNuevoTipo] = useState('paso');
     const [nombre, setNombre] = useState('Grafo del shooter'), [guardados, setGuardados] = useState([]), [elegido, setElegido] = useState('');
     const [documento, setDocumento] = useState(null), [status, setStatus] = useState('Cargando operaciones…'), [busy,setBusy] = useState(false), [dirty,setDirty] = useState(false);
-    const [playback, setPlayback] = useState({pasos:[], current:-1}), [zoom,setZoom] = useState(1);
+    const [playback, setPlayback] = useState({pasos:[], current:-1});
     const historia = useRef([]), futuro = useRef([]);
     function aplicar(next, edit = true) {
         if (edit && ref.current) {historia.current.push(clone(ref.current)); historia.current = historia.current.slice(-40); futuro.current = [];}
@@ -87,11 +87,6 @@ function Editor() {
             .catch(e=>setStatus(e.message));
         return () => {delete bridge.setGraph;};
     }, []);
-    useEffect(() => {
-        const canvas = document.querySelector('.ge-canvas');
-        const card = [...document.querySelectorAll('[data-node]')].find(n => n.dataset.node === selected);
-        if (canvas && card) canvas.scrollTo({left: Math.max(0, card.offsetLeft - canvas.clientWidth / 2 + 120), top: Math.max(0, card.offsetTop - canvas.clientHeight / 2 + 55)});
-    }, [selected]);
     function actualizarNodo(cambio) {
         aplicar({...grafo, nodos:grafo.nodos.map(n=>n.id===selected?{...n,...cambio}:n)});
     }
@@ -153,8 +148,8 @@ function Editor() {
             <button type="button" onClick={()=>deshacer()} disabled={!historia.current.length}>Deshacer</button><button type="button" onClick={()=>deshacer(true)} disabled={!futuro.current.length}>Rehacer</button>
         </div>
         <p role="status" className="ge-status">{status}{dirty?' · Sin guardar':''}</p>
-        <div className="ge-toolbar"><Select label="Nuevo nodo" value={nuevoTipo} options={operaciones.map(o=>[o.id,`${o.etiqueta} (${o.id})`])} onChange={setNuevoTipo}/><button type="button" onClick={agregar} disabled={!catalogos}>Agregar nodo</button><label>Zoom<input type="range" min=".4" max="1.4" step=".1" value={zoom} onChange={e=>setZoom(Number(e.target.value))}/></label></div>
-        <div className="ge-layout"><div className="ge-diagram" style={{'--ge-zoom':zoom}}><DiagramaNodos grafo={grafo} seleccionado={selected} onSeleccionar={setSelected} activo={step?.nodo} visitados={visitados}/></div>
+        <div className="ge-toolbar"><Select label="Nuevo nodo" value={nuevoTipo} options={operaciones.map(o=>[o.id,`${o.etiqueta} (${o.id})`])} onChange={setNuevoTipo}/><button type="button" onClick={agregar} disabled={!catalogos}>Agregar nodo</button></div>
+        <div className="ge-layout"><div className="ge-diagram"><DiagramaNodos grafo={grafo} seleccionado={selected} onSeleccionar={setSelected} activo={step?.nodo} visitados={visitados}/></div>
             {node && <fieldset className="ge-inspector" disabled={busy}><legend>Editar nodo · {node.id}</legend>
                 <label>Identificador<input value={node.id} maxLength={160} onChange={e=>renombrar(e.target.value)}/></label>
                 <label>Etiqueta<input value={node.etiqueta} maxLength={160} onChange={e=>actualizarNodo({etiqueta:e.target.value})}/></label>
@@ -176,8 +171,7 @@ function Editor() {
     </section>;
 }
 function centrarNodo(contenedor, id) {
-    [...document.getElementById(contenedor).querySelectorAll('[data-node]')].find(nodo => nodo.dataset.node === id)
-        ?.scrollIntoView({block:'nearest',inline:'center'});
+    centrarEnLienzo(document.getElementById(contenedor)?.querySelector('.ge-canvas'), id);
 }
 
 function GrafoMano() {
@@ -191,6 +185,7 @@ function GrafoMano() {
         request('/simulador/grafo-mano').then(data => {
             window.shooterHandGraph.grafo = data;
             setGrafo(data);
+            setSeleccionado(data.inicio);
         }).catch(error => setMensaje(error.message));
     }
 
