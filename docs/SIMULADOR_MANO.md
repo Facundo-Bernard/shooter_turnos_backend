@@ -1,4 +1,4 @@
-# Simulador administrativo de una mano
+# Simulador administrativo del shooter
 
 El panel usa las rutas de administración bajo `/api/admin/shooter`. Cada solicitud se resuelve en memoria, sin escribir en Mongo ni preparar una segunda mano. El resultado incluye el estado inicial y final y una traza de nodos con rama, turno, ejecutor, eventos y estado después de cada paso. El panel permite revisar la ejecución ya calculada.
 
@@ -55,3 +55,11 @@ El modo interactivo del mismo `POST /simulador` añade `interactiva: true` y `ju
 El backend se detiene antes de revelar el próximo turno y devuelve `resultado: esperando_jugadas`, el estado actual y las instancias disponibles para cada participante. Cada solicitud reproduce la configuración y las jugadas confirmadas con la misma semilla. No se guarda una partida ni se calcula daño en el frontend. Repetir una solicitud no gasta cartas dos veces. `firma_catalogo` impide continuar con definiciones que hayan cambiado: un 409 pide iniciar otra mesa. Modificar la configuración o el grafo también reinicia la mesa visible.
 
 El arrastre utiliza eventos de puntero, con una copia visual que sigue el cursor o el dedo. Las zonas rechazan cartas ajenas y el servidor valida nuevamente pertenencia, requisitos y cartas ya gastadas. El clic y el teclado sirven como alternativa al arrastre.
+
+## Combate completo
+
+**Simulador completo** juega varias manos hasta victoria, derrota o empate. Cada mano empieza con diez instancias sorteadas por participante y requiere elegir cinco. Se usa el mazo del catálogo cargado. Las instancias no elegidas vuelven a su mazo y las usadas van al descarte. Si el mazo no alcanza para la siguiente oferta, se recicla el descarte. Cuando ninguno puede jugar, se descartan las cartas restantes y el motor cierra la mano antes de volver a repartir. La vida, el arma equipada, la munición y los efectos que aún están vigentes siguen en el mismo combate.
+
+Los diagramas de mano y turno aparecen juntos debajo de la mesa. El grafo de la mano organiza el reparto y vuelve a invocar el grafo de turno. El editor de turno conserva sus controles de edición y guardado. El paso de objetos del grafo de mano se recorre sin consumibles en el simulador.
+
+`GET /simulador/grafo-mano` devuelve el diagrama de mano. `POST /simulador/combate` recibe los mismos parámetros del turno más `selecciones_mano`, una lista de `{jugador: [instancia, ...], enemigo: [instancia, ...] | null}`. `null` delega el reparto rival al azar. La respuesta `esperando_mano` entrega ambas ofertas. Cada solicitud reproduce las decisiones confirmadas con la misma semilla y firma de catálogo. La traza identifica los pasos del grafo de mano con `grafo: "mano"`.

@@ -3,7 +3,7 @@
     const main = document.querySelector('main');
     const page = document.body.classList.contains('shooter-simulator') ? 'simulador' : document.body.classList.contains('shooter-weapons') ? 'armas' : 'mapas';
     const exploring = document.body.classList.contains('shooter-explore');
-    const title = exploring ? 'Exploración del mapa' : page === 'simulador' ? 'Simulador de una mano' : page === 'armas' ? 'Armas del shooter' : 'Mapas del shooter';
+    const title = exploring ? 'Exploración del mapa' : page === 'simulador' ? 'Simulador de Shooter' : page === 'armas' ? 'Armas del shooter' : 'Mapas del shooter';
     const paths = {
         crown: 'm2 5 5 5 5-7 5 7 5-5-3 14H5L2 5Zm4 17h12',
         summary: 'm12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5L12 3Z',

@@ -1,0 +1,155 @@
+"""Reproduce un combate visual sin escribir en los catálogos."""
+
+from random import Random
+
+from pydantic import Field
+
+from .grafo_mano import INICIO_MANO, NODOS_MANO
+from .schemas import Modelo, Texto
+from .simulacion import LIMITES, Instancia, Motor, Simulacion
+
+TAMANO_MANO = 5
+TAMANO_OFERTA = 10
+FINALES = {"victoria", "derrota", "empate"}
+
+
+class SeleccionMano(Modelo):
+    jugador: list[Texto] = Field(min_length=TAMANO_MANO, max_length=TAMANO_MANO)
+    enemigo: list[Texto] | None = Field(default=None, min_length=TAMANO_MANO, max_length=TAMANO_MANO)
+
+
+class CombateSimulador(Simulacion):
+    selecciones_mano: list[SeleccionMano] = Field(default_factory=list, max_length=LIMITES["turnos"])
+
+
+def elegir_cartas(oferta, ids):
+    por_id = {carta.instancia: carta for carta in oferta}
+    if len(set(ids)) != TAMANO_MANO or not set(ids) <= por_id.keys():
+        raise ValueError("Elegí cinco cartas distintas de la oferta vigente")
+    return [por_id[id] for id in ids]
+
+
+class Combate:
+    def __init__(self, solicitud, cartas, armas, efectos):
+        self.solicitud = solicitud
+        config = solicitud.model_copy(update={
+            lado: getattr(solicitud, lado).model_copy(update={"cartas": []})
+            for lado in ("jugador", "enemigo")
+        } | {"interactiva": True, "jugadas": []})
+        self.motor = Motor(config, cartas, armas, efectos)
+        self.azar = Random(solicitud.semilla)
+        ids = sorted(cartas)
+        if solicitud.ejemplo and ids and len(ids) < TAMANO_OFERTA:
+            # El ejemplo aislado contiene cuatro definiciones que pueden repetirse como instancias.
+            ids *= (TAMANO_OFERTA + len(ids) - 1) // len(ids)
+        if len(ids) < TAMANO_OFERTA:
+            raise ValueError("El mazo necesita al menos diez cartas. Cargá más cartas en el catálogo o usá el ejemplo.")
+        self.mazos = {
+            lado.nombre: [Instancia(cartas[id], f"{lado.nombre}-{i}") for i, id in enumerate(ids)]
+            for lado in self.motor.lados
+        }
+        self.ofertas = {}
+        self.pasos = []
+        self.turnos_recibidos = 0
+        self.numero_mano = 1
+        self.resultado = None
+        self.bloqueada = False
+        self.nodo = INICIO_MANO
+
+    def repartir(self, nombre):
+        mazo = self.mazos[nombre]
+        lado = getattr(self.motor, nombre)
+        if len(mazo) < TAMANO_OFERTA:
+            mazo.extend(lado.descarte)
+            lado.descarte.clear()
+        if len(mazo) < TAMANO_OFERTA:
+            raise ValueError(f"El mazo de {nombre} quedó con menos de diez cartas disponibles")
+        oferta = self.azar.sample(mazo, TAMANO_OFERTA)
+        ids = {carta.instancia for carta in oferta}
+        mazo[:] = [carta for carta in mazo if carta.instancia not in ids]
+        return oferta
+
+    def confirmar_ofertas(self, jugador, enemigo):
+        for nombre, mano in (("jugador", jugador), ("enemigo", enemigo)):
+            elegidas = {carta.instancia for carta in mano}
+            self.mazos[nombre].extend(carta for carta in self.ofertas[nombre] if carta.instancia not in elegidas)
+
+    def registrar(self, rama, detalle=None):
+        nodo = NODOS_MANO[self.nodo]
+        self.motor.consumir("pasos")
+        self.pasos.append(dict(grafo="mano", nodo=self.nodo, mano=self.numero_mano,
+                               turno=self.motor.turno, rama=rama, actor=None, eventos=[],
+                               detalle=detalle or nodo.etiqueta, estado=self.motor.foto()))
+        self.nodo = nodo.aristas()[rama] if nodo.salidas is not None else None
+
+    def resolver_turno(self):
+        motor = self.motor
+        inicio = len(motor.pasos)
+        if motor.resultado != "esperando_jugadas":
+            self.resultado = motor.ejecutar_hasta_pausa(por_turno=True)
+        else:
+            self.resultado = motor.resultado
+        if self.resultado == "esperando_jugadas":
+            if not any(motor.cartas_validas(lado) for lado in motor.lados):
+                self.bloqueada = True
+                self.resultado = motor.cerrar_mano_bloqueada()
+            elif self.turnos_recibidos < len(self.solicitud.jugadas):
+                jugada = self.solicitud.jugadas[self.turnos_recibidos]
+                self.turnos_recibidos += 1
+                self.resultado = motor.ejecutar_hasta_pausa(jugada, por_turno=True)
+        self.pasos.extend(motor.pasos[inicio:])
+
+    def ejecutar(self):
+        inicial = self.motor.foto()
+        while self.nodo:
+            if self.nodo == "reparto_enemigo":
+                self.ofertas = {"enemigo": self.repartir("enemigo")}
+            elif self.nodo == "reparto_jugador":
+                self.ofertas["jugador"] = self.repartir("jugador")
+                if self.numero_mano > len(self.solicitud.selecciones_mano):
+                    self.resultado = "esperando_mano"
+                    self.registrar(None, f"Elegir cinco cartas para la mano {self.numero_mano}")
+                    break
+                seleccion = self.solicitud.selecciones_mano[self.numero_mano - 1]
+                jugador = elegir_cartas(self.ofertas["jugador"], seleccion.jugador)
+                enemigo = (elegir_cartas(self.ofertas["enemigo"], seleccion.enemigo)
+                           if seleccion.enemigo is not None
+                           else self.azar.sample(self.ofertas["enemigo"], TAMANO_MANO))
+                self.confirmar_ofertas(jugador, enemigo)
+                self.motor.iniciar_mano(jugador, enemigo)
+                self.ofertas = {}
+                self.bloqueada = False
+            elif self.nodo == "turno":
+                self.resolver_turno()
+                if self.resultado == "esperando_jugadas":
+                    break
+                if self.resultado not in FINALES | {"turno_resuelto", "mano_finalizada"}:
+                    raise ValueError("El grafo de turno debe volver al inicio del turno o cerrar la mano o el combate")
+            elif self.nodo in {"fin_combate", "fin_tras_mano"}:
+                cierre = self.nodo == "fin_tras_mano"
+                termino = self.resultado in FINALES
+                self.registrar("Sí" if termino else "No")
+                if cierre and not termino:
+                    self.numero_mano += 1
+                continue
+            elif self.nodo == "manos_vacias":
+                self.registrar("Sí" if self.resultado == "mano_finalizada" else "No")
+                continue
+            elif self.nodo == "fin_mano" and self.bloqueada:
+                self.registrar(None, "Ambos jugadores quedaron sin jugadas válidas. Se descartaron las cartas restantes.")
+                continue
+            self.registrar(None)
+
+        if self.turnos_recibidos != len(self.solicitud.jugadas):
+            raise ValueError("Hay jugadas fuera de la fase de turno vigente")
+        confirmadas = self.numero_mano - int(self.resultado == "esperando_mano")
+        if len(self.solicitud.selecciones_mano) != confirmadas:
+            raise ValueError("Hay selecciones fuera de la fase de reparto vigente")
+        return dict(
+            semilla=self.solicitud.semilla, resultado=self.resultado, numero_mano=self.numero_mano,
+            turnos=self.motor.turno, turnos_resueltos=self.turnos_recibidos, pasos=self.pasos,
+            inicial=inicial, final=self.motor.foto(), mano_anterior_bloqueada=self.bloqueada,
+            ofertas={lado: [c.vista() for c in oferta] for lado, oferta in self.ofertas.items()},
+            disponibles={lado.nombre: [c.instancia for c in self.motor.cartas_validas(lado)]
+                         for lado in self.motor.lados} if self.resultado == "esperando_jugadas" else {},
+        )

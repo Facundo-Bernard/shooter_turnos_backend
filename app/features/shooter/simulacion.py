@@ -1,4 +1,4 @@
-"""Resolución aislada de una mano. Toda la memoria mutable pertenece a una solicitud."""
+"""Motor de resolución de manos. Toda la memoria mutable pertenece a una simulación."""
 
 from dataclasses import dataclass, field
 from math import isfinite
@@ -188,6 +188,7 @@ class Motor:
         self.grafo = solicitud.grafo or GRAFO_BASE
         self.nodo = self.grafo.inicio
         self.resultado = None
+        self.jugadas = dict(enumerate(solicitud.jugadas, start=1))
         self.actor = None
         self.pasos = []
         self.profundidad = 0
@@ -297,16 +298,10 @@ class Motor:
     def elegir(self, lado):
         validas = self.cartas_validas(lado)
         if self.solicitud.interactiva:
-            jugada = self.solicitud.jugadas[self.turno - 1]
+            jugada = self.jugadas[self.turno]
             if lado is self.enemigo and jugada.enemigo_automatico:
                 return self.azar.choice(validas) if validas else None
-            id = getattr(jugada, lado.nombre)
-            if id is None:
-                return None
-            carta = next((c for c in validas if c.instancia == id), None)
-            if carta is None:
-                raise ValueError(f"Turno {self.turno}: la carta elegida por {lado.nombre} no pertenece a su mano o no cumple los requisitos")
-            return carta
+            return self.elegir_instancia(lado, getattr(jugada, lado.nombre), validas)
         if lado is self.enemigo:
             return self.azar.choice(validas) if validas else None
         if self.turno > len(self.solicitud.decisiones):
@@ -318,6 +313,14 @@ class Motor:
         if not elegida:
             raise ValueError(f"Turno {self.turno}: la carta {id} no está en mano o no cumple los requisitos")
         return elegida
+
+    def elegir_instancia(self, lado, id, validas):
+        if id is None:
+            return None
+        carta = next((c for c in validas if c.instancia == id), None)
+        if carta is None:
+            raise ValueError(f"Turno {self.turno}: la carta elegida por {lado.nombre} no pertenece a su mano o no cumple los requisitos")
+        return carta
 
     def emitir(self, momento, lado=None):
         """Los eventos globales alcanzan a ambos. Los de un arma, daño o carta tienen dueño."""
@@ -810,16 +813,74 @@ class Motor:
         ))
         self.nodo = self.grafo.siguiente(self.nodo, rama)
 
-    def ejecutar(self):
-        inicial = self.foto()
+    def iniciar_mano(self, jugador: list[Instancia], enemigo: list[Instancia]):
+        """Cargar instancias elegidas manteniendo el estado acumulado del combate."""
+        if self.pasos:
+            if self.nodo is not None or self.resultado != "mano_finalizada":
+                raise ValueError("La mano anterior debe finalizar antes de iniciar otra")
+            self.mano += 1
+        self.nodo = self.grafo.inicio
+        self.resultado = self.actor = None
+        self.turno_en_mano = 0
+        self.notas, self.eventos = [], []
+        for atributo in ("hubo_jugada", "acciones", "curas", "defensas", "cola", "actual", "afectados"):
+            vars(self).pop(atributo, None)
+        for lado, cartas in zip(self.lados, (jugador, enemigo)):
+            lado.mano = list(cartas)
+            lado.seleccionada = None
+            if lado.restaurar:
+                lado.arma, lado.restaurar = lado.restaurar, None
+            lado.pendiente = lado.recibido = lado.bloqueado = 0
+            lado.disparos = lado.gratis = lado.anteriores = 0
+            lado.impacto = False
+
+    def cerrar_mano_bloqueada(self):
+        """Descartar las cartas restantes y seguir el cierre configurado en el grafo."""
+        if self.resultado != "esperando_jugadas" or any(self.cartas_validas(lado) for lado in self.lados):
+            raise ValueError("Solo se puede cerrar una mano bloqueada durante la elección")
+        cierres = [n.id for n in self.grafo.nodos if n.operacion == "finalizar_mano"]
+        if len(cierres) > 1:
+            cierres = list({
+                self.grafo.siguiente(n.id, "Sí")
+                for n in self.grafo.nodos if n.operacion == "manos_vacias"
+            }.intersection(cierres))
+        if len(cierres) != 1:
+            raise ValueError("El grafo de turno requiere un cierre de mano identificable")
+        for lado in self.lados:
+            lado.descarte.extend(lado.mano)
+            lado.mano.clear()
+        self.nodo = cierres[0]
+        self.resultado = None
+        return self.ejecutar_hasta_pausa()
+
+    def ejecutar_hasta_pausa(self, jugada: JugadaMesa | None = None, *, por_turno: bool = False):
+        """Avanzar hasta una elección, el siguiente turno o el final del grafo."""
+        if jugada is not None:
+            if self.resultado != "esperando_jugadas":
+                raise ValueError("La mesa no está esperando una jugada")
+            for lado in self.lados:
+                if lado is self.jugador or not jugada.enemigo_automatico:
+                    self.elegir_instancia(lado, getattr(jugada, lado.nombre), self.cartas_validas(lado))
+            self.jugadas[self.turno] = jugada
+            self.resultado = None
+
         while self.nodo:
             nodo = self.grafo.nodo(self.nodo)
-            if self.solicitud.interactiva and nodo.operacion == "revelar" and self.turno > len(self.solicitud.jugadas):
-                self.resultado = "esperando_jugadas"
-                break
-            if self.solicitud.interactiva and nodo.operacion == "revelar" and self.turno < 1:
-                raise ValueError("La mesa necesita iniciar el turno antes de revelar las cartas")
+            if self.solicitud.interactiva and nodo.operacion == "revelar":
+                if self.turno_en_mano < 1:
+                    raise ValueError("La mesa necesita iniciar el turno antes de revelar las cartas")
+                if self.turno not in self.jugadas:
+                    self.resultado = "esperando_jugadas"
+                    break
             self.avanzar()
+            if (por_turno and self.turno_en_mano and self.nodo
+                    and self.grafo.nodo(self.nodo).operacion == "iniciar_turno"):
+                return "turno_resuelto"
+        return self.resultado
+
+    def ejecutar(self):
+        inicial = self.foto()
+        self.ejecutar_hasta_pausa()
         return dict(semilla=self.solicitud.semilla, resultado=self.resultado, turnos=self.turno,
                     inicial=inicial, pasos=self.pasos, final=self.foto(),
                     disponibles={lado.nombre: [c.instancia for c in self.cartas_validas(lado)]

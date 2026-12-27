@@ -9,6 +9,7 @@
     let current = -1;
     let isExample = false;
     let busy = false;
+    let modo = 'mano';
 
     function element(tag, text, className) {
         const node = document.createElement(tag);
@@ -45,7 +46,7 @@
         $('participants').inert = value;
         $('shooter-graph-editor').inert = value;
         $('shooter-table').inert = value;
-        $('run-simulation').textContent = value ? 'Resolviendo mano…' : 'Simular una mano';
+        $('run-simulation').textContent = value ? 'Resolviendo mano…' : 'Simular mano automáticamente';
     }
     function makeParticipant(side) {
         const fieldset = element('fieldset', undefined, 'sim-participant');
@@ -225,7 +226,7 @@
             isExample = true;
             populateCatalogs(example.configuracion);
             $('catalog-status').textContent = 'Ejemplo aislado cargado. Podés cambiar el orden y los valores; no se guarda nada en tus catálogos.';
-            $('sim-status').textContent = 'Ejemplo listo. Elegí «Simular una mano» para recorrer el grafo.';
+            $('sim-status').textContent = 'Ejemplo listo para jugar en la mesa.';
         } catch (error) { $('catalog-status').textContent = error.message; }
         finally { setBusy(false); }
     }
@@ -240,6 +241,9 @@
     }
     function clearSimulation() {
         window.dispatchEvent(new CustomEvent('shooter-scenario-change'));
+        limpiarRecorrido();
+    }
+    function limpiarRecorrido() {
         if (!simulation) return;
         simulation = null;
         current = -1;
@@ -248,11 +252,12 @@
         $('trace-list').replaceChildren();
         for (const id of ['previous-step', 'next-step', 'end-step', 'step-range']) $(id).disabled = true;
         $('step-range').value = 0;
-        $('step-label').textContent = 'Configuración modificada';
-        $('step-description').textContent = 'Volvé a simular para inspeccionar este escenario.';
+        $('step-label').textContent = 'Sin simulación';
+        $('step-description').textContent = 'Jugá en la mesa para ver el recorrido.';
         $('step-events').textContent = '';
         $('sim-status').textContent = '';
         window.shooterGraphEditor?.showStep({pasos:[], current:-1});
+        window.shooterHandGraph?.showStep({pasos:[], current:-1});
     }
     function renderState(before, after) {
         $('state-inspector').hidden = false;
@@ -288,14 +293,19 @@
         $('step-label').textContent = step ? `Paso ${current + 1} de ${total} · Turno ${step.turno}${step.actor ? ` · ${step.actor === 'jugador' ? 'Jugador' : 'Rival'}` : ''}` : `Estado inicial · ${total} pasos en la simulación`;
         $('step-description').textContent = step?.detalle || 'Manos preparadas. Avanzá al siguiente nodo para iniciar la resolución.';
         $('step-events').textContent = step ? [step.rama && `Salida: ${step.rama}`, step.eventos?.length && `Momentos: ${step.eventos.join(' · ')}`].filter(Boolean).join(' · ') : '';
-        window.shooterGraphEditor.showStep({pasos:simulation.pasos, current});
+        for (const [tipo, editor] of [['turno', window.shooterGraphEditor], ['mano', window.shooterHandGraph]]) {
+            const anteriores = simulation.pasos.slice(0, current + 1).filter(paso => (paso.grafo || 'turno') === tipo);
+            editor?.showStep({pasos:anteriores, current:anteriores.length - 1});
+        }
         const list = $('trace-list');
         list.replaceChildren();
         const start = Math.max(0, current - 15);
         for (let i = start; i < Math.min(total, start + 40); i++) {
             const item = simulation.pasos[i];
             const li = element('li');
-            const button = element('button', `${i + 1}. ${graph.nodos.find(node => node.id === item.nodo)?.etiqueta || item.nodo}`);
+            const grafoPaso = item.grafo === 'mano' ? window.shooterHandGraph?.grafo : graph;
+            const nombre = grafoPaso?.nodos.find(node => node.id === item.nodo)?.etiqueta || item.nodo;
+            const button = element('button', `${i + 1}. ${nombre}`);
             button.type = 'button';
             button.title = item.detalle;
             if (i === current) button.setAttribute('aria-current', 'step');
@@ -306,7 +316,9 @@
         renderState(previous?.estado || simulation.inicial, step?.estado || simulation.inicial);
     }
     function centerCurrentNode() {
-        window.shooterGraphEditor.centerCurrentNode(simulation?.pasos[current]?.nodo || graph?.inicio);
+        const paso = simulation?.pasos[current];
+        const editor = paso?.grafo === 'mano' ? window.shooterHandGraph : window.shooterGraphEditor;
+        editor?.centerCurrentNode(paso?.nodo || graph?.inicio);
     }
     window.addEventListener('shooter-graph-change', event => {
         graph = event.detail;
@@ -314,30 +326,54 @@
     });
     function showResult(result, mesa = false) {
         simulation = result;
-        const labels = {esperando_jugadas: 'Esperando las jugadas del turno', victoria: 'Victoria del jugador', derrota: 'Victoria del rival', empate: 'Empate', mano_finalizada: 'Mano completada', sin_jugadas: 'Sin jugadas disponibles'};
+        const labels = {esperando_mano: 'Esperando selección de mano', esperando_jugadas: 'Esperando las jugadas del turno', victoria: 'Victoria del jugador', derrota: 'Victoria del rival', empate: 'Empate', mano_finalizada: 'Mano completada', sin_jugadas: 'Sin jugadas disponibles'};
         $('sim-result').hidden = false;
         $('result-title').textContent = labels[result.resultado] || result.resultado;
-        $('result-description').textContent = `${result.turnos} turnos · Semilla ${result.semilla} · ${result.pasos.length} pasos. ${result.resultado === 'mano_finalizada' ? 'Ambos participantes completaron esta mano; no se prepara otra.' : 'Podés inspeccionar cada paso del recorrido.'}`;
+        const cantidad = result.turnos_resueltos ?? (result.turnos - Number(result.resultado === 'esperando_jugadas'));
+        $('result-description').textContent = `${result.numero_mano ? `Mano ${result.numero_mano} · ` : ''}${cantidad} turnos · Semilla ${result.semilla} · ${result.pasos.length} pasos.`;
         $('sim-status').textContent = mesa ? 'Podés inspeccionar el recorrido de los turnos jugados en la mesa.' : 'Simulación completada. Avanzá nodo por nodo o elegí «Ver resultado».';
         selectStep(mesa ? result.pasos.length - 1 : -1);
     }
     window.shooterSimulator = {
-        configuration: () => {
-            if (!$('sim-form').reportValidity()) throw Error('Completá los valores iniciales del simulador.');
-            if (!hand.jugador.some(Boolean) && !hand.enemigo.some(Boolean)) throw Error('Agregá cartas a las manos antes de iniciar la mesa, o cargá el ejemplo.');
+        configuration: completa => {
             if (!catalogs.armas.length || !graph) throw Error('Cargá el ejemplo o las armas y cartas guardadas antes de iniciar la mesa.');
+            if (!$('sim-form').checkValidity()) {
+                $('sim-setup').open = true;
+                $('sim-form').reportValidity();
+                throw Error('Completá los valores iniciales del simulador.');
+            }
+            if (!completa && !hand.jugador.some(Boolean) && !hand.enemigo.some(Boolean)) {
+                $('sim-setup').open = true;
+                throw Error('Agregá cartas a las manos antes de iniciar la mesa, o cargá el ejemplo.');
+            }
             if (window.shooterGraphEditor.pending) throw Error('Esperá a que termine la operación del grafo.');
             return configuration();
         },
         showResult: result => showResult(result, true),
         tableBusy: false,
     };
+    function cambiarModo(nuevo) {
+        if (nuevo === modo || busy || window.shooterSimulator.tableBusy) return;
+        modo = nuevo;
+        const completo = modo === 'completo';
+        $('mode-hand').setAttribute('aria-pressed', String(!completo));
+        $('mode-complete').setAttribute('aria-pressed', String(completo));
+        $('mode-description').textContent = completo
+            ? 'Elegí cinco de las diez cartas del mazo al inicio de cada mano. Jugá hasta resolver el combate.'
+            : 'Jugá la mano preparada en la mesa o resolvela automáticamente desde Preparación.';
+        $('run-simulation').hidden = completo;
+        $('participants').classList.toggle('sim-complete-setup', completo);
+        limpiarRecorrido();
+        window.dispatchEvent(new CustomEvent('shooter-mode-change', {detail:modo}));
+    }
+    $('mode-hand').addEventListener('click', () => cambiarModo('mano'));
+    $('mode-complete').addEventListener('click', () => cambiarModo('completo'));
     $('sim-form').addEventListener('submit', async event => {
         event.preventDefault();
-        if (busy || window.shooterSimulator.tableBusy) return;
+        if (modo !== 'mano' || busy || window.shooterSimulator.tableBusy) return;
         if (window.shooterGraphEditor.pending) return void ($('sim-status').textContent = 'Esperá a que termine la operación del grafo.');
         if (!hand.jugador.some(Boolean) && !hand.enemigo.some(Boolean)) return void ($('sim-status').textContent = 'Agregá al menos una carta a alguna de las dos manos.');
-        window.dispatchEvent(new CustomEvent('shooter-scenario-change'));
+        window.dispatchEvent(new CustomEvent('shooter-scenario-change', {detail:'mano'}));
         setBusy(true);
         $('sim-status').textContent = 'El backend está resolviendo la mano…';
         try {

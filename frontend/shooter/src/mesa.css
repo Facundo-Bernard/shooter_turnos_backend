@@ -2,6 +2,7 @@
 .mesa-toolbar { display:flex; flex-wrap:wrap; gap:16px; align-items:center; }
 .shooter-simulator .mesa-toolbar h2 { margin:0; flex:1; }
 .mesa-toolbar label { display:flex; align-items:center; gap:8px; font-size:14px; }
+.mesa-grafos-link { color:var(--accent); padding:8px 0; text-underline-offset:3px; }
 .shooter-simulator .mesa-toolbar input[type=checkbox] { width:18px; height:18px; min-height:18px; margin:0; padding:0; }
 .mesa-message { color:var(--accent); }
 .mesa-lados { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
@@ -20,6 +21,9 @@
 .mesa-drop.mesa-preparada { border-color:var(--accent); border-style:solid; }
 .mesa-hand { display:flex; gap:10px; overflow-x:auto; padding:6px 2px 14px; min-height:90px; }
 .mesa-hand > [role=listitem] { flex:0 0 165px; }
+.mesa-reparto { display:grid; gap:24px; }
+.mesa-oferta { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, 152px), 1fr)); overflow:visible; }
+.shooter-simulator .mesa-oferta button.mesa-card { width:100%; min-height:132px; cursor:pointer; }
 .shooter-simulator button.mesa-card { display:flex; flex-direction:column; gap:8px; width:165px; min-height:180px; height:100%; padding:12px; text-align:left; background:var(--bg); border:1px solid #536780; border-radius:10px; touch-action:none; user-select:none; }
 .shooter-simulator button.mesa-card:not(:disabled) { cursor:grab; }
 .shooter-simulator button.mesa-card[aria-pressed=true] { border-color:var(--accent); background:#354153; }

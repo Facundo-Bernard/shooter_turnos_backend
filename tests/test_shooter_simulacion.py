@@ -6,7 +6,7 @@ from pydantic import ValidationError
 
 from app.features.shooter.armas import ArmaResultado
 from app.features.shooter.schemas import CartaResultado, EfectoResultado
-from app.features.shooter.simulacion import GRAFO, Simulacion, simular_mano
+from app.features.shooter.simulacion import GRAFO, JugadaMesa, Motor, Simulacion, simular_mano
 
 pytestmark = pytest.mark.unit
 
@@ -322,3 +322,77 @@ def test_modificador_condicional_tras_disparo_se_rechaza_sin_perder_la_rafaga():
     with pytest.raises(ValueError, match="condicional"):
         ejecutar(config(enemigo={"cartas": []}),
                  {"ataque": carta(acciones=[tiros(), tiros(condicion=condicion)])})
+
+
+def test_motor_continua_entre_manos_sin_reiniciar_el_combate():
+    mejora = accion("AFECTAR_DANO", {
+        "objetivo": "propio", "tipo": "final", "seleccion": "todas",
+        "operacion": "multiplicar", "valor": {"tipo": "fijo", "valor": 2.0},
+    }, duracion="combate")
+    cambio = accion("CAMBIAR_ARMA", {
+        "objetivo": "propio", "arma_destino": "especifica", "arma_id": "pistola",
+        "alcance": "equipada",
+    })
+    pasiva = EfectoResultado(id="regenerar", nombre="Regenerar", version=1, tipo="pasiva",
+                            acciones=[vida(5, objetivo="propio", operacion="sumar",
+                                           momento="AL_INICIAR_MANO", duracion="combate", recurrente=True)])
+    solicitud = config(jugador={"cartas": [], "vida": 50, "pasivas": ["regenerar"]},
+                       enemigo={"cartas": []}, interactiva=True)
+    motor = Motor(solicitud, {"mejora": carta("mejora", [mejora, cambio]), "tiro": carta("tiro", [tiros()])},
+                  {"rifle": arma(), "pistola": arma("pistola", dano=20)}, {"regenerar": pasiva})
+    mejora = motor.crear("mejora")
+    tiro = motor.crear("tiro")
+    motor.iniciar_mano([mejora, tiro], [])
+    assert motor.ejecutar_hasta_pausa(por_turno=True) == "esperando_jugadas"
+
+    with pytest.raises(ValueError, match="la carta elegida"):
+        motor.ejecutar_hasta_pausa(JugadaMesa(jugador="inexistente"), por_turno=True)
+    assert motor.ejecutar_hasta_pausa(JugadaMesa(jugador=mejora.instancia), por_turno=True) == "turno_resuelto"
+    assert motor.turno == 1
+    assert motor.ejecutar_hasta_pausa(por_turno=True) == "esperando_jugadas"
+    assert motor.turno == 2
+    assert motor.ejecutar_hasta_pausa(JugadaMesa(jugador=tiro.instancia), por_turno=True) == "mano_finalizada"
+    assert motor.enemigo.vida == 60
+    assert motor.jugador.vida == 55
+    assert motor.jugador.municion == 4
+    azar = motor.azar.getstate()
+
+    tiro = motor.crear("tiro")
+    motor.iniciar_mano([tiro], [])
+    assert (motor.mano, motor.turno, motor.turno_en_mano) == (2, 2, 0)
+    assert motor.azar.getstate() == azar
+    assert motor.ejecutar_hasta_pausa(por_turno=True) == "esperando_jugadas"
+    assert (motor.turno, motor.turno_en_mano) == (3, 1)
+    assert motor.ejecutar_hasta_pausa(JugadaMesa(jugador=tiro.instancia), por_turno=True) == "mano_finalizada"
+    assert motor.enemigo.vida == 20
+    assert motor.jugador.vida == 60
+    assert motor.jugador.arma.id == "pistola"
+    assert motor.jugador.municion == 3
+    assert len(solicitud.jugadas) == 0
+
+
+@pytest.mark.parametrize(("vida_enemigo", "resultado"), [(100, "mano_finalizada"), (10, "victoria")])
+def test_motor_cierra_mano_bloqueada_y_evalua_el_efecto_de_cierre(vida_enemigo, resultado):
+    requisito = {"variable": "propio.vida_actual", "comparador": "mayor", "valor": 200.0}
+    pasiva = EfectoResultado(id="cierre", nombre="Cierre", version=1, tipo="pasiva",
+                            acciones=[vida(10, momento="AL_FINALIZAR_MANO")])
+    solicitud = config(jugador={"pasivas": ["cierre"]}, enemigo={"vida": vida_enemigo}, interactiva=True)
+    cartas = {"ataque": carta(requisitos=[requisito]), "valida": carta("valida")}
+    motor = Motor(solicitud, cartas, {"rifle": arma()}, {"cierre": pasiva})
+
+    assert motor.ejecutar_hasta_pausa() == "esperando_jugadas"
+    assert motor.cerrar_mano_bloqueada() == resultado
+    assert motor.enemigo.vida == vida_enemigo - 10
+    assert not motor.jugadas
+    for lado in motor.lados:
+        assert not lado.mano
+        assert len(lado.descarte) == 1
+    assert sum("AL_FINALIZAR_MANO" in paso["eventos"] for paso in motor.pasos) == 1
+    with pytest.raises(ValueError, match="mano bloqueada"):
+        motor.cerrar_mano_bloqueada()
+    if resultado == "mano_finalizada":
+        motor.iniciar_mano([], [motor.crear("valida")])
+        assert motor.ejecutar_hasta_pausa() == "esperando_jugadas"
+        assert motor.turno == 2
+        assert motor.ejecutar_hasta_pausa(JugadaMesa(jugador=None)) == "mano_finalizada"
+        assert set(motor.jugadas) == {2}

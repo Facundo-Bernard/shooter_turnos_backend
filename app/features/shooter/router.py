@@ -14,6 +14,7 @@ from app.core.dependencies import get_current_admin
 
 from .armas import collection as coleccion_armas, resultado as arma_respuesta
 from .grafo_mano import GRAFO_MANO
+from .combate_simulador import Combate, CombateSimulador
 from .simulacion import GRAFO, Simulacion, simular_mano
 from .simulacion_ejemplo import ejemplo
 from .simulacion_grafo import OPERACIONES, ValidarGrafo, NuevoGrafo, EdicionGrafo
@@ -189,6 +190,18 @@ async def ejecutar_simulador(
     solicitud: Simulacion, cartas=Depends(coleccion), armas=Depends(coleccion_armas),
     efectos=Depends(coleccion_efectos),
 ):
+    return await resolver_simulador(solicitud, cartas, armas, efectos)
+
+
+@router.post("/simulador/combate")
+async def ejecutar_simulador_completo(
+    solicitud: CombateSimulador, cartas=Depends(coleccion), armas=Depends(coleccion_armas),
+    efectos=Depends(coleccion_efectos),
+):
+    return await resolver_simulador(solicitud, cartas, armas, efectos)
+
+
+async def resolver_simulador(solicitud, cartas, armas, efectos):
     if solicitud.ejemplo:
         datos = ejemplo()
         cartas_mano = {c.id: c for c in datos["cartas"]}
@@ -210,7 +223,10 @@ async def ejecutar_simulador(
     if solicitud.firma_catalogo and solicitud.firma_catalogo != firma:
         raise HTTPException(409, "El catálogo cambió. Iniciá otra mesa para usar las definiciones actualizadas.")
     try:
-        resultado = simular_mano(solicitud, cartas_mano, armas_mano, efectos_mano)
+        if isinstance(solicitud, CombateSimulador):
+            resultado = Combate(solicitud, cartas_mano, armas_mano, efectos_mano).ejecutar()
+        else:
+            resultado = simular_mano(solicitud, cartas_mano, armas_mano, efectos_mano)
         resultado["firma_catalogo"] = firma
         return resultado
     except ValueError as error:

@@ -80,7 +80,7 @@ function Editor() {
         bridge.setGraph = data => {ref.current = clone(data); setGrafo(ref.current); setSelected(data.inicio);};
         bridge.getGraph = () => ref.current;
         bridge.showStep = data => setPlayback(data);
-        bridge.centerCurrentNode = id => [...document.querySelectorAll('[data-node]')].find(n => n.dataset.node === id)?.scrollIntoView({block:'nearest',inline:'center'});
+        bridge.centerCurrentNode = id => centrarNodo('shooter-graph-editor', id);
         window.dispatchEvent(new CustomEvent('shooter-editor-ready'));
         Promise.all([request('/simulador/operaciones'),request('/catalogo'),request('/variables'),request('/momentos'),request('/simulador/grafos')])
             .then(([ops,c,v,m,g]) => {setOperaciones(ops);setCatalogos({...c, variables:v.definiciones, momentos:m.definiciones});setGuardados(g);setStatus('Elegí un nodo del diagrama o creá uno nuevo.');})
@@ -141,7 +141,7 @@ function Editor() {
     const visitados = new Set(playback.pasos.slice(0,playback.current+1).map(p=>p.nodo));
     if(!grafo)return <p role="status">Cargando grafo…</p>;
     return <section className="ge-editor" aria-label="Editor de nodos del shooter">
-        <h2>Construcción del grafo</h2><p className="ge-hint">Seleccioná nodos para editar sus operaciones y conexiones. El simulador ejecuta este grafo.</p>
+        <p className="ge-hint">Seleccioná nodos para editar sus operaciones y conexiones.</p>
         <div className="ge-toolbar"><label>Nombre del grafo<input value={nombre} onChange={e=>{setNombre(e.target.value);setDirty(true);}} maxLength={160}/></label>
             <button type="button" onClick={nuevoGrafo} disabled={busy}>Nuevo grafo</button>
             <button type="button" onClick={guardar} disabled={busy||!nombre.trim()||!catalogos}>{documento?'Guardar cambios':'Guardar grafo'}</button>
@@ -175,6 +175,39 @@ function Editor() {
         </div>
     </section>;
 }
+function centrarNodo(contenedor, id) {
+    [...document.getElementById(contenedor).querySelectorAll('[data-node]')].find(nodo => nodo.dataset.node === id)
+        ?.scrollIntoView({block:'nearest',inline:'center'});
+}
+
+function GrafoMano() {
+    const [grafo, setGrafo] = useState(null);
+    const [mensaje, setMensaje] = useState('Cargando grafo…');
+    const [seleccionado, setSeleccionado] = useState(null);
+    const [recorrido, setRecorrido] = useState({pasos:[], current:-1});
+
+    function cargar() {
+        setMensaje('Cargando grafo…');
+        request('/simulador/grafo-mano').then(data => {
+            window.shooterHandGraph.grafo = data;
+            setGrafo(data);
+        }).catch(error => setMensaje(error.message));
+    }
+
+    useEffect(() => {
+        window.shooterHandGraph = {showStep: setRecorrido, centerCurrentNode: id => centrarNodo('shooter-graph-hand', id)};
+        cargar();
+    }, []);
+
+    return <div className="ge-editor">
+        {grafo ? <DiagramaNodos grafo={grafo} seleccionado={seleccionado} onSeleccionar={setSeleccionado}
+            activo={recorrido.pasos[recorrido.current]?.nodo}
+            visitados={new Set(recorrido.pasos.slice(0, recorrido.current + 1).map(paso => paso.nodo))}
+            etiqueta="Diagrama del ciclo de mano"/> : <p role="status">{mensaje}{mensaje !== 'Cargando grafo…' && <button type="button" onClick={cargar}>Reintentar</button>}</p>}
+    </div>;
+}
+
 createRoot(document.getElementById('shooter-graph-editor')).render(<Editor/>);
+createRoot(document.getElementById('shooter-graph-hand')).render(<GrafoMano/>);
 
 createRoot(document.getElementById('shooter-table')).render(<Mesa/>);

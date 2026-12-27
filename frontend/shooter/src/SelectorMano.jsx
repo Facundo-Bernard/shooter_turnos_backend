@@ -5,6 +5,8 @@ export default function SelectorMano({
     onElegidas,
     ocupado,
     onConfirmar,
+    confirmarDeshabilitado = false,
+    titulo = 'Elegí tu mano',
 }) {
     const disponibles = new Set(cartas.map(carta => carta.instancia));
     const seleccion = new Set(elegidas.filter(id => disponibles.has(id)));
@@ -21,12 +23,12 @@ export default function SelectorMano({
     }
 
     return (
-        <section aria-label="Selección de mano">
-            <h3>Elegí tu mano</h3>
+        <section aria-label={titulo}>
+            <h3>{titulo}</h3>
             <p className="mesa-message" role="status">
                 {seleccion.size} de {cantidad} cartas elegidas
             </p>
-            <div className="mesa-hand" role="list" aria-label="Cartas para elegir">
+            <div className="mesa-hand mesa-oferta" role="list" aria-label="Cartas para elegir">
                 {cartas.map(carta => {
                     const marcada = seleccion.has(carta.instancia);
                     return (
@@ -49,14 +51,14 @@ export default function SelectorMano({
                     );
                 })}
             </div>
-            <button
+            {onConfirmar && <button
                 type="button"
                 className="mesa-resolver"
-                disabled={ocupado || !completa}
+                disabled={ocupado || !completa || confirmarDeshabilitado}
                 onClick={() => onConfirmar([...seleccion])}
             >
                 Confirmar mano
-            </button>
+            </button>}
         </section>
     );
 }
