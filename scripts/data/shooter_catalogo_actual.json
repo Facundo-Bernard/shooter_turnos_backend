@@ -1,0 +1,1688 @@
+{
+  "shooter_armas": [
+    {
+      "_id": "shooter_pdf_v1_arma_escopeta",
+      "balas_base": 3,
+      "dano_base": 100.0,
+      "imagen": "",
+      "nombre": "Escopeta",
+      "version": 1
+    },
+    {
+      "_id": "shooter_pdf_v1_arma_pistola",
+      "balas_base": 6,
+      "dano_base": 30.0,
+      "imagen": "",
+      "nombre": "Pistola",
+      "version": 1
+    },
+    {
+      "_id": "shooter_pdf_v1_arma_rifle",
+      "balas_base": 10,
+      "dano_base": 10.0,
+      "imagen": "",
+      "nombre": "Rifle",
+      "version": 1
+    }
+  ],
+  "shooter_efectos": [
+    {
+      "_id": "shooter_pdf_v1_efecto_escudo_gambito",
+      "acciones": [
+        {
+          "accion_id": "AFECTAR_DISPAROS",
+          "parametros": {
+            "objetivo": "propio",
+            "seleccion": "actual",
+            "operacion": "sumar",
+            "cantidad": {
+              "tipo": "fijo",
+              "valor": 2.0
+            },
+            "costo_extra": "gratuito"
+          },
+          "disparador": "ANTES_DE_ATACAR",
+          "duracion": "proximo_uso",
+          "turnos": null,
+          "recurrente": false,
+          "condicion": null
+        }
+      ],
+      "descripcion": "Después de bloquear, el próximo ataque suma dos disparos gratuitos. Fuente: PDF páginas 7 y 26–27.",
+      "imagen": "",
+      "nombre": "Balas extra de Escudo gambito",
+      "tipo": "efecto",
+      "version": 1
+    }
+  ],
+  "shooter_cartas": [
+    {
+      "_id": "shooter_pdf_v1_principal_cambio_calculado",
+      "acciones": [
+        {
+          "accion_id": "ALTERAR_CARTA",
+          "parametros": {
+            "objetivo": "propio",
+            "operacion": "intercambiar",
+            "seleccion": "elegida",
+            "origen": "mazo",
+            "destino": "mano",
+            "filtro_accion": "CAMBIAR_ARMA",
+            "cantidad": {
+              "tipo": "fijo",
+              "valor": 1.0
+            },
+            "conservar_modificadores": false
+          },
+          "disparador": "AL_EJECUTAR_CARTA",
+          "duracion": "instantanea",
+          "turnos": null,
+          "recurrente": false,
+          "condicion": null
+        }
+      ],
+      "arte": "",
+      "categoria": "utilidad",
+      "descripcion": "Carta fuera de uso en el modo actual de equipamiento automático.",
+      "grupo_arma": null,
+      "nombre": "Cambio calculado",
+      "requisitos": [],
+      "version": 2
+    },
+    {
+      "_id": "shooter_pdf_v1_principal_carga_plus",
+      "acciones": [
+        {
+          "accion_id": "AFECTAR_MUNICION",
+          "parametros": {
+            "arma": "todas",
+            "atributo": "capacidad",
+            "operacion": "sumar",
+            "valor": {
+              "tipo": "fijo",
+              "valor": 2.0
+            },
+            "limite": "normal"
+          },
+          "disparador": "AL_EJECUTAR_CARTA",
+          "duracion": "mano",
+          "turnos": null,
+          "recurrente": false,
+          "condicion": null
+        }
+      ],
+      "arte": "",
+      "categoria": "utilidad",
+      "descripcion": "Stackeable. Aumenta en 2 la capacidad de todos tus cargadores durante el resto de la mano.",
+      "grupo_arma": null,
+      "nombre": "Carga plus",
+      "requisitos": [],
+      "version": 3
+    },
+    {
+      "_id": "shooter_pdf_v1_principal_combo",
+      "acciones": [
+        {
+          "accion_id": "AFECTAR_DISPAROS",
+          "parametros": {
+            "objetivo": "propio",
+            "seleccion": "actual",
+            "operacion": "multiplicar",
+            "cantidad": {
+              "tipo": "fijo",
+              "valor": 2.0
+            },
+            "costo_extra": "normal"
+          },
+          "disparador": "ANTES_DE_ATACAR",
+          "duracion": "siguiente_ataque",
+          "turnos": null,
+          "recurrente": false,
+          "condicion": {
+            "variable": "carta_actual.categoria",
+            "comparador": "igual",
+            "valor": "ofensiva"
+          }
+        }
+      ],
+      "arte": "",
+      "categoria": "utilidad",
+      "descripcion": "Stackeable. Tu próximo ataque dispara el doble de veces.",
+      "grupo_arma": null,
+      "nombre": "Combo",
+      "requisitos": [],
+      "version": 2
+    },
+    {
+      "_id": "shooter_pdf_v1_principal_defender",
+      "acciones": [
+        {
+          "accion_id": "AFECTAR_DANO",
+          "parametros": {
+            "objetivo": "propio",
+            "tipo": "recibido",
+            "seleccion": "actual",
+            "operacion": "multiplicar",
+            "valor": {
+              "tipo": "fijo",
+              "valor": 0.0
+            }
+          },
+          "disparador": "AL_EJECUTAR_CARTA",
+          "duracion": "turno",
+          "turnos": null,
+          "recurrente": false,
+          "condicion": {
+            "variable": "ataque.tipo",
+            "comparador": "igual",
+            "valor": "disparo"
+          }
+        }
+      ],
+      "arte": "",
+      "categoria": "defensiva",
+      "descripcion": "Bloquea el daño de los disparos recibidos durante este turno.",
+      "grupo_arma": null,
+      "nombre": "Defender",
+      "requisitos": [],
+      "version": 1
+    },
+    {
+      "_id": "shooter_pdf_v1_principal_elimina_bala",
+      "acciones": [
+        {
+          "accion_id": "AFECTAR_DISPAROS",
+          "parametros": {
+            "objetivo": "rival",
+            "seleccion": "actual",
+            "operacion": "restar",
+            "cantidad": {
+              "tipo": "fijo",
+              "valor": 1.0
+            },
+            "costo_extra": "normal"
+          },
+          "disparador": "AL_REVELAR_CARTAS",
+          "duracion": "siguiente_turno",
+          "turnos": null,
+          "recurrente": false,
+          "condicion": {
+            "variable": "carta_actual_rival.categoria",
+            "comparador": "igual",
+            "valor": "ofensiva"
+          }
+        }
+      ],
+      "arte": "",
+      "categoria": "defensiva",
+      "descripcion": "Temporal. Solo durante el turno siguiente, si el rival revela una carta ofensiva, dispara 1 vez menos.",
+      "grupo_arma": null,
+      "nombre": "Elimina bala",
+      "requisitos": [],
+      "version": 2
+    },
+    {
+      "_id": "shooter_pdf_v1_principal_escopeta_desesperado",
+      "acciones": [
+        {
+          "accion_id": "AFECTAR_DANO",
+          "parametros": {
+            "objetivo": "propio",
+            "tipo": "final",
+            "seleccion": "actual",
+            "operacion": "multiplicar",
+            "valor": {
+              "tipo": "fijo",
+              "valor": 0.75
+            }
+          },
+          "disparador": "AL_EJECUTAR_CARTA",
+          "duracion": "jugada",
+          "turnos": null,
+          "recurrente": false,
+          "condicion": null
+        },
+        {
+          "accion_id": "AFECTAR_DISPAROS",
+          "parametros": {
+            "objetivo": "propio",
+            "seleccion": "actual",
+            "operacion": "fijar",
+            "cantidad": {
+              "tipo": "fijo",
+              "valor": 1.0
+            },
+            "costo_extra": "normal"
+          },
+          "disparador": "AL_EJECUTAR_CARTA",
+          "duracion": "instantanea",
+          "turnos": null,
+          "recurrente": false,
+          "condicion": null
+        }
+      ],
+      "arte": "",
+      "categoria": "ofensiva",
+      "descripcion": "Dispara 1 vez con el 75 % del daño base de la escopeta por impacto.",
+      "grupo_arma": "escopeta",
+      "nombre": "Disparo desesperado (S)",
+      "requisitos": [],
+      "version": 2
+    },
+    {
+      "_id": "shooter_pdf_v1_principal_escopeta_frenetico",
+      "acciones": [
+        {
+          "accion_id": "AFECTAR_DANO",
+          "parametros": {
+            "objetivo": "propio",
+            "tipo": "final",
+            "seleccion": "actual",
+            "operacion": "multiplicar",
+            "valor": {
+              "tipo": "fijo",
+              "valor": 0.25
+            }
+          },
+          "disparador": "AL_EJECUTAR_CARTA",
+          "duracion": "jugada",
+          "turnos": null,
+          "recurrente": false,
+          "condicion": null
+        },
+        {
+          "accion_id": "AFECTAR_DISPAROS",
+          "parametros": {
+            "objetivo": "propio",
+            "seleccion": "actual",
+            "operacion": "fijar",
+            "cantidad": {
+              "tipo": "fijo",
+              "valor": 4.0
+            },
+            "costo_extra": "normal"
+          },
+          "disparador": "AL_EJECUTAR_CARTA",
+          "duracion": "instantanea",
+          "turnos": null,
+          "recurrente": false,
+          "condicion": null
+        }
+      ],
+      "arte": "",
+      "categoria": "ofensiva",
+      "descripcion": "Dispara 4 veces con el 25 % del daño base de la escopeta por impacto.",
+      "grupo_arma": "escopeta",
+      "nombre": "Disparo frenético (S)",
+      "requisitos": [],
+      "version": 2
+    },
+    {
+      "_id": "shooter_pdf_v1_principal_escopeta_fuerte",
+      "acciones": [
+        {
+          "accion_id": "AFECTAR_DISPAROS",
+          "parametros": {
+            "objetivo": "propio",
+            "seleccion": "actual",
+            "operacion": "fijar",
+            "cantidad": {
+              "tipo": "fijo",
+              "valor": 1.0
+            },
+            "costo_extra": "normal"
+          },
+          "disparador": "AL_EJECUTAR_CARTA",
+          "duracion": "instantanea",
+          "turnos": null,
+          "recurrente": false,
+          "condicion": null
+        }
+      ],
+      "arte": "",
+      "categoria": "ofensiva",
+      "descripcion": "Dispara 1 vez con el daño base de la escopeta por impacto.",
+      "grupo_arma": "escopeta",
+      "nombre": "Disparo fuerte (S)",
+      "requisitos": [],
+      "version": 2
+    },
+    {
+      "_id": "shooter_pdf_v1_principal_escopeta_rafaga",
+      "acciones": [
+        {
+          "accion_id": "AFECTAR_DANO",
+          "parametros": {
+            "objetivo": "propio",
+            "tipo": "final",
+            "seleccion": "actual",
+            "operacion": "multiplicar",
+            "valor": {
+              "tipo": "fijo",
+              "valor": 0.75
+            }
+          },
+          "disparador": "AL_EJECUTAR_CARTA",
+          "duracion": "jugada",
+          "turnos": null,
+          "recurrente": false,
+          "condicion": null
+        },
+        {
+          "accion_id": "AFECTAR_DISPAROS",
+          "parametros": {
+            "objetivo": "propio",
+            "seleccion": "actual",
+            "operacion": "fijar",
+            "cantidad": {
+              "tipo": "fijo",
+              "valor": 2.0
+            },
+            "costo_extra": "normal"
+          },
+          "disparador": "AL_EJECUTAR_CARTA",
+          "duracion": "instantanea",
+          "turnos": null,
+          "recurrente": false,
+          "condicion": null
+        }
+      ],
+      "arte": "",
+      "categoria": "ofensiva",
+      "descripcion": "Dispara 2 veces con el 75 % del daño base de la escopeta por impacto.",
+      "grupo_arma": "escopeta",
+      "nombre": "Disparo ráfaga (S)",
+      "requisitos": [],
+      "version": 2
+    },
+    {
+      "_id": "shooter_pdf_v1_principal_escudo_gambito",
+      "acciones": [
+        {
+          "accion_id": "AFECTAR_DANO",
+          "parametros": {
+            "objetivo": "propio",
+            "tipo": "recibido",
+            "seleccion": "actual",
+            "operacion": "multiplicar",
+            "valor": {
+              "tipo": "fijo",
+              "valor": 0.0
+            }
+          },
+          "disparador": "AL_EJECUTAR_CARTA",
+          "duracion": "turno",
+          "turnos": null,
+          "recurrente": false,
+          "condicion": {
+            "variable": "ataque.tipo",
+            "comparador": "igual",
+            "valor": "disparo"
+          }
+        },
+        {
+          "accion_id": "APLICAR_ESTADO",
+          "parametros": {
+            "objetivo": "propio",
+            "portador": "combatiente",
+            "estado_id": "shooter_pdf_v1_efecto_escudo_gambito",
+            "operacion": "aplicar",
+            "acumulacion": "sumar"
+          },
+          "disparador": "AL_BLOQUEAR",
+          "duracion": "turno",
+          "turnos": null,
+          "recurrente": false,
+          "condicion": null
+        }
+      ],
+      "arte": "",
+      "categoria": "defensiva",
+      "descripcion": "Bloquea el daño de los disparos recibidos durante este turno.\nStackeable. Si bloqueas, añade 2 disparos gratuitos a tu próximo ataque.",
+      "grupo_arma": null,
+      "nombre": "Escudo gambito",
+      "requisitos": [],
+      "version": 3
+    },
+    {
+      "_id": "shooter_pdf_v1_principal_gambito",
+      "acciones": [
+        {
+          "accion_id": "AFECTAR_DANO",
+          "parametros": {
+            "objetivo": "propio",
+            "tipo": "final",
+            "seleccion": "actual",
+            "operacion": "multiplicar",
+            "valor": {
+              "tipo": "fijo",
+              "valor": 2.0
+            }
+          },
+          "disparador": "ANTES_DE_ATACAR",
+          "duracion": "siguiente_turno",
+          "turnos": null,
+          "recurrente": false,
+          "condicion": {
+            "variable": "carta_actual_rival.categoria",
+            "comparador": "igual",
+            "valor": "ofensiva"
+          }
+        }
+      ],
+      "arte": "",
+      "categoria": "utilidad",
+      "descripcion": "Temporal. Solo durante el turno siguiente, si el rival revela una carta ofensiva, duplica el daño final por impacto de tu primer ataque.",
+      "grupo_arma": null,
+      "nombre": "Gambito",
+      "requisitos": [],
+      "version": 2
+    },
+    {
+      "_id": "shooter_pdf_v1_principal_hechizo",
+      "acciones": [
+        {
+          "accion_id": "AFECTAR_DANO",
+          "parametros": {
+            "objetivo": "propio",
+            "tipo": "base",
+            "seleccion": "todas",
+            "operacion": "sumar",
+            "valor": {
+              "tipo": "fijo",
+              "valor": 20.0
+            }
+          },
+          "disparador": "AL_EJECUTAR_CARTA",
+          "duracion": "mano",
+          "turnos": null,
+          "recurrente": false,
+          "condicion": null
+        }
+      ],
+      "arte": "",
+      "categoria": "utilidad",
+      "descripcion": "Stackeable. Suma 20 al daño base por impacto de tus ataques durante el resto de la mano.",
+      "grupo_arma": null,
+      "nombre": "Hechizo",
+      "requisitos": [],
+      "version": 2
+    },
+    {
+      "_id": "shooter_pdf_v1_principal_magia_blanca",
+      "acciones": [
+        {
+          "accion_id": "AFECTAR_DANO",
+          "parametros": {
+            "objetivo": "propio",
+            "tipo": "final",
+            "seleccion": "todas",
+            "operacion": "multiplicar",
+            "valor": {
+              "tipo": "fijo",
+              "valor": 1.5
+            }
+          },
+          "disparador": "AL_EJECUTAR_CARTA",
+          "duracion": "mano",
+          "turnos": null,
+          "recurrente": false,
+          "condicion": null
+        },
+        {
+          "accion_id": "AFECTAR_DISPAROS",
+          "parametros": {
+            "objetivo": "propio",
+            "seleccion": "todas",
+            "operacion": "restar",
+            "cantidad": {
+              "tipo": "fijo",
+              "valor": 2.0
+            },
+            "costo_extra": "normal"
+          },
+          "disparador": "AL_EJECUTAR_CARTA",
+          "duracion": "mano",
+          "turnos": null,
+          "recurrente": false,
+          "condicion": null
+        }
+      ],
+      "arte": "",
+      "categoria": "utilidad",
+      "descripcion": "Stackeable. Aumenta un 50 % el daño final por impacto de tus ataques durante el resto de la mano.\nStackeable. Tus ataques disparan 2 veces menos durante el resto de la mano.",
+      "grupo_arma": null,
+      "nombre": "Magia blanca",
+      "requisitos": [],
+      "version": 3
+    },
+    {
+      "_id": "shooter_pdf_v1_principal_mitigacion",
+      "acciones": [
+        {
+          "accion_id": "AFECTAR_DANO",
+          "parametros": {
+            "objetivo": "rival",
+            "tipo": "base",
+            "seleccion": "actual",
+            "operacion": "multiplicar",
+            "valor": {
+              "tipo": "fijo",
+              "valor": 0.5
+            }
+          },
+          "disparador": "AL_REVELAR_CARTAS",
+          "duracion": "siguiente_turno",
+          "turnos": null,
+          "recurrente": false,
+          "condicion": {
+            "variable": "carta_actual_rival.categoria",
+            "comparador": "igual",
+            "valor": "ofensiva"
+          }
+        }
+      ],
+      "arte": "",
+      "categoria": "defensiva",
+      "descripcion": "Temporal. Solo durante el turno siguiente, si el rival revela una carta ofensiva, reduce a la mitad su daño base por impacto.",
+      "grupo_arma": null,
+      "nombre": "Mitigación",
+      "requisitos": [],
+      "version": 2
+    },
+    {
+      "_id": "shooter_pdf_v1_principal_pistola_basico",
+      "acciones": [
+        {
+          "accion_id": "AFECTAR_DISPAROS",
+          "parametros": {
+            "objetivo": "propio",
+            "seleccion": "actual",
+            "operacion": "fijar",
+            "cantidad": {
+              "tipo": "fijo",
+              "valor": 2.0
+            },
+            "costo_extra": "normal"
+          },
+          "disparador": "AL_EJECUTAR_CARTA",
+          "duracion": "instantanea",
+          "turnos": null,
+          "recurrente": false,
+          "condicion": null
+        }
+      ],
+      "arte": "",
+      "categoria": "ofensiva",
+      "descripcion": "Dispara 2 veces con el daño base de la pistola por impacto.",
+      "grupo_arma": "pistola",
+      "nombre": "Disparo básico (P)",
+      "requisitos": [],
+      "version": 2
+    },
+    {
+      "_id": "shooter_pdf_v1_principal_pistola_desenfundado",
+      "acciones": [
+        {
+          "accion_id": "AFECTAR_DANO",
+          "parametros": {
+            "objetivo": "propio",
+            "tipo": "final",
+            "seleccion": "actual",
+            "operacion": "multiplicar",
+            "valor": {
+              "tipo": "fijo",
+              "valor": 0.75
+            }
+          },
+          "disparador": "AL_EJECUTAR_CARTA",
+          "duracion": "jugada",
+          "turnos": null,
+          "recurrente": false,
+          "condicion": null
+        },
+        {
+          "accion_id": "AFECTAR_DISPAROS",
+          "parametros": {
+            "objetivo": "propio",
+            "seleccion": "actual",
+            "operacion": "fijar",
+            "cantidad": {
+              "tipo": "fijo",
+              "valor": 2.0
+            },
+            "costo_extra": "normal"
+          },
+          "disparador": "AL_EJECUTAR_CARTA",
+          "duracion": "instantanea",
+          "turnos": null,
+          "recurrente": false,
+          "condicion": null
+        }
+      ],
+      "arte": "",
+      "categoria": "ofensiva",
+      "descripcion": "Dispara 2 veces con el 75 % del daño base de la pistola por impacto.",
+      "grupo_arma": "pistola",
+      "nombre": "Desenfundado (P)",
+      "requisitos": [],
+      "version": 2
+    },
+    {
+      "_id": "shooter_pdf_v1_principal_pistola_medido",
+      "acciones": [
+        {
+          "accion_id": "AFECTAR_DISPAROS",
+          "parametros": {
+            "objetivo": "propio",
+            "seleccion": "actual",
+            "operacion": "fijar",
+            "cantidad": {
+              "tipo": "fijo",
+              "valor": 3.0
+            },
+            "costo_extra": "normal"
+          },
+          "disparador": "AL_EJECUTAR_CARTA",
+          "duracion": "instantanea",
+          "turnos": null,
+          "recurrente": false,
+          "condicion": null
+        },
+        {
+          "accion_id": "AFECTAR_MUNICION",
+          "parametros": {
+            "arma": "activa",
+            "atributo": "municion",
+            "operacion": "fijar",
+            "valor": {
+              "tipo": "variable",
+              "variable": "arma_activa.capacidad_efectiva",
+              "factor": 1.0
+            },
+            "limite": "normal"
+          },
+          "disparador": "AL_EJECUTAR_CARTA",
+          "duracion": "instantanea",
+          "turnos": null,
+          "recurrente": false,
+          "condicion": null
+        }
+      ],
+      "arte": "",
+      "categoria": "ofensiva",
+      "descripcion": "Dispara 3 veces con el daño base de la pistola por impacto.\nLlena el cargador de la pistola.",
+      "grupo_arma": "pistola",
+      "nombre": "Disparo medido (P)",
+      "requisitos": [],
+      "version": 2
+    },
+    {
+      "_id": "shooter_pdf_v1_principal_pistola_vaciar",
+      "acciones": [
+        {
+          "accion_id": "AFECTAR_DANO",
+          "parametros": {
+            "objetivo": "propio",
+            "tipo": "final",
+            "seleccion": "actual",
+            "operacion": "multiplicar",
+            "valor": {
+              "tipo": "fijo",
+              "valor": 0.5
+            }
+          },
+          "disparador": "AL_EJECUTAR_CARTA",
+          "duracion": "jugada",
+          "turnos": null,
+          "recurrente": false,
+          "condicion": null
+        },
+        {
+          "accion_id": "AFECTAR_DISPAROS",
+          "parametros": {
+            "objetivo": "propio",
+            "seleccion": "actual",
+            "operacion": "fijar",
+            "cantidad": {
+              "tipo": "fijo",
+              "valor": 6.0
+            },
+            "costo_extra": "normal"
+          },
+          "disparador": "AL_EJECUTAR_CARTA",
+          "duracion": "instantanea",
+          "turnos": null,
+          "recurrente": false,
+          "condicion": null
+        }
+      ],
+      "arte": "",
+      "categoria": "ofensiva",
+      "descripcion": "Dispara 6 veces con el 50 % del daño base de la pistola por impacto.",
+      "grupo_arma": "pistola",
+      "nombre": "Vaciar el cargador (P)",
+      "requisitos": [],
+      "version": 2
+    },
+    {
+      "_id": "shooter_pdf_v1_principal_recarga_rapida",
+      "acciones": [
+        {
+          "accion_id": "AFECTAR_MUNICION",
+          "parametros": {
+            "arma": "activa",
+            "atributo": "municion",
+            "operacion": "fijar",
+            "valor": {
+              "tipo": "variable",
+              "variable": "arma_activa.capacidad_efectiva",
+              "factor": 1.0
+            },
+            "limite": "normal"
+          },
+          "disparador": "AL_EJECUTAR_CARTA",
+          "duracion": "instantanea",
+          "turnos": null,
+          "recurrente": false,
+          "condicion": null
+        },
+        {
+          "accion_id": "AFECTAR_DISPAROS",
+          "parametros": {
+            "objetivo": "propio",
+            "seleccion": "actual",
+            "operacion": "multiplicar",
+            "cantidad": {
+              "tipo": "fijo",
+              "valor": 2.0
+            },
+            "costo_extra": "normal"
+          },
+          "disparador": "ANTES_DE_ATACAR",
+          "duracion": "siguiente_ataque",
+          "turnos": null,
+          "recurrente": false,
+          "condicion": null
+        },
+        {
+          "accion_id": "AFECTAR_ATRIBUTO",
+          "parametros": {
+            "objetivo": "propio",
+            "entidad": "combatiente",
+            "atributo": "precision",
+            "operacion": "fijar",
+            "valor": {
+              "tipo": "fijo",
+              "valor": 1.0
+            },
+            "seleccion": "actual"
+          },
+          "disparador": "ANTES_DE_ATACAR",
+          "duracion": "siguiente_ataque",
+          "turnos": null,
+          "recurrente": false,
+          "condicion": null
+        }
+      ],
+      "arte": "",
+      "categoria": "utilidad",
+      "descripcion": "Llena el cargador del arma equipada.\nStackeable. Tu próximo ataque dispara el doble de veces.\nFija en 50 % la precisión por disparo de ese ataque.",
+      "grupo_arma": null,
+      "nombre": "Recarga rápida",
+      "requisitos": [],
+      "version": 4
+    },
+    {
+      "_id": "shooter_pdf_v1_principal_recargar",
+      "acciones": [
+        {
+          "accion_id": "AFECTAR_MUNICION",
+          "parametros": {
+            "arma": "activa",
+            "atributo": "municion",
+            "operacion": "fijar",
+            "valor": {
+              "tipo": "variable",
+              "variable": "arma_activa.capacidad_efectiva",
+              "factor": 1.0
+            },
+            "limite": "normal"
+          },
+          "disparador": "AL_EJECUTAR_CARTA",
+          "duracion": "instantanea",
+          "turnos": null,
+          "recurrente": false,
+          "condicion": null
+        }
+      ],
+      "arte": "",
+      "categoria": "utilidad",
+      "descripcion": "Llena el cargador del arma equipada.",
+      "grupo_arma": null,
+      "nombre": "Recargar",
+      "requisitos": [],
+      "version": 2
+    },
+    {
+      "_id": "shooter_pdf_v1_principal_rifle_apuntado",
+      "acciones": [
+        {
+          "accion_id": "AFECTAR_DANO",
+          "parametros": {
+            "objetivo": "propio",
+            "tipo": "final",
+            "seleccion": "actual",
+            "operacion": "multiplicar",
+            "valor": {
+              "tipo": "fijo",
+              "valor": 2.0
+            }
+          },
+          "disparador": "AL_EJECUTAR_CARTA",
+          "duracion": "jugada",
+          "turnos": null,
+          "recurrente": false,
+          "condicion": null
+        },
+        {
+          "accion_id": "AFECTAR_DISPAROS",
+          "parametros": {
+            "objetivo": "propio",
+            "seleccion": "actual",
+            "operacion": "fijar",
+            "cantidad": {
+              "tipo": "fijo",
+              "valor": 1.0
+            },
+            "costo_extra": "normal"
+          },
+          "disparador": "AL_EJECUTAR_CARTA",
+          "duracion": "instantanea",
+          "turnos": null,
+          "recurrente": false,
+          "condicion": null
+        }
+      ],
+      "arte": "",
+      "categoria": "ofensiva",
+      "descripcion": "Dispara 1 vez con el doble del daño base del rifle por impacto.",
+      "grupo_arma": "rifle",
+      "nombre": "Disparo apuntado (R)",
+      "requisitos": [],
+      "version": 2
+    },
+    {
+      "_id": "shooter_pdf_v1_principal_rifle_basico",
+      "acciones": [
+        {
+          "accion_id": "AFECTAR_DISPAROS",
+          "parametros": {
+            "objetivo": "propio",
+            "seleccion": "actual",
+            "operacion": "fijar",
+            "cantidad": {
+              "tipo": "fijo",
+              "valor": 3.0
+            },
+            "costo_extra": "normal"
+          },
+          "disparador": "AL_EJECUTAR_CARTA",
+          "duracion": "instantanea",
+          "turnos": null,
+          "recurrente": false,
+          "condicion": null
+        }
+      ],
+      "arte": "",
+      "categoria": "ofensiva",
+      "descripcion": "Dispara 3 veces con el daño base del rifle por impacto.",
+      "grupo_arma": "rifle",
+      "nombre": "Disparo básico (R)",
+      "requisitos": [],
+      "version": 2
+    },
+    {
+      "_id": "shooter_pdf_v1_principal_rifle_cadera",
+      "acciones": [
+        {
+          "accion_id": "AFECTAR_DANO",
+          "parametros": {
+            "objetivo": "propio",
+            "tipo": "final",
+            "seleccion": "actual",
+            "operacion": "multiplicar",
+            "valor": {
+              "tipo": "fijo",
+              "valor": 0.5
+            }
+          },
+          "disparador": "AL_EJECUTAR_CARTA",
+          "duracion": "jugada",
+          "turnos": null,
+          "recurrente": false,
+          "condicion": null
+        },
+        {
+          "accion_id": "AFECTAR_DISPAROS",
+          "parametros": {
+            "objetivo": "propio",
+            "seleccion": "actual",
+            "operacion": "fijar",
+            "cantidad": {
+              "tipo": "fijo",
+              "valor": 6.0
+            },
+            "costo_extra": "normal"
+          },
+          "disparador": "AL_EJECUTAR_CARTA",
+          "duracion": "instantanea",
+          "turnos": null,
+          "recurrente": false,
+          "condicion": null
+        }
+      ],
+      "arte": "",
+      "categoria": "ofensiva",
+      "descripcion": "Dispara 6 veces con el 50 % del daño base del rifle por impacto.",
+      "grupo_arma": "rifle",
+      "nombre": "Disparo de cadera (R)",
+      "requisitos": [],
+      "version": 2
+    }
+  ],
+  "shooter_grafos": [
+    {
+      "_id": "5e68eea0464d4d98bb17d5d49d9fcc34",
+      "grafo": {
+        "inicio": "iniciar_mano",
+        "nodos": [
+          {
+            "id": "iniciar_mano",
+            "etiqueta": "AL_INICIAR_MANO",
+            "operacion": "iniciar_mano",
+            "tipo": "evento",
+            "x": null,
+            "y": null,
+            "parametros": {}
+          },
+          {
+            "id": "iniciar_turno",
+            "etiqueta": "AL_INICIAR_TURNO",
+            "operacion": "iniciar_turno",
+            "tipo": "evento",
+            "x": null,
+            "y": null,
+            "parametros": {}
+          },
+          {
+            "id": "revelar",
+            "etiqueta": "Cartas reveladas",
+            "operacion": "revelar",
+            "tipo": "proceso",
+            "x": null,
+            "y": null,
+            "parametros": {}
+          },
+          {
+            "id": "definiciones",
+            "etiqueta": "Obtener definiciones de ambas cartas",
+            "operacion": "definiciones",
+            "tipo": "proceso",
+            "x": null,
+            "y": null,
+            "parametros": {}
+          },
+          {
+            "id": "estados",
+            "etiqueta": "Obtener estados, pasivas y efectos pendientes",
+            "operacion": "estados",
+            "tipo": "proceso",
+            "x": null,
+            "y": null,
+            "parametros": {}
+          },
+          {
+            "id": "contexto",
+            "etiqueta": "Construir contexto de resolución",
+            "operacion": "contexto",
+            "tipo": "proceso",
+            "x": null,
+            "y": null,
+            "parametros": {}
+          },
+          {
+            "id": "al_revelar",
+            "etiqueta": "AL_REVELAR_CARTAS",
+            "operacion": "al_revelar",
+            "tipo": "evento",
+            "x": null,
+            "y": null,
+            "parametros": {}
+          },
+          {
+            "id": "aplicables",
+            "etiqueta": "Identificar acciones y efectos aplicables",
+            "operacion": "aplicables",
+            "tipo": "proceso",
+            "x": null,
+            "y": null,
+            "parametros": {}
+          },
+          {
+            "id": "hay_curaciones",
+            "etiqueta": "¿Existen curaciones?",
+            "operacion": "hay_curaciones",
+            "tipo": "decision",
+            "x": null,
+            "y": null,
+            "parametros": {}
+          },
+          {
+            "id": "curar_jugador",
+            "etiqueta": "AFECTAR_VIDA positivo del jugador",
+            "operacion": "curar_jugador",
+            "tipo": "proceso",
+            "x": null,
+            "y": null,
+            "parametros": {}
+          },
+          {
+            "id": "curar_enemigo",
+            "etiqueta": "AFECTAR_VIDA positivo del enemigo",
+            "operacion": "curar_enemigo",
+            "tipo": "proceso",
+            "x": null,
+            "y": null,
+            "parametros": {}
+          },
+          {
+            "id": "eventos_curacion",
+            "etiqueta": "Resolver eventos de curación",
+            "operacion": "eventos_curacion",
+            "tipo": "evento",
+            "x": null,
+            "y": null,
+            "parametros": {}
+          },
+          {
+            "id": "defensas",
+            "etiqueta": "Aplicar defensas y modificadores de ambas jugadas",
+            "operacion": "defensas",
+            "tipo": "proceso",
+            "x": null,
+            "y": null,
+            "parametros": {}
+          },
+          {
+            "id": "jugador",
+            "etiqueta": "Establecer ejecutor jugador",
+            "operacion": "jugador",
+            "tipo": "proceso",
+            "x": null,
+            "y": null,
+            "parametros": {}
+          },
+          {
+            "id": "seleccionada",
+            "etiqueta": "¿Tiene carta seleccionada?",
+            "operacion": "seleccionada",
+            "tipo": "decision",
+            "x": null,
+            "y": null,
+            "parametros": {}
+          },
+          {
+            "id": "antes",
+            "etiqueta": "ANTES_DE_EJECUTAR_CARTA",
+            "operacion": "antes",
+            "tipo": "evento",
+            "x": null,
+            "y": null,
+            "parametros": {}
+          },
+          {
+            "id": "siguiente_accion",
+            "etiqueta": "Obtener siguiente acción de la carta",
+            "operacion": "siguiente_accion",
+            "tipo": "proceso",
+            "x": null,
+            "y": null,
+            "parametros": {}
+          },
+          {
+            "id": "quedan",
+            "etiqueta": "¿Quedan pasos?",
+            "operacion": "quedan",
+            "tipo": "decision",
+            "x": null,
+            "y": null,
+            "parametros": {}
+          },
+          {
+            "id": "condiciones",
+            "etiqueta": "¿Cumple condiciones?",
+            "operacion": "condiciones",
+            "tipo": "decision",
+            "x": null,
+            "y": null,
+            "parametros": {}
+          },
+          {
+            "id": "resolver",
+            "etiqueta": "¿Qué corresponde resolver?",
+            "operacion": "resolver",
+            "tipo": "decision",
+            "x": null,
+            "y": null,
+            "parametros": {}
+          },
+          {
+            "id": "elemental",
+            "etiqueta": "Ejecutar acción elemental",
+            "operacion": "elemental",
+            "tipo": "proceso",
+            "x": null,
+            "y": null,
+            "parametros": {}
+          },
+          {
+            "id": "disparos",
+            "etiqueta": "Subgrafo de disparos",
+            "operacion": "disparos",
+            "tipo": "subgrafo",
+            "x": null,
+            "y": null,
+            "parametros": {}
+          },
+          {
+            "id": "repetir",
+            "etiqueta": "Resolver carta referenciada",
+            "operacion": "repetir",
+            "tipo": "subgrafo",
+            "x": null,
+            "y": null,
+            "parametros": {}
+          },
+          {
+            "id": "eventos",
+            "etiqueta": "Procesar eventos generados",
+            "operacion": "eventos",
+            "tipo": "evento",
+            "x": null,
+            "y": null,
+            "parametros": {}
+          },
+          {
+            "id": "ejecutar",
+            "etiqueta": "AL_EJECUTAR_CARTA",
+            "operacion": "ejecutar",
+            "tipo": "evento",
+            "x": null,
+            "y": null,
+            "parametros": {}
+          },
+          {
+            "id": "registrar",
+            "etiqueta": "Registrar carta ejecutada",
+            "operacion": "registrar",
+            "tipo": "proceso",
+            "x": null,
+            "y": null,
+            "parametros": {}
+          },
+          {
+            "id": "es_jugador",
+            "etiqueta": "¿El ejecutor es el jugador?",
+            "operacion": "es_jugador",
+            "tipo": "decision",
+            "x": null,
+            "y": null,
+            "parametros": {}
+          },
+          {
+            "id": "enemigo",
+            "etiqueta": "Establecer ejecutor enemigo",
+            "operacion": "enemigo",
+            "tipo": "proceso",
+            "x": null,
+            "y": null,
+            "parametros": {}
+          },
+          {
+            "id": "consolidar",
+            "etiqueta": "Consolidar daños pendientes de ambos",
+            "operacion": "consolidar",
+            "tipo": "proceso",
+            "x": null,
+            "y": null,
+            "parametros": {}
+          },
+          {
+            "id": "recibir_dano",
+            "etiqueta": "AL_RECIBIR_DAÑO",
+            "operacion": "recibir_dano",
+            "tipo": "evento",
+            "x": null,
+            "y": null,
+            "parametros": {}
+          },
+          {
+            "id": "consecuencias",
+            "etiqueta": "Resolver efectos consecuentes",
+            "operacion": "consecuencias",
+            "tipo": "evento",
+            "x": null,
+            "y": null,
+            "parametros": {}
+          },
+          {
+            "id": "descartar",
+            "etiqueta": "Descartar cartas utilizadas",
+            "operacion": "descartar",
+            "tipo": "proceso",
+            "x": null,
+            "y": null,
+            "parametros": {}
+          },
+          {
+            "id": "agotar",
+            "etiqueta": "AL_AGOTAR_MANO si corresponde",
+            "operacion": "agotar",
+            "tipo": "evento",
+            "x": null,
+            "y": null,
+            "parametros": {}
+          },
+          {
+            "id": "finalizar_turno",
+            "etiqueta": "AL_FINALIZAR_TURNO",
+            "operacion": "finalizar_turno",
+            "tipo": "evento",
+            "x": null,
+            "y": null,
+            "parametros": {}
+          },
+          {
+            "id": "limpiar",
+            "etiqueta": "Consumir usos y retirar efectos vencidos",
+            "operacion": "limpiar",
+            "tipo": "proceso",
+            "x": null,
+            "y": null,
+            "parametros": {}
+          },
+          {
+            "id": "fin_combate",
+            "etiqueta": "¿Terminó el combate?",
+            "operacion": "fin_combate",
+            "tipo": "decision",
+            "x": null,
+            "y": null,
+            "parametros": {}
+          },
+          {
+            "id": "manos_vacias",
+            "etiqueta": "¿Ambas manos vacías?",
+            "operacion": "manos_vacias",
+            "tipo": "decision",
+            "x": null,
+            "y": null,
+            "parametros": {}
+          },
+          {
+            "id": "siguiente_turno",
+            "etiqueta": "¿Se puede continuar al siguiente turno?",
+            "operacion": "siguiente_turno",
+            "tipo": "decision",
+            "x": null,
+            "y": null,
+            "parametros": {}
+          },
+          {
+            "id": "finalizar_mano",
+            "etiqueta": "AL_FINALIZAR_MANO",
+            "operacion": "finalizar_mano",
+            "tipo": "evento",
+            "x": null,
+            "y": null,
+            "parametros": {}
+          },
+          {
+            "id": "fin_tras_mano",
+            "etiqueta": "¿Terminó el combate al cerrar la mano?",
+            "operacion": "fin_tras_mano",
+            "tipo": "decision",
+            "x": null,
+            "y": null,
+            "parametros": {}
+          },
+          {
+            "id": "resultado",
+            "etiqueta": "Resultado del combate",
+            "operacion": "resultado",
+            "tipo": "fin",
+            "x": null,
+            "y": null,
+            "parametros": {}
+          },
+          {
+            "id": "mano_finalizada",
+            "etiqueta": "Mano finalizada",
+            "operacion": "mano_finalizada",
+            "tipo": "fin",
+            "x": null,
+            "y": null,
+            "parametros": {}
+          },
+          {
+            "id": "sin_jugadas",
+            "etiqueta": "Sin jugadas válidas",
+            "operacion": "sin_jugadas",
+            "tipo": "fin",
+            "x": null,
+            "y": null,
+            "parametros": {}
+          },
+          {
+            "id": "nodo_1",
+            "etiqueta": "Curación adicional",
+            "operacion": "accion",
+            "tipo": "proceso",
+            "x": null,
+            "y": null,
+            "parametros": {
+              "actor": "jugador",
+              "accion": {
+                "accion_id": "AFECTAR_VIDA",
+                "parametros": {
+                  "objetivo": "propio",
+                  "operacion": "sumar",
+                  "valor": {
+                    "tipo": "fijo",
+                    "valor": 7.0
+                  },
+                  "mitigacion": "aplicable"
+                },
+                "disparador": "AL_EJECUTAR_CARTA",
+                "duracion": "instantanea",
+                "turnos": null,
+                "recurrente": false,
+                "condicion": null
+              }
+            }
+          }
+        ],
+        "aristas": [
+          {
+            "desde": "iniciar_mano",
+            "hasta": "finalizar_mano",
+            "rama": "Vacía"
+          },
+          {
+            "desde": "iniciar_turno",
+            "hasta": "revelar",
+            "rama": null
+          },
+          {
+            "desde": "revelar",
+            "hasta": "definiciones",
+            "rama": null
+          },
+          {
+            "desde": "definiciones",
+            "hasta": "estados",
+            "rama": null
+          },
+          {
+            "desde": "estados",
+            "hasta": "contexto",
+            "rama": null
+          },
+          {
+            "desde": "contexto",
+            "hasta": "al_revelar",
+            "rama": null
+          },
+          {
+            "desde": "al_revelar",
+            "hasta": "aplicables",
+            "rama": null
+          },
+          {
+            "desde": "aplicables",
+            "hasta": "hay_curaciones",
+            "rama": null
+          },
+          {
+            "desde": "hay_curaciones",
+            "hasta": "curar_jugador",
+            "rama": "Sí"
+          },
+          {
+            "desde": "hay_curaciones",
+            "hasta": "eventos_curacion",
+            "rama": "No"
+          },
+          {
+            "desde": "curar_jugador",
+            "hasta": "curar_enemigo",
+            "rama": null
+          },
+          {
+            "desde": "curar_enemigo",
+            "hasta": "eventos_curacion",
+            "rama": null
+          },
+          {
+            "desde": "eventos_curacion",
+            "hasta": "defensas",
+            "rama": null
+          },
+          {
+            "desde": "defensas",
+            "hasta": "jugador",
+            "rama": null
+          },
+          {
+            "desde": "jugador",
+            "hasta": "seleccionada",
+            "rama": null
+          },
+          {
+            "desde": "seleccionada",
+            "hasta": "antes",
+            "rama": "Sí"
+          },
+          {
+            "desde": "seleccionada",
+            "hasta": "es_jugador",
+            "rama": "No"
+          },
+          {
+            "desde": "antes",
+            "hasta": "siguiente_accion",
+            "rama": null
+          },
+          {
+            "desde": "siguiente_accion",
+            "hasta": "quedan",
+            "rama": null
+          },
+          {
+            "desde": "quedan",
+            "hasta": "condiciones",
+            "rama": "Sí"
+          },
+          {
+            "desde": "quedan",
+            "hasta": "ejecutar",
+            "rama": "No"
+          },
+          {
+            "desde": "condiciones",
+            "hasta": "resolver",
+            "rama": "Sí"
+          },
+          {
+            "desde": "condiciones",
+            "hasta": "siguiente_accion",
+            "rama": "No"
+          },
+          {
+            "desde": "resolver",
+            "hasta": "elemental",
+            "rama": "Acción elemental"
+          },
+          {
+            "desde": "resolver",
+            "hasta": "disparos",
+            "rama": "Disparos"
+          },
+          {
+            "desde": "resolver",
+            "hasta": "repetir",
+            "rama": "Repetición de carta"
+          },
+          {
+            "desde": "elemental",
+            "hasta": "eventos",
+            "rama": null
+          },
+          {
+            "desde": "disparos",
+            "hasta": "eventos",
+            "rama": null
+          },
+          {
+            "desde": "repetir",
+            "hasta": "eventos",
+            "rama": null
+          },
+          {
+            "desde": "eventos",
+            "hasta": "siguiente_accion",
+            "rama": null
+          },
+          {
+            "desde": "ejecutar",
+            "hasta": "registrar",
+            "rama": null
+          },
+          {
+            "desde": "registrar",
+            "hasta": "es_jugador",
+            "rama": null
+          },
+          {
+            "desde": "es_jugador",
+            "hasta": "enemigo",
+            "rama": "Sí"
+          },
+          {
+            "desde": "es_jugador",
+            "hasta": "consolidar",
+            "rama": "No"
+          },
+          {
+            "desde": "enemigo",
+            "hasta": "seleccionada",
+            "rama": null
+          },
+          {
+            "desde": "consolidar",
+            "hasta": "recibir_dano",
+            "rama": null
+          },
+          {
+            "desde": "recibir_dano",
+            "hasta": "consecuencias",
+            "rama": null
+          },
+          {
+            "desde": "consecuencias",
+            "hasta": "descartar",
+            "rama": null
+          },
+          {
+            "desde": "descartar",
+            "hasta": "agotar",
+            "rama": null
+          },
+          {
+            "desde": "agotar",
+            "hasta": "finalizar_turno",
+            "rama": null
+          },
+          {
+            "desde": "finalizar_turno",
+            "hasta": "limpiar",
+            "rama": null
+          },
+          {
+            "desde": "limpiar",
+            "hasta": "fin_combate",
+            "rama": null
+          },
+          {
+            "desde": "fin_combate",
+            "hasta": "resultado",
+            "rama": "Sí"
+          },
+          {
+            "desde": "fin_combate",
+            "hasta": "manos_vacias",
+            "rama": "No"
+          },
+          {
+            "desde": "manos_vacias",
+            "hasta": "finalizar_mano",
+            "rama": "Sí"
+          },
+          {
+            "desde": "manos_vacias",
+            "hasta": "siguiente_turno",
+            "rama": "No"
+          },
+          {
+            "desde": "siguiente_turno",
+            "hasta": "iniciar_turno",
+            "rama": "Sí"
+          },
+          {
+            "desde": "siguiente_turno",
+            "hasta": "sin_jugadas",
+            "rama": "No"
+          },
+          {
+            "desde": "finalizar_mano",
+            "hasta": "fin_tras_mano",
+            "rama": null
+          },
+          {
+            "desde": "fin_tras_mano",
+            "hasta": "resultado",
+            "rama": "Sí"
+          },
+          {
+            "desde": "fin_tras_mano",
+            "hasta": "mano_finalizada",
+            "rama": "No"
+          },
+          {
+            "desde": "nodo_1",
+            "hasta": "iniciar_turno",
+            "rama": null
+          },
+          {
+            "desde": "iniciar_mano",
+            "hasta": "nodo_1",
+            "rama": "Con cartas"
+          }
+        ]
+      },
+      "nombre": "Mano de combate editable",
+      "version": 1
+    }
+  ]
+}

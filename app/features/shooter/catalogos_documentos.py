@@ -129,3 +129,26 @@ async def asegurar_catalogos(db):
     await corregir_alcance_de_cartas_base(db["shooter_cartas"])
     await corregir_recarga_rapida(db["shooter_cartas"])
     await actualizar_cartas_del_glosario(db["shooter_cartas"])
+
+
+async def insertar_catalogo_actual(db):
+    """Inserta el catálogo exportado sin reemplazar documentos editados."""
+    ruta = Path(__file__).resolve().parents[3] / "scripts/data/shooter_catalogo_actual.json"
+    datos = json.loads(ruta.read_text(encoding="utf-8"))
+    colecciones = ("shooter_armas", "shooter_efectos", "shooter_cartas", "shooter_grafos")
+    if set(datos) != set(colecciones):
+        raise ValueError("Colecciones de catálogo inválidas")
+    for nombre in colecciones:
+        documentos = datos[nombre]
+        if not isinstance(documentos, list) or any(not isinstance(d.get("_id"), str) for d in documentos):
+            raise ValueError("Identificadores de catálogo inválidos")
+    resumen = {}
+    for nombre in colecciones:
+        insertados = 0
+        for documento in datos[nombre]:
+            resultado = await db[nombre].update_one(
+                {"_id": documento["_id"]}, {"$setOnInsert": documento}, upsert=True
+            )
+            insertados += int(resultado.upserted_id is not None)
+        resumen[nombre] = {"insertados": insertados, "existentes": len(datos[nombre]) - insertados}
+    return resumen

@@ -162,9 +162,12 @@ def main(argv=None):
     parser.add_argument('--escenario', type=Path, help='Exportar configuración de una mano de prueba del perfil principal')
     parser.add_argument('--remedir-base', choices=('actual', 'maxima', 'faltante'), help='Decisión explícita para el 50%% de HP de Remedir')
     parser.add_argument('--cambio-apurado', choices=('dos-disparos', 'dano-doble'), help='Decisión explícita para daño básico × 2 de Cambio apurado')
+    parser.add_argument('--catalogo-actual', action='store_true', help='Cargar la copia del catálogo local incluido')
     parser.add_argument('--actualizar-descripciones', action='store_true', help='Con --apply actualiza solo descripciones principales existentes, sin insertar cartas ni cambiar acciones')
     parser.add_argument('--estricto', action='store_true', help='Abortar si el perfil contiene definiciones pendientes')
     args = parser.parse_args(argv)
+    if args.catalogo_actual and args.actualizar_descripciones:
+        parser.error('Elegí un solo modo de carga')
     if args.apply and not args.database:
         parser.error('--apply requiere --database o SHOOTER_SEED_MONGO_DB')
     if args.escenario and args.perfil == 'respaldo':
@@ -186,7 +189,12 @@ def main(argv=None):
         if args.apply:
             with MongoClient(args.uri, serverSelectionTimeoutMS=5000) as cliente:
                 cliente.admin.command('ping')
-                informe = (actualizar_descripciones(cliente[args.database], datos) if args.actualizar_descripciones else aplicar(cliente[args.database], documentos))
+                if args.catalogo_actual:
+                    ruta_actual = ROOT / 'scripts/data/shooter_catalogo_actual.json'
+                    contenido = json.loads(ruta_actual.read_text(encoding='utf-8'))
+                    informe = aplicar(cliente[args.database], contenido)
+                else:
+                    informe = (actualizar_descripciones(cliente[args.database], datos) if args.actualizar_descripciones else aplicar(cliente[args.database], documentos))
             print('Carga completada: ' + ', '.join(f'{k}={len(v)}' for k, v in informe.items()))
             for id in informe.get('editados_preservados', []):
                 print(f'  Preservado sin sobrescribir: {id}')

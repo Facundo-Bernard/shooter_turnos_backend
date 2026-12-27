@@ -468,7 +468,18 @@ export function montar(vista) {
     $('sim-form').addEventListener('input', clearSimulation);
     $('sim-form').addEventListener('change', clearSimulation);
     $('load-example').addEventListener('click', loadExample);
-    $('reload-catalogs').addEventListener('click', loadCatalogs);
+    $('reload-catalogs').addEventListener('click', async () => {
+        setBusy(true);
+        $('catalog-status').textContent = 'Insertando el catálogo incluido…';
+        try {
+            await request('/catalogo/cargar', {method:'POST'});
+            await loadCatalogs();
+        } catch (error) {
+            $('catalog-status').textContent = error.message;
+        } finally {
+            setBusy(false);
+        }
+    });
     opciones($('variable-field'), variables.map(([nombre], i) => [i, nombre]));
     for (const id of ['trace-hand', 'trace-turn']) {
         $(id).addEventListener('change', () => {

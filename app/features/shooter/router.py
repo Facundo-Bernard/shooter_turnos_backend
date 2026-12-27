@@ -19,7 +19,7 @@ from .simulacion import GRAFO, Simulacion, simular_mano
 from .simulacion_ejemplo import ejemplo
 from .simulacion_grafo import OPERACIONES, ValidarGrafo, NuevoGrafo, EdicionGrafo
 from .catalogo import ACCIONES, CATEGORIAS, COMPARADORES, DURACIONES
-from .catalogos_documentos import COLECCION_CATALOGOS, asegurar_catalogo
+from .catalogos_documentos import COLECCION_CATALOGOS, asegurar_catalogo, insertar_catalogo_actual
 from .definiciones import EVENTOS, VARIABLES_CONDICION, VARIABLES_NUMERICAS
 from .estados import Preview, simular
 from .schemas import Carta, CartaEdicion, CartaResultado, Efecto, EfectoEdicion, EfectoResultado
@@ -82,6 +82,14 @@ async def obtener_variables(catalogos=Depends(coleccion_catalogos)):
 
 def carta_respuesta(documento):
     return CartaResultado(id=documento["_id"], **{k: v for k, v in documento.items() if k != "_id"})
+
+
+@router.post("/catalogo/cargar")
+async def cargar_catalogo_actual(db: AsyncIOMotorDatabase = Depends(get_database)):
+    try:
+        return {"colecciones": await insertar_catalogo_actual(db)}
+    except (PyMongoError, OSError, ValueError) as error:
+        raise HTTPException(503, "No se pudo completar la carga. Podés reintentar.") from error
 
 
 @router.get("/catalogo")
