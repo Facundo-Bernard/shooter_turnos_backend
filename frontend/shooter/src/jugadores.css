@@ -1,0 +1,19 @@
+.jugadores-contenido { display: grid; grid-template-columns: minmax(180px, 240px) minmax(0, 1fr); gap: 20px; align-items: start; }
+.perfiles-guardados ul { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
+.perfiles-guardados li button { width: 100%; display: grid; gap: 4px; text-align: left; overflow-wrap: anywhere; }
+.perfiles-guardados li button[aria-pressed=true] { border-color: var(--accent); }
+.perfiles-guardados li span { font-size: .85em; color: var(--muted); }
+.perfil-editor { display: grid; gap: 16px; justify-items: start; }
+.perfil-editor h2 { margin: 0; }
+.perfil-campo { width: 100%; min-width: 0; margin: 0; padding: 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--panel); }
+.perfil-campo legend { padding: 0 6px; font-weight: 800; }
+.perfil-campos, .perfil-cartas { display: grid; gap: 12px; width: 100%; }
+.perfil-campos { grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)); }
+.perfil-campos label { display: grid; gap: 5px; }
+.perfil-cartas { grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
+.perfil-cartas .sim-add-card { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
+.perfil-cartas .sim-add-card label { display: grid; gap: 5px; flex: 1 1 150px; min-width: 0; }
+.perfil-cartas .sim-add-card select { width: 100%; }
+.perfil-cartas .sim-hand button { padding: 5px 8px; font-size: 12px; }
+.perfil-campo .sim-passives label { display: inline-flex; align-items: center; gap: 6px; }
+@media (max-width: 720px) { .jugadores-contenido { grid-template-columns: 1fr; } }

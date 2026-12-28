@@ -84,7 +84,7 @@ export function montar(vista) {
         aplicar.disabled = true;
         selector.addEventListener('change', () => { aplicar.disabled = !selector.value; });
         aplicar.addEventListener('click', () => cargarPerfil(side));
-        const controlesPerfil = element('div', undefined, 'sim-add-card');
+        const controlesPerfil = element('div', undefined, 'sim-perfil');
         controlesPerfil.append(perfil, aplicar);
         fieldset.append(controlesPerfil);
         const estadoMazo = element('p', undefined, 'sim-hint');

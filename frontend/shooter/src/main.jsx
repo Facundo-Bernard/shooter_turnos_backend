@@ -150,7 +150,9 @@ function PanelShooter() {
         {montadas.has('armas') && <Vista id="armas" className="shooter-weapons" visible={activa === 'armas'} montar={montarArmas}>
             <ArmasContenido/>
         </Vista>}
-        {montadas.has('jugadores') && <Jugadores hidden={activa !== 'jugadores'}/>}
+        {montadas.has('jugadores') && <Vista id="jugadores" visible={activa === 'jugadores'}>
+            <Jugadores/>
+        </Vista>}
         {montadas.has('items') && <Vista id="items" className="shooter-weapons" visible={activa === 'items'}>
             <ItemsContenido/>
         </Vista>}

@@ -1,6 +1,7 @@
 import React, {useEffect, useState} from 'react';
 import {request} from './api';
 import {cargarPaginas} from './catalogo';
+import './jugadores.css';
 
 const camposCombatiente = [
     ['vida', 'Vida actual', 100, Number.MIN_VALUE, 'any'],
@@ -26,7 +27,7 @@ function SeleccionCartas({titulo, ayuda, cartas, valor, limite, cambiar}) {
         [copia[indice], copia[destino]] = [copia[destino], copia[indice]];
         cambiar(copia);
     }
-    return <fieldset className="sim-participant">
+    return <fieldset className="perfil-campo">
         <legend>{titulo} ({valor.length})</legend>
         <p className="sim-hint">{ayuda}</p>
         <div className="sim-add-card">
@@ -46,7 +47,7 @@ function SeleccionCartas({titulo, ayuda, cartas, valor, limite, cambiar}) {
     </fieldset>;
 }
 
-export default function Jugadores({hidden}) {
+export default function Jugadores() {
     const [datos, setDatos] = useState(null);
     const [perfil, setPerfil] = useState(null);
     const [mensaje, setMensaje] = useState('Cargando perfiles y catálogos…');
@@ -96,19 +97,31 @@ export default function Jugadores({hidden}) {
 
     const config = perfil?.configuracion;
     const arma = datos?.armas.find(item => item.id === config?.arma_id);
-    return <section className="shooter-view shooter-weapons shooter-simulator" hidden={hidden}>
-        <p className="sim-intro">Guardá perfiles de jugadores y enemigos. Podés usar cualquiera de los dos tipos en ambos lados del simulador.</p>
-        {datos && <form className="sim-form" onSubmit={guardar}>
-            <fieldset className="sim-participant" disabled={guardando}>
-                <legend>Perfil de combate</legend>
-                <div className="sim-fields">
-                    <label className="sim-field-wide">Perfil guardado<select value={perfil.id ?? ''} onChange={e => {
-                        setPerfil(datos.perfiles.find(item => item.id === e.target.value) ?? perfilNuevo(datos.armas[0]));
-                        setMensaje('');
-                    }}>
-                        <option value="">Nuevo perfil</option>
-                        {datos.perfiles.map(item => <option key={item.id} value={item.id}>{item.nombre} · {item.tipo}</option>)}
-                    </select></label>
+    function editar(item) {
+        setPerfil(item ?? perfilNuevo(datos.armas[0]));
+        setMensaje('');
+    }
+
+    return <div className="jugadores-contenido">
+        <aside className="shooter-surface perfiles-guardados" aria-label="Perfiles guardados">
+            <h2>Perfiles guardados</h2>
+            <button type="button" className="shooter-primary" disabled={!datos || guardando} onClick={() => editar()}>
+                Nuevo perfil
+            </button>
+            {datos?.perfiles.length === 0 && <p>Todavía no hay perfiles guardados.</p>}
+            <ul>{datos?.perfiles.map(item => <li key={item.id}>
+                <button type="button" aria-pressed={perfil?.id === item.id} disabled={guardando} onClick={() => editar(item)}>
+                    <strong>{item.nombre}</strong><span>{item.tipo === 'enemigo' ? 'Enemigo' : 'Jugador'}</span>
+                </button>
+            </li>)}</ul>
+        </aside>
+        <div>
+        {datos && <form className="perfil-editor" onSubmit={guardar}>
+            <h2>{perfil.id ? `Editar ${perfil.nombre}` : 'Crear jugador o enemigo'}</h2>
+            {datos.armas.length === 0 && <p>Creá un arma en la pestaña Armas para guardar un perfil.</p>}
+            <fieldset className="perfil-campo" disabled={guardando}>
+                <legend>Datos iniciales</legend>
+                <div className="perfil-campos">
                     <label>Nombre<input required maxLength={160} value={perfil.nombre}
                         onChange={e => setPerfil({...perfil, nombre: e.target.value})}/></label>
                     <label>Tipo<select value={perfil.tipo} onChange={e => setPerfil({...perfil, tipo: e.target.value})}>
@@ -137,14 +150,15 @@ export default function Jugadores({hidden}) {
                         })}/>{item.nombre}
                     </label>)}</div>
             </fieldset>
-            <div className="sim-participants" inert={guardando}>
+            <div className="perfil-cartas" inert={guardando}>
                 <SeleccionCartas titulo="Mano preparada" ayuda="Se usa en el simulador de una mano." cartas={datos.cartas}
                     valor={config.cartas} limite={20} cambiar={cartas => cambiarConfig({cartas})}/>
                 <SeleccionCartas titulo="Mazo para combate completo" ayuda="Agregá al menos diez cartas. Si queda vacío, se sortea del catálogo." cartas={datos.cartas}
                     valor={config.mazo ?? []} limite={80} cambiar={mazo => cambiarConfig({mazo})}/>
             </div>
-            <button type="submit" className="sim-primary" disabled={guardando || !arma}>Guardar perfil</button>
+            <button type="submit" className="shooter-primary" disabled={guardando || !arma}>Guardar perfil</button>
         </form>}
         <p role="status">{mensaje}</p>
-    </section>;
+        </div>
+    </div>;
 }
