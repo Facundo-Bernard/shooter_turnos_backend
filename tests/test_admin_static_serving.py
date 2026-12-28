@@ -81,10 +81,20 @@ async def test_narrative_asset_aliases_sirven_archivos_en_espanol_e_ingles():
 @pytest.mark.asyncio
 async def test_pestanas_del_shooter_sirven_el_mismo_panel():
     async with _client() as client:
-        simulador = await client.get("/admin/shooter-simulador.html")
-        assert simulador.status_code == 200
-        assert 'id="shooter-workspace"' in simulador.text
-        for pestaña in ("armas", "mapas"):
-            respuesta = await client.get(f"/admin/shooter-{pestaña}.html")
+        panel = await client.get("/admin/juegos?seccion=shooter&tab=variables")
+        assert panel.status_code == 200
+        assert 'id="root"' in panel.text
+        assert "/admin/grafo-editor/editor.js" in panel.text
+        for anterior, destino in (
+            ("armas.html", "armas"),
+            ("mapas.html", "mapas"),
+            ("simulador.html", "simulador"),
+            ("explorar.html?mapa=abc", "mapas"),
+        ):
+            respuesta = await client.get(f"/admin/shooter-{anterior}", follow_redirects=True)
             assert respuesta.status_code == 200
-            assert respuesta.content == simulador.content
+            assert respuesta.url.params["tab"] == destino
+            assert respuesta.url.params["seccion"] == "shooter"
+            assert respuesta.content == panel.content
+            if destino == "mapas" and "explorar" in anterior:
+                assert respuesta.url.params["mapa"] == "abc"

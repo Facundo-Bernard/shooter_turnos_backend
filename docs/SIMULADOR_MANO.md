@@ -40,7 +40,7 @@ npm run build
 npm run lint
 ```
 
-Los assets compilados se guardan en `app/static/admin/grafo-editor`; Docker no necesita Node ni las dependencias de desarrollo para servirlos.
+Los assets compilados se guardan en `app/static/admin/grafo-editor`; Docker no necesita Node ni las dependencias de desarrollo para servirlos. El dashboard de administración monta `<shooter-panel>` cuando se elige Shooter. El componente vive en `frontend/shooter/src/main.jsx` y administra sus pestañas. Si se vuelve a generar el dashboard desde el repositorio del frontend, conservar ese punto de montaje y las referencias al CSS, JavaScript y sesión del Shooter en el HTML de entrada.
 
 ## Mesa visual por turnos
 

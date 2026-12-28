@@ -6,53 +6,67 @@ import Mesa from './Mesa';
 import ArmasContenido from './ArmasContenido';
 import MapasContenido from './MapasContenido';
 import SimuladorContenido from './SimuladorContenido';
+import Exploracion from './Exploracion';
+import ViewShooter from './catalogos/ViewShooter';
 import {PreferenciasGlosario, SelectorGlosario} from './PreferenciasGlosario';
 import {montar as montarArmas} from './armasControlador';
 import {montar as montarMapas} from './mapasControlador';
 import {montar as montarSimulador} from './simuladorControlador';
+import './panel.css';
 import './armas.css';
 import './mapas.css';
 import './simulador.css';
 import './style.css';
 
-const tabs = [
-    ['cartas', 'Cartas'], ['efectos', 'Efectos y pasivas'], ['acciones', 'Acciones'],
-    ['momentos', 'Momentos'], ['variables', 'Variables'],
-    ['armas', 'Armas'], ['mapas', 'Mapas'], ['simulador', 'Simulador']
+const pestañas = [
+    ['cartas', 'Cartas', 'Cartas del shooter'],
+    ['efectos', 'Efectos y pasivas', 'Efectos y pasivas'],
+    ['acciones', 'Acciones', 'Catálogo de acciones'],
+    ['momentos', 'Momentos', 'Momentos del combate'],
+    ['variables', 'Variables', 'Variables generales del combate'],
+    ['armas', 'Armas', 'Armas del shooter'],
+    ['mapas', 'Mapas', 'Mapas del shooter'],
+    ['simulador', 'Simulador', 'Simulador de Shooter'],
 ];
-const titulos = {armas:'Armas del shooter', mapas:'Mapas del shooter', simulador:'Simulador de Shooter'};
-const ruta = id => '/admin/shooter-' + id + '.html';
-const pestañaActual = () => Object.keys(titulos).find(id => window.location.pathname === ruta(id)) || 'simulador';
+const catalogos = new Set(pestañas.slice(0, 5).map(([id]) => id));
 
-function Armas({hidden}) {
+function leerRuta() {
+    const params = new URLSearchParams(window.location.search);
+    const tab = params.get('tab');
+    return {
+        tab: pestañas.some(([id]) => id === tab) ? tab : 'cartas',
+        mapa: tab === 'mapas' ? params.get('mapa') : null,
+    };
+}
+
+function ruta(tab, mapa) {
+    const params = new URLSearchParams({seccion: 'shooter', tab});
+    if (mapa) params.set('mapa', mapa);
+    return '/admin/juegos?' + params;
+}
+
+function Vista({id, visible, montar, children, className = ''}) {
     const ref = useRef(null);
-    useEffect(() => { montarArmas(ref.current); }, []);
-    return <section className="shooter-view shooter-weapons" data-shooter-view="armas" hidden={hidden} ref={ref}>
-        <ArmasContenido/>
+    useEffect(() => montar?.(ref.current), [montar]);
+    return <section className={'shooter-view ' + className} data-shooter-view={id} hidden={!visible} ref={ref}>
+        {children}
     </section>;
 }
 
-function Mapas({hidden}) {
-    const ref = useRef(null);
-    useEffect(() => { montarMapas(ref.current); }, []);
-    return <section className="shooter-view shooter-maps" data-shooter-view="mapas" hidden={hidden} ref={ref}>
-        <MapasContenido/>
-    </section>;
-}
-
-function Simulador({hidden}) {
+function Simulador({visible}) {
     const ref = useRef(null);
     const [destinos, setDestinos] = useState(null);
     useLayoutEffect(() => {
         const vista = ref.current;
-        montarSimulador(vista);
+        const desmontar = montarSimulador(vista);
         setDestinos({
-            mesa:vista.querySelector('#shooter-table'),
-            editor:vista.querySelector('#shooter-graph-editor'),
-            mano:vista.querySelector('#shooter-graph-hand'),
+            mesa: vista.querySelector('#shooter-table'),
+            editor: vista.querySelector('#shooter-graph-editor'),
+            mano: vista.querySelector('#shooter-graph-hand'),
         });
+        return desmontar;
     }, []);
-    return <section className="shooter-view shooter-weapons shooter-simulator" data-shooter-view="simulador" hidden={hidden} ref={ref}>
+    return <section className="shooter-view shooter-simulator" data-shooter-view="simulador" hidden={!visible} ref={ref}>
         <SimuladorContenido/>
         {destinos && <>
             {createPortal(<Mesa/>, destinos.mesa)}
@@ -62,52 +76,101 @@ function Simulador({hidden}) {
     </section>;
 }
 
-function PanelShooter() {
-    const [activa, setActiva] = useState(pestañaActual);
-    const [montadas, setMontadas] = useState(() => new Set([activa]));
-    const titulo = useRef(null);
-
-    function cambiar(id) {
-        setActiva(id);
-        setMontadas(anteriores => anteriores.has(id) ? anteriores : new Set([...anteriores, id]));
-    }
-
-    useEffect(() => {
-        const volver = () => cambiar(pestañaActual());
-        window.addEventListener('popstate', volver);
-        return () => window.removeEventListener('popstate', volver);
-    }, []);
-
-    useEffect(() => {
-        document.title = titulos[activa] + ' · CogniJuegos';
-        if (window.location.hash) document.getElementById(window.location.hash.slice(1))?.scrollIntoView();
-    }, [activa]);
-
-    function elegir(evento, id) {
-        if (!titulos[id] || evento.button !== 0 || evento.metaKey || evento.ctrlKey ||
-            evento.shiftKey || evento.altKey || evento.defaultPrevented) return;
-        evento.preventDefault();
-        if (id === activa) return;
-        window.history.pushState(null, '', ruta(id));
-        cambiar(id);
-        titulo.current.focus();
-    }
-
+function Cabecera({activa, explorando, elegir, titulo}) {
     return <>
-        <h1 className="shooter-page-title" tabIndex={-1} ref={titulo}>{titulos[activa]}</h1>
+        <h1 className="shooter-page-title" tabIndex={-1} ref={titulo}>
+            {explorando ? 'Exploración' : pestañas.find(([id]) => id === activa)[2]}
+        </h1>
         <nav className="shooter-tabs" aria-label="Administración del shooter">
-            {tabs.map(([id, etiqueta]) => <a
+            {pestañas.map(([id, etiqueta]) => <a
                 key={id}
-                href={titulos[id] ? ruta(id) : '/admin/juegos?seccion=shooter&tab=' + id}
+                href={ruta(id)}
                 aria-current={id === activa ? 'page' : undefined}
                 onClick={evento => elegir(evento, id)}
             >{etiqueta}</a>)}
             <SelectorGlosario/>
         </nav>
-        {montadas.has('armas') && <Armas hidden={activa !== 'armas'}/>}
-        {montadas.has('mapas') && <Mapas hidden={activa !== 'mapas'}/>}
-        {montadas.has('simulador') && <Simulador hidden={activa !== 'simulador'}/>}
     </>;
 }
 
-createRoot(document.getElementById('shooter-workspace')).render(<PreferenciasGlosario><PanelShooter/></PreferenciasGlosario>);
+function PanelShooter() {
+    const [{tab: activa, mapa}, setRuta] = useState(leerRuta);
+    const [montadas, setMontadas] = useState(() => new Set([activa]));
+    const [catalogoActivo, setCatalogoActivo] = useState(() => catalogos.has(activa) ? activa : null);
+    const titulo = useRef(null);
+    const enfocarTitulo = useRef(false);
+
+    useLayoutEffect(() => {
+        if (enfocarTitulo.current) {
+            titulo.current.focus();
+            enfocarTitulo.current = false;
+        }
+        if (window.location.hash) {
+            const destino = window.location.hash.slice(1);
+            window.requestAnimationFrame(() => document.getElementById(destino)?.scrollIntoView());
+        }
+    }, [activa, mapa]);
+
+    useEffect(() => {
+        function alNavegar() {
+            const siguiente = leerRuta();
+            setRuta(siguiente);
+            setMontadas(prev => prev.has(siguiente.tab) ? prev : new Set([...prev, siguiente.tab]));
+            if (catalogos.has(siguiente.tab)) setCatalogoActivo(siguiente.tab);
+        }
+        window.addEventListener('popstate', alNavegar);
+        return () => window.removeEventListener('popstate', alNavegar);
+    }, []);
+
+    function navegar(tab, mapaId) {
+        if (tab === activa && mapa === (mapaId ?? null)) return;
+        window.history.pushState(window.history.state, '', ruta(tab, mapaId));
+        setRuta({tab, mapa: mapaId ?? null});
+        setMontadas(prev => prev.has(tab) ? prev : new Set([...prev, tab]));
+        if (catalogos.has(tab)) setCatalogoActivo(tab);
+        enfocarTitulo.current = true;
+    }
+
+    function elegir(evento, id) {
+        if (evento.button !== 0 || evento.metaKey || evento.ctrlKey || evento.shiftKey ||
+            evento.altKey || evento.defaultPrevented) return;
+        evento.preventDefault();
+        navegar(id);
+    }
+
+    return <>
+        <Cabecera activa={activa} explorando={!!mapa} elegir={elegir} titulo={titulo}/>
+        {catalogoActivo && <Vista id="catalogos" visible={catalogos.has(activa)}>
+            <ViewShooter seccion={catalogoActivo} cargarCartas={montadas.has('cartas')}/>
+        </Vista>}
+        {montadas.has('armas') && <Vista id="armas" className="shooter-weapons" visible={activa === 'armas'} montar={montarArmas}>
+            <ArmasContenido/>
+        </Vista>}
+        {montadas.has('mapas') && <Vista id="mapas" className="shooter-maps" visible={activa === 'mapas' && !mapa}>
+            <EditorMapas navegar={navegar}/>
+        </Vista>}
+        {mapa && <Exploracion key={mapa} id={mapa} volver={evento => elegir(evento, 'mapas')} href={ruta('mapas')}/>}
+        {montadas.has('simulador') && <Simulador visible={activa === 'simulador'}/>}
+    </>;
+}
+
+function EditorMapas({navegar}) {
+    const ref = useRef(null);
+    const navegarActual = useRef(navegar);
+    useLayoutEffect(() => { navegarActual.current = navegar; }, [navegar]);
+    useEffect(() => montarMapas(ref.current, id => navegarActual.current('mapas', id)), []);
+    return <div ref={ref}><MapasContenido/></div>;
+}
+
+class ShooterPanel extends HTMLElement {
+    connectedCallback() {
+        this.root = createRoot(this);
+        this.root.render(<PreferenciasGlosario><PanelShooter/></PreferenciasGlosario>);
+    }
+
+    disconnectedCallback() {
+        this.root.unmount();
+    }
+}
+
+window.customElements.define('shooter-panel', ShooterPanel);

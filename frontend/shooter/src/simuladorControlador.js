@@ -385,10 +385,11 @@ export function montar(vista) {
         const editor = paso?.grafo === 'mano' ? window.shooterHandGraph : window.shooterGraphEditor;
         editor?.centerCurrentNode(paso?.nodo || graph?.inicio);
     }
+    const ciclo = new AbortController();
     window.addEventListener('shooter-graph-change', event => {
         graph = event.detail;
         clearSimulation();
-    });
+    }, {signal: ciclo.signal});
     function showResult(result, mesa = false) {
         const continuar = mesa && simulation;
         const posicion = current;
@@ -506,12 +507,13 @@ export function montar(vista) {
             if (!window.shooterGraphEditor?.setGraph) await new Promise((resolve,reject) => {
                 const listo=()=>{clearTimeout(timer);resolve();};
                 const timer=setTimeout(()=>{window.removeEventListener('shooter-editor-ready',listo);reject(Error('No se pudo cargar el editor. Recargá la página.'));},15000);
-                window.addEventListener('shooter-editor-ready',listo,{once:true});
+                window.addEventListener('shooter-editor-ready',listo,{once:true, signal:ciclo.signal});
             });
             graph = await request('/simulador/grafo');
-            window.shooterGraphEditor.setGraph(graph);
+            if (!ciclo.signal.aborted) window.shooterGraphEditor.setGraph(graph);
         }
         catch (error) { $('sim-status').textContent = error.message; }
-        await loadCatalogs();
+        if (!ciclo.signal.aborted) await loadCatalogs();
     })();
+    return () => ciclo.abort();
 }

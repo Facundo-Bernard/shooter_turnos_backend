@@ -1,6 +1,6 @@
 import {shooterMapasApi} from "../../../app/static/admin/shooter-mapas-api.js";
 
-export function montar(vista) {
+export function montar(vista, abrirMapa) {
     const COLORS = { empty: "#08090c", white: "#008acb", gray: "#ff953d", start: "#27c46b", end: "#ef4545" };
     const $ = id => vista.querySelector("#" + window.CSS.escape(id));
     const canvas = $("map");
@@ -669,7 +669,7 @@ export function montar(vista) {
         if (!generatedPaths.length) throw new Error("No se pudo conectar la entrada con la salida. Revisá el heatmap o volvé a generar.");
         const pasajes = links.flatMap((vecinos, a) => vecinos.map(index).filter(b => b > a).map(b => [a, b]));
         const mapa = await shooterMapasApi("/mapas", {heatmap_id: heatmap.id, entrada: index(entry), salida: index(exit), pasajes});
-        window.location.assign(`/admin/shooter-explorar.html?mapa=${mapa.id}`);
+        if (vista.isConnected) abrirMapa(mapa.id);
     });
 
     updateLabels();

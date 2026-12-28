@@ -31,15 +31,7 @@
 .glosario-flotante strong { color: var(--glosario-color); font-weight: 800; }
 
 .shooter-tabs:has(> .selector-glosario) { position: relative; }
-.selector-glosario > summary {
-    min-height: 38px;
-    padding: 8px 12px;
-    border: 1px solid #ffffff26;
-    border-radius: 8px;
-    cursor: pointer;
-    color: #e2e8f0;
-    font: 700 14px/38px "Nunito Sans", system-ui, sans-serif;
-}
+
 .selector-glosario > summary:hover { background: #ffffff1a; }
 .selector-glosario > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .selector-glosario > summary span { color: var(--muted); }

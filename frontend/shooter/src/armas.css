@@ -1,6 +1,14 @@
-:where(.shooter-view[data-shooter-view="armas"]) {
-a{color:#a9ceff}form,article{background:#222730;padding:18px;border-radius:10px;margin:14px 0}
-label{display:block;margin:10px 0}input,button{font:inherit;padding:8px;border-radius:5px}
-input:not([type=file]){display:block;width:100%;box-sizing:border-box;background:#15191f;color:#fff;border:1px solid #555}
-button{cursor:pointer}img{max-width:180px;max-height:130px;object-fit:contain}#status{color:#ffcf80}
-}
+.shooter-weapons form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 20px; }
+.shooter-weapons form > :is(:first-child, label:has(input[type=file]), p) { grid-column: 1 / -1; }
+.shooter-weapons label { font-size: 14px; font-weight: 700; }
+.shooter-weapons input { display: block; width: 100%; margin-top: 6px; }
+.shooter-weapons input::file-selector-button { padding: 8px 12px; margin-right: 10px; background: var(--panel2); color: var(--text); border: 1px solid var(--border); border-radius: 8px; cursor: pointer; }
+.shooter-weapons h2 { margin: 24px 0 12px; }
+.shooter-weapons article { margin-bottom: 12px; }
+.shooter-weapons article h3 { font-weight: 800; }
+.shooter-weapons article p { margin: 6px 0 12px; color: var(--muted); }
+.shooter-weapons img { max-width: 180px; max-height: 130px; object-fit: contain; }
+.shooter-weapons article img { margin-bottom: 12px; }
+.shooter-weapons #status { margin-top: 10px; color: var(--accent); }
+.shooter-weapons #status:empty { display: none; }
+@media (max-width: 600px) { .shooter-weapons form { grid-template-columns: 1fr; } }
