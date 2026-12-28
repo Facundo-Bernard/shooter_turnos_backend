@@ -58,6 +58,9 @@ function conexion(origen, destino, indice, alto) {
 export default function DiagramaNodos({grafo, seleccionado, onSeleccionar, activo, visitados, etiqueta = 'Diagrama de nodos del shooter'}) {
     const flecha = useId().replace(/[^a-zA-Z0-9_-]/g, '');
     const lienzo = useRef(null);
+    const arrastre = useRef(null);
+    const [arrastrando, setArrastrando] = useState(false);
+    const [ampliado, setAmpliado] = useState(false);
     const [zoom, setZoom] = useState(1);
     const {posiciones, ancho, alto} = useMemo(() => disposicion(grafo), [grafo]);
     const nodos = new Map(grafo.nodos.map(n => [n.id, n]));
@@ -68,6 +71,44 @@ export default function DiagramaNodos({grafo, seleccionado, onSeleccionar, activ
     useLayoutEffect(() => {
         centrarEnLienzo(lienzo.current, seleccionado || grafo.inicio);
     }, [seleccionado, grafo.inicio, zoom]);
+
+    function iniciarArrastre(evento) {
+        if (!evento.isPrimary || evento.button !== 0) return;
+        const area = evento.currentTarget;
+        const rect = area.getBoundingClientRect();
+        arrastre.current = null;
+        if (evento.clientX >= rect.left + area.clientLeft + area.clientWidth ||
+            evento.clientY >= rect.top + area.clientTop + area.clientHeight) return;
+        arrastre.current = {
+            id: evento.pointerId, x: evento.clientX, y: evento.clientY,
+            izquierda: area.scrollLeft, arriba: area.scrollTop, movido: false,
+        };
+    }
+
+    function desplazar(evento) {
+        const gesto = arrastre.current;
+        if (gesto?.id !== evento.pointerId || !(evento.buttons & 1)) return;
+        const dx = evento.clientX - gesto.x, dy = evento.clientY - gesto.y;
+        const area = evento.currentTarget;
+        if (!gesto.movido) {
+            if (Math.hypot(dx, dy) < 5) return;
+            gesto.movido = true;
+            area.setPointerCapture(evento.pointerId);
+            setArrastrando(true);
+        }
+        area.scrollLeft = gesto.izquierda - dx;
+        area.scrollTop = gesto.arriba - dy;
+    }
+
+    function finalizarArrastre(evento) {
+        if (arrastre.current?.id !== evento.pointerId) return;
+        setArrastrando(false);
+    }
+
+    function evitarClicDeArrastre(evento) {
+        if (evento.detail && arrastre.current?.movido) evento.stopPropagation();
+        arrastre.current = null;
+    }
 
     function elegir(id) {
         if (id === seleccionado) centrarEnLienzo(lienzo.current, id);
@@ -101,12 +142,19 @@ export default function DiagramaNodos({grafo, seleccionado, onSeleccionar, activ
                 <button type="button" aria-label="Restablecer zoom" onClick={() => setZoom(1)}>{Math.round(zoom*100)}%</button>
                 <button type="button" aria-label="Acercar" disabled={zoom >= 1.4} onClick={() => setZoom(z => Math.min(1.4, Math.round((z+.1)*10)/10))}>+</button>
             </div>
+            <button type="button" aria-pressed={ampliado} onClick={() => setAmpliado(valor => !valor)}>
+                {ampliado ? 'Reducir vista' : 'Ampliar vista'}
+            </button>
         </div>
         <div className="ge-legend">
             {Object.entries(tipos).map(([tipo, nombre]) => <span key={tipo} data-type={tipo}>{nombre}</span>)}
-            <span className="ge-legend-help">Seleccioná un nodo para explorar sus conexiones.</span>
+            <span className="ge-legend-help">Arrastrá para recorrer el grafo. Seleccioná un nodo para ver sus conexiones.</span>
         </div>
-        <div className="ge-canvas" ref={lienzo} style={{height:`min(58vh, ${alto * zoom + 2}px, 650px)`}} role="region" aria-label={etiqueta} tabIndex={0}>
+        <div className="ge-canvas" ref={lienzo} data-ampliado={ampliado} data-arrastrando={arrastrando}
+            style={{'--ge-altura': `${alto * zoom + 2}px`}} role="region" aria-label={etiqueta} tabIndex={0}
+            onPointerDown={iniciarArrastre} onPointerMove={desplazar} onPointerUp={finalizarArrastre}
+            onPointerCancel={finalizarArrastre} onLostPointerCapture={finalizarArrastre}
+            onClickCapture={evitarClicDeArrastre}>
             <div className="ge-plane" style={{width:ancho, height:alto, zoom}}>
                 <svg width={ancho} height={alto} className="ge-lines" aria-hidden="true">
                     <defs>

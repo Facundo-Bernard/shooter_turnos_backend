@@ -14,6 +14,8 @@ from app.core.database import get_database
 from app.core.dependencies import get_current_admin
 
 from .armas import collection as coleccion_armas, resultado as arma_respuesta
+from .items import Item, ItemEdicion, ItemResultado, collection as coleccion_items, resultado as item_respuesta, nuevo_documento
+from .items_acciones import acciones_disponibles
 from .grafo_mano import GRAFO_MANO
 from .combate_simulador import Combate, CombateSimulador
 from .simulacion import GRAFO, Simulacion, simular_mano
@@ -141,6 +143,37 @@ async def editar_carta(carta_id: str, carta: CartaEdicion, cartas=Depends(colecc
         raise HTTPException(404, "Carta no encontrada")
     raise HTTPException(409, "La carta cambió desde que la abriste. Volvé a cargarla.")
 
+@router.get("/items/acciones")
+async def acciones_items():
+    return acciones_disponibles()
+
+
+@router.get("/items", response_model=list[ItemResultado])
+async def listar_items(skip: int = Query(0, ge=0), limit: int = Query(100, ge=1, le=100), items=Depends(coleccion_items)):
+    return [item_respuesta(doc) async for doc in items.find().sort([("nombre", 1), ("_id", 1)]).skip(skip).limit(limit)]
+
+
+@router.post("/items", response_model=ItemResultado, status_code=201)
+async def crear_item(item: Item, items=Depends(coleccion_items)):
+    doc = nuevo_documento(item)
+    await items.insert_one(doc)
+    return item_respuesta(doc)
+
+
+@router.put("/items/{item_id}", response_model=ItemResultado)
+async def editar_item(item_id: str, item: ItemEdicion, items=Depends(coleccion_items)):
+    doc = await items.find_one_and_update(
+        {"_id": item_id, "version": item.version},
+        {"$set": item.model_dump(exclude={"version"}), "$inc": {"version": 1}},
+        return_document=ReturnDocument.AFTER,
+    )
+    if doc is not None:
+        return item_respuesta(doc)
+    if await items.find_one({"_id": item_id}, {"_id": 1}) is None:
+        raise HTTPException(404, "Objeto no encontrado")
+    raise HTTPException(409, "El objeto cambió desde que lo abriste. Volvé a cargarlo.")
+
+
 @router.get("/efectos", response_model=list[EfectoResultado])
 async def listar_efectos(efectos=Depends(coleccion_efectos)):
     return [efecto_respuesta(documento) async for documento in efectos.find().sort([("nombre", 1), ("_id", 1)])]
@@ -213,6 +246,19 @@ async def ejecutar_simulador_completo(
 
 
 async def resolver_simulador(solicitud, cartas, armas, efectos):
+    ids_items = set(solicitud.jugador.items) | set(solicitud.enemigo.items)
+    ofrece_items = isinstance(solicitud, CombateSimulador) and solicitud.modo_juego == "items"
+    items_simulacion = {}
+    if ids_items or ofrece_items:
+        items = get_database()["shooter_items"]
+        filtro = {} if ofrece_items else {"_id": {"$in": list(ids_items)}}
+        try:
+            items_simulacion = {d["_id"]: item_respuesta(d) async for d in items.find(filtro)}
+        except PyMongoError as error:
+            raise HTTPException(503, "Catálogo temporalmente no disponible") from error
+        faltantes = ids_items - items_simulacion.keys()
+        if faltantes:
+            raise HTTPException(422, "Objetos desconocidos: " + ", ".join(sorted(faltantes)))
     if solicitud.ejemplo:
         datos = ejemplo()
         cartas_mano = {c.id: c for c in datos["cartas"]}
@@ -226,18 +272,21 @@ async def resolver_simulador(solicitud, cartas, armas, efectos):
             efectos_mano = {d["_id"]: efecto_respuesta(d) async for d in efectos.find()}
         except PyMongoError as error:
             raise HTTPException(503, "Catálogo temporalmente no disponible") from error
-    firma = hashlib.sha256(json.dumps({
+    catalogo_firma = {
         "cartas": {k:v.model_dump() for k,v in cartas_mano.items()},
         "armas": {k:v.model_dump() for k,v in armas_mano.items()},
         "efectos": {k:v.model_dump() for k,v in efectos_mano.items()},
-    }, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+    }
+    if items_simulacion:
+        catalogo_firma["items"] = {k:v.model_dump() for k,v in items_simulacion.items()}
+    firma = hashlib.sha256(json.dumps(catalogo_firma, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
     if solicitud.firma_catalogo and solicitud.firma_catalogo != firma:
         raise HTTPException(409, "El catálogo cambió. Iniciá otra mesa para usar las definiciones actualizadas.")
     try:
         if isinstance(solicitud, CombateSimulador):
-            resultado = Combate(solicitud, cartas_mano, armas_mano, efectos_mano).ejecutar()
+            resultado = Combate(solicitud, cartas_mano, armas_mano, efectos_mano, items=items_simulacion).ejecutar()
         else:
-            resultado = simular_mano(solicitud, cartas_mano, armas_mano, efectos_mano)
+            resultado = simular_mano(solicitud, cartas_mano, armas_mano, efectos_mano, items=items_simulacion)
         resultado["firma_catalogo"] = firma
         return resultado
     except ValueError as error:

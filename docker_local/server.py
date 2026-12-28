@@ -49,7 +49,7 @@ async def lifespan(_app):
     try:
         db = get_database()
         if await db.shooter_cartas.find_one({}, {"_id": 1}) is None or await db.shooter_armas.find_one({}, {"_id": 1}) is None:
-            await insertar_catalogo_actual(db)
+            await insertar_catalogo_actual(db, incluir_items=False)
             logger.info("Catálogo inicial del Shooter cargado")
         await asegurar_catalogos(db)
         logger.info("Panel local: http://127.0.0.1:%d/admin/juegos", puerto)

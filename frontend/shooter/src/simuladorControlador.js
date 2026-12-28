@@ -3,7 +3,7 @@ export function montar(vista) {
     const api = '/api/admin/shooter';
     const sides = ['jugador', 'enemigo'];
     const hand = {jugador: [], enemigo: []};
-    let catalogs = {cartas: [], armas: [], pasivas: []};
+    let catalogs = {cartas: [], armas: [], pasivas: [], items: []};
     let graph = null;
     let simulation = null;
     let current = -1;
@@ -13,7 +13,8 @@ export function montar(vista) {
         ['Vida', s => s.vida], ['Vida máxima', s => s.vida_maxima],
         ['Arma equipada', s => s.arma_mostrada === false ? 'Sin arma' : s.arma_nombre],
         ['Daño base', s => s.arma_mostrada === false ? null : s.arma_activa?.dano_base],
-        ['Daño pendiente', s => s.dano_pendiente], ['Munición', s => s.arma_mostrada === false ? null : s.municion],
+        ['Daño pendiente', s => s.dano_pendiente], ['Daño diferido', s => s.dano_diferido],
+        ['Munición', s => s.arma_mostrada === false ? null : s.municion],
         ['Capacidad', s => s.arma_mostrada === false ? null : s.capacidad], ['Munición por arma', s => s.municion_por_arma],
         ['Precisión', s => s.precision], ['Penetración', s => s.penetracion],
         ['Resistencia', s => s.resistencia], ['Mitigación', s => s.mitigacion],
@@ -119,11 +120,30 @@ export function montar(vista) {
         const passives = element('div', undefined, 'sim-passives');
         passives.id = `${side}-passives`;
         fieldset.append(passives);
+        const contador = element('h3', 'Ítems equipados');
+        contador.id = `${side}-espacios`;
+        contador.setAttribute('aria-live', 'polite');
+        fieldset.append(contador);
+        const items = element('div', undefined, 'sim-passives');
+        items.id = `${side}-items`;
+        items.addEventListener('change', () => contarEspacios(side));
+        fieldset.append(items);
         $('participants').append(fieldset);
         $(`${side}-arma`).addEventListener('change', () => {
             const weapon = catalogs.armas.find(item => item.id === $(`${side}-arma`).value);
             if (weapon) $(`${side}-municion`).value = weapon.balas_base;
         });
+    }
+    function contarEspacios(side) {
+        const inputs = [...$(`${side}-items`).querySelectorAll('input')];
+        const seleccion = inputs.filter(input => input.checked);
+        const capacidad = seleccion.reduce((total, input) => total + Number(input.dataset.extra), 4);
+        const exceso = seleccion.length > capacidad ? ' · Quitá ítems para continuar' : '';
+        $(`${side}-espacios`).textContent = `Ítems equipados · ${seleccion.length}/${capacidad}${exceso}`;
+        for (const input of inputs) {
+            input.disabled = !input.checked && seleccion.length >= capacidad && !Number(input.dataset.extra);
+            input.setCustomValidity(input.checked && exceso ? 'Excediste los espacios de ítems.' : '');
+        }
     }
     function renderHand(side) {
         clearSimulation();
@@ -188,6 +208,21 @@ export function montar(vista) {
                 $(`${side}-passives`).append(label);
             }
             if (!catalogs.pasivas.length) $(`${side}-passives`).append(element('span', 'Sin pasivas en este catálogo.', 'sim-hint'));
+            const items = $(`${side}-items`);
+            items.replaceChildren();
+            for (const item of catalogs.items || []) {
+                const label = element('label', item.idacciones?.length ? item.nombre : `${item.nombre} · Por definir`);
+                label.title = item.descripcion || '';
+                const input = element('input');
+                input.type = 'checkbox';
+                input.value = item.id;
+                input.dataset.extra = item.idacciones?.includes('ESPACIOS_EXTRA') ? item.parametros?.ESPACIOS_EXTRA?.cantidad ?? 2 : 0;
+                input.checked = (configuration?.[side]?.items || []).includes(item.id);
+                label.prepend(input);
+                items.append(label);
+            }
+            if (!catalogs.items?.length) items.append(element('span', 'Sin ítems en este catálogo.', 'sim-hint'));
+            contarEspacios(side);
             hand[side] = [...(configuration?.[side]?.cartas || [])];
             if (configuration?.[side]) {
                 const config = configuration[side];
@@ -219,12 +254,15 @@ export function montar(vista) {
     }
     async function loadCatalogs() {
         const anterior = !isExample && graph ? configuration() : null;
+        const equipados = Object.fromEntries(sides.map(side => [side,
+            [...$(`${side}-items`).querySelectorAll('input:checked')].map(input => input.value)]));
         setBusy(true);
         $('catalog-status').textContent = 'Cargando catálogos…';
         try {
-            const [cards, weapons, effects] = await Promise.all([listAll('/cartas'), listAll('/armas'), request('/efectos')]);
-            catalogs = {cartas: cards, armas: weapons, pasivas: effects.filter(item => item.tipo === 'pasiva')};
+            const [cards, weapons, effects, items] = await Promise.all([listAll('/cartas'), listAll('/armas'), request('/efectos'), listAll('/items')]);
+            catalogs = {cartas: cards, armas: weapons, pasivas: effects.filter(item => item.tipo === 'pasiva'), items};
             const preparacion = window.shooterCatalog.prepararCatalogo(catalogs, anterior);
+            if (preparacion) for (const side of sides) preparacion[side].items = equipados[side].filter(id => items.some(item => item.id === id));
             isExample = false;
             populateCatalogs(preparacion);
             $('catalog-status').textContent = `${cards.length} cartas · ${weapons.length} armas · ${catalogs.pasivas.length} pasivas. ${!cards.length || !weapons.length ? 'Podés cargar el ejemplo aislado o crear contenido en las pestañas Cartas y Armas.' : `Manos preparadas: ${hand.jugador.filter(Boolean).length} cartas para el jugador 1 y ${hand.enemigo.length} para el jugador 2. Se preservaron las cartas elegidas que siguen guardadas.`}`;
@@ -237,7 +275,7 @@ export function montar(vista) {
         $('catalog-status').textContent = 'Cargando ejemplo aislado…';
         try {
             const example = await request('/simulador/ejemplo');
-            catalogs = {cartas: example.cartas, armas: example.armas, pasivas: example.pasivas};
+            catalogs = {cartas: example.cartas, armas: example.armas, pasivas: example.pasivas, items: catalogs.items || []};
             isExample = true;
             populateCatalogs(example.configuracion);
             $('catalog-status').textContent = 'Ejemplo aislado cargado. Podés cambiar el orden y los valores; no se guarda nada en tus catálogos.';
@@ -250,6 +288,8 @@ export function montar(vista) {
             cambio_arma_automatico: $('auto-weapon').checked};
         for (const side of sides) {
             config[side] = {arma_id: $(`${side}-arma`).value, cartas: hand[side].filter(Boolean), pasivas: [...$(`${side}-passives`).querySelectorAll('input:checked')].map(input => input.value)};
+            const items = [...$(`${side}-items`).querySelectorAll('input:checked')].map(input => input.value);
+            if (items.length) config[side].items = items;
             for (const key of ['vida', 'vida_maxima', 'municion', 'precision', 'penetracion', 'resistencia']) config[side][key] = Number($(`${side}-${key}`).value);
         }
         config.decisiones = [...hand.jugador];
@@ -290,6 +330,7 @@ export function montar(vista) {
             panel.append(element('p', `Vida ${state.vida} / ${state.vida_maxima}${state.arma_mostrada === false ? '' : ` · Munición ${state.municion} / ${state.capacidad}`}`));
             const base = state.arma_mostrada !== false && state.arma_activa ? ` · Daño base: ${state.arma_activa.dano_base}` : '';
             panel.append(element('p', `Arma: ${state.arma_mostrada === false ? 'Sin arma' : state.arma_nombre}${base} · Daño pendiente: ${state.dano_pendiente}`));
+            if (state.dano_diferido) panel.append(element('p', `Daño al cierre de la mano: ${state.dano_diferido}`));
             panel.append(element('p', `Mano (${state.mano.length}): ${state.mano.map(card => card.nombre).join(', ') || 'vacía'}`));
             panel.append(element('p', `Carta seleccionada: ${state.seleccionada?.nombre || 'ninguna'}`));
             panel.append(element('p', `Descarte (${state.descarte.length}): ${state.descarte.map(card => card.nombre).join(', ') || 'vacío'}`));
@@ -401,7 +442,7 @@ export function montar(vista) {
         acotarRecorrido(turno);
         $('trace-filters').hidden = false;
         $('variable-history').hidden = false;
-        const labels = {esperando_mano: 'Esperando selección de mano', esperando_jugadas: 'Esperando las jugadas del turno', victoria: 'Victoria del jugador', derrota: 'Victoria del rival', empate: 'Empate', mano_finalizada: 'Mano completada', sin_jugadas: 'Sin jugadas disponibles'};
+        const labels = {esperando_item: 'Esperando elección de ítem', esperando_mano: 'Esperando selección de mano', esperando_jugadas: 'Esperando las jugadas del turno', victoria: 'Victoria del jugador', derrota: 'Victoria del rival', empate: 'Empate', mano_finalizada: 'Mano completada', sin_jugadas: 'Sin jugadas disponibles'};
         $('sim-result').hidden = false;
         $('result-title').textContent = labels[result.resultado] || result.resultado;
         const cantidad = result.turnos_resueltos ?? (result.turnos - Number(result.resultado === 'esperando_jugadas'));
@@ -443,7 +484,7 @@ export function montar(vista) {
         $('mode-hand').setAttribute('aria-pressed', String(!completo));
         $('mode-complete').setAttribute('aria-pressed', String(completo));
         $('mode-description').textContent = completo
-            ? 'Elegí cinco de las diez cartas del mazo al inicio de cada mano. Jugá hasta resolver el combate.'
+            ? 'Elegí tu mano entre diez cartas al inicio de cada mano. Jugá hasta resolver el combate.'
             : 'Jugá la mano preparada en la mesa o resolvela automáticamente desde Preparación.';
         $('run-simulation').hidden = completo;
         $('participants').classList.toggle('sim-complete-setup', completo);

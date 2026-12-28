@@ -4,6 +4,7 @@ import {createPortal} from 'react-dom';
 import {Editor, GrafoMano} from './EditorGrafo';
 import Mesa from './Mesa';
 import ArmasContenido from './ArmasContenido';
+import ItemsContenido from './ItemsContenido';
 import MapasContenido from './MapasContenido';
 import SimuladorContenido from './SimuladorContenido';
 import Exploracion from './Exploracion';
@@ -27,6 +28,7 @@ const pestañas = [
     ['armas', 'Armas', 'Armas del shooter'],
     ['mapas', 'Mapas', 'Mapas del shooter'],
     ['simulador', 'Simulador', 'Simulador de Shooter'],
+    ['items', 'Ítems', 'Ítems del shooter'],
 ];
 const catalogos = new Set(pestañas.slice(0, 5).map(([id]) => id));
 
@@ -145,6 +147,9 @@ function PanelShooter() {
         </Vista>}
         {montadas.has('armas') && <Vista id="armas" className="shooter-weapons" visible={activa === 'armas'} montar={montarArmas}>
             <ArmasContenido/>
+        </Vista>}
+        {montadas.has('items') && <Vista id="items" className="shooter-weapons" visible={activa === 'items'}>
+            <ItemsContenido/>
         </Vista>}
         {montadas.has('mapas') && <Vista id="mapas" className="shooter-maps" visible={activa === 'mapas' && !mapa}>
             <EditorMapas navegar={navegar}/>

@@ -125,6 +125,7 @@ class Carta(Modelo):
     descripcion: Annotated[str, StringConstraints(strip_whitespace=True, max_length=2000)] = ""
     arte: Annotated[str, StringConstraints(strip_whitespace=True, max_length=2048)] = ""
     categoria: Texto
+    rareza: Annotated[int, Field(strict=True, ge=1, le=4)] | None = None
     grupo_arma: Texto | None = None
     requisitos: list[Condicion] = Field(default_factory=list, max_length=20)
     acciones: list[AccionCarta] = Field(min_length=1, max_length=50)

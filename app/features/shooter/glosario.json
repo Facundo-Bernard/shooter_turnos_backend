@@ -1,0 +1,191 @@
+{
+  "disparos-menos": {
+    "etiqueta": "Disparar N veces menos",
+    "color": "#ff9f96",
+    "significado": "Resta disparos solicitados hasta un mínimo de cero. La capacidad del cargador se conserva.",
+    "patron": "(?:dispara(?:n|r)?\\s+\\d+(?:[,.]\\d+)?\\s+ve(?:z|ces))\\s+menos",
+    "mostrar": false
+  },
+  "disparos-mas": {
+    "etiqueta": "Disparar N veces más",
+    "color": "#a6eea4",
+    "significado": "Agrega disparos a la ráfaga. Los disparos normales siguen sujetos a la munición disponible.",
+    "patron": "(?:dispara(?:n|r)?\\s+\\d+(?:[,.]\\d+)?\\s+ve(?:z|ces))\\s+más",
+    "mostrar": false
+  },
+  "gratuito": {
+    "etiqueta": "Disparos gratuitos",
+    "color": "#9af2de",
+    "significado": "Estos disparos tienen costo cero. Salen aunque el cargador esté vacío o se agote durante el ataque.",
+    "patron": "(?:dispara(?:n|r)?\\s+\\d+(?:[,.]\\d+)?\\s+ve(?:z|ces))\\s+gratis|(?:\\d+(?:[,.]\\d+)?\\s+)?disparos?\\s+gratuitos?|gratuit[oa]s?|gratis",
+    "mostrar": true
+  },
+  "disparos": {
+    "etiqueta": "Disparar N veces",
+    "color": "#ffcf85",
+    "significado": "Cantidad solicitada antes de aplicar modificadores y comprobar la munición.",
+    "patron": "(?:dispara(?:n|r)?\\s+\\d+(?:[,.]\\d+)?\\s+ve(?:z|ces))",
+    "mostrar": false
+  },
+  "stackeable": {
+    "etiqueta": "Stackeable",
+    "color": "#dcc0ff",
+    "significado": "Cada copia compatible se acumula. El efecto puede esperar su disparador o permanecer activo durante la ventana indicada.",
+    "patron": "stackeables?",
+    "mostrar": true
+  },
+  "temporal": {
+    "etiqueta": "Temporal",
+    "color": "#ffaec9",
+    "significado": "Solo vale en el turno indicado. Si se reaplica la misma acción temporal, reemplaza su instancia anterior.",
+    "patron": "temporal(?:es)?",
+    "mostrar": true
+  },
+  "multiplicar": {
+    "etiqueta": "Multiplicar",
+    "color": "#f5ba88",
+    "significado": "Multiplica la cantidad indicada. Los multiplicadores compatibles se encadenan.",
+    "patron": "dispara(?:n|r)?\\s+el doble de veces|multiplica(?:n|r)?(?:\\s+por\\s+\\d+(?:[,.]\\d+)?)?|duplica(?:n|r)?|el doble",
+    "mostrar": true
+  },
+  "sumar": {
+    "etiqueta": "Sumar",
+    "color": "#c4ed93",
+    "significado": "Agrega la cantidad indicada a la variable que se está calculando.",
+    "patron": "suma(?:n|r)?(?:\\s+\\d+(?:[,.]\\d+)?)?|añade(?:n|r)?(?:\\s+\\d+(?:[,.]\\d+)?)?",
+    "mostrar": false
+  },
+  "restar": {
+    "etiqueta": "Restar",
+    "color": "#ffac83",
+    "significado": "Quita la cantidad indicada a la variable que se está calculando.",
+    "patron": "resta(?:n|r)?(?:\\s+\\d+(?:[,.]\\d+)?)?|reduce(?:n|r)?\\s+en\\s+\\d+(?:[,.]\\d+)?",
+    "mostrar": false
+  },
+  "fijar": {
+    "etiqueta": "Fijar",
+    "color": "#eea6ff",
+    "significado": "Reemplaza el valor por el indicado. Se aplica antes de los multiplicadores, las sumas y las restas.",
+    "patron": "fija(?:n|r)?(?:\\s+en\\s+\\d+(?:[,.]\\d+)?\\s*%?)?",
+    "mostrar": false
+  },
+  "precision": {
+    "etiqueta": "Precisión por disparo",
+    "color": "#a9e7ff",
+    "significado": "Probabilidad de acertar en cada disparo. La tirada es individual y un fallo consume su costo normal.",
+    "patron": "\\d+(?:[,.]\\d+)?\\s*%\\s+de probabilidad de acierto(?:\\s+por disparo)?|precisión(?:\\s+por disparo)?",
+    "mostrar": false
+  },
+  "turno-siguiente": {
+    "etiqueta": "Turno siguiente",
+    "color": "#ffd9a3",
+    "significado": "Turno inmediatamente posterior dentro de la misma mano. El efecto vence al cerrarlo.",
+    "patron": "turno siguiente|siguiente turno",
+    "mostrar": false
+  },
+  "este-turno": {
+    "etiqueta": "Este turno",
+    "color": "#ead692",
+    "significado": "Turno de la jugada que aplica el efecto. Termina cuando se cierra ese turno.",
+    "patron": "este turno",
+    "mostrar": false
+  },
+  "proximo-ataque": {
+    "etiqueta": "Próximo ataque",
+    "color": "#b2bfff",
+    "significado": "Primera ráfaga propia con al menos un disparo real. Una ráfaga vacía conserva el efecto pendiente.",
+    "patron": "próximo ataque(?: propio)?|primer ataque propio|ese ataque",
+    "mostrar": false
+  },
+  "mano": {
+    "etiqueta": "Resto de la mano",
+    "color": "#dfb5ef",
+    "significado": "Desde la activación hasta el cierre de la mano. Al cerrar vencen también los buffs pendientes.",
+    "patron": "resto de la mano|durante la mano",
+    "mostrar": true
+  },
+  "carta-rival": {
+    "etiqueta": "Carta rival revelada",
+    "color": "#ffb7b1",
+    "significado": "Carta que el rival comprometió y reveló en el turno indicado. Pasar no revela una carta ofensiva.",
+    "patron": "carta rival revelada|rival revela una carta ofensiva|rival revela una ofensiva",
+    "mostrar": false
+  },
+  "dano-base": {
+    "etiqueta": "Daño base",
+    "color": "#ffc6a7",
+    "significado": "Valor de referencia del arma o del ataque. Se puede modificar antes de calcular el daño de cada impacto.",
+    "patron": "daño base",
+    "mostrar": false
+  },
+  "dano-impacto": {
+    "etiqueta": "Daño final por impacto",
+    "color": "#ffd4de",
+    "significado": "Daño de cada bala que acierta, con los modificadores del atacante y antes de la defensa del blanco.",
+    "patron": "daño final(?: por impacto)?|daño por impacto|por impacto",
+    "mostrar": false
+  },
+  "dano-causado": {
+    "etiqueta": "Daño causado",
+    "color": "#ffdeb8",
+    "significado": "Daño calculado después de aplicar la defensa. El historial muestra por separado la variación de vida.",
+    "patron": "daño causado",
+    "mostrar": false
+  },
+  "bloqueo": {
+    "etiqueta": "Bloquear",
+    "color": "#91d9ff",
+    "significado": "Anula el daño indicado dentro de la ventana de la carta.",
+    "patron": "bloquea(?:r|n|s)?|bloqueos?",
+    "mostrar": true
+  },
+  "mitigacion": {
+    "etiqueta": "Mitigar",
+    "color": "#a5cfff",
+    "significado": "Reduce el daño especificado. La carta indica si cambia el daño base, final o recibido.",
+    "patron": "mitiga(?:r|n)?|mitigación|reduce(?:n|r)?\\s+a la mitad",
+    "mostrar": false
+  },
+  "recargar": {
+    "etiqueta": "Llenar el cargador",
+    "color": "#90f1b8",
+    "significado": "Repone la munición del arma indicada hasta la capacidad efectiva de su cargador.",
+    "patron": "llena(?:r|n)?\\s+(?:el cargador|la munición)|recarga(?:r|n)?",
+    "mostrar": true
+  },
+  "capacidad": {
+    "etiqueta": "Capacidad del cargador",
+    "color": "#c9f2a5",
+    "significado": "Máximo efectivo de balas que admite el cargador. Aumentar la capacidad agrega espacio, sin cargar balas.",
+    "patron": "capacidad(?:\\s+(?:del cargador|de todos tus cargadores|efectiva))?",
+    "mostrar": false
+  },
+  "municion": {
+    "etiqueta": "Munición",
+    "color": "#bbe6c1",
+    "significado": "Balas disponibles en el cargador. Los disparos que tienen costo consumen munición.",
+    "patron": "munición|balas disponibles",
+    "mostrar": false
+  },
+  "equipo": {
+    "etiqueta": "Equipamiento automático",
+    "color": "#cbbdff",
+    "significado": "Al revelar, el tipo de arma de la carta determina qué arma se equipa para la jugada.",
+    "patron": "(?:equipamiento|equipo|cambio) automático",
+    "mostrar": false
+  },
+  "arma-equipada": {
+    "etiqueta": "Arma equipada",
+    "color": "#b9d4ff",
+    "significado": "Arma activa del combatiente en el momento en que se resuelve la acción.",
+    "patron": "arma equipada|arma activa",
+    "mostrar": false
+  },
+  "orden": {
+    "etiqueta": "Orden de acciones",
+    "color": "#e2dfa6",
+    "significado": "Cada línea es una acción. Se resuelven de arriba hacia abajo en el momento indicado por la carta.",
+    "patron": "orden de acciones",
+    "mostrar": false
+  }
+}

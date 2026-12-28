@@ -11,6 +11,7 @@ from .armas import ArmaResultado
 from .estados import (
     VENTANAS_SIGUIENTES, EstadoAplicado, EventoPreview, aplicar_acciones, corresponde, cumple, vencido,
 )
+from .items_acciones import ATRIBUTOS_EFECTIVOS, REGLAS_POR_EVENTO
 from .schemas import CartaResultado, EfectoResultado, Modelo, Numero, Texto
 from .simulacion_grafo import GRAFO, GRAFO_BASE, Grafo
 
@@ -31,6 +32,7 @@ class Configuracion(Modelo):
     penetracion: Proporcion = 0
     resistencia: Proporcion = 0
     pasivas: list[Texto] = Field(default_factory=list, max_length=20)
+    items: list[Texto] = Field(default_factory=list, max_length=20)
 
     @model_validator(mode="after")
     def validar(self):
@@ -38,6 +40,8 @@ class Configuracion(Modelo):
             raise ValueError("La vida supera el máximo")
         if len(set(self.pasivas)) != len(self.pasivas):
             raise ValueError("Hay pasivas repetidas")
+        if len(set(self.items)) != len(self.items):
+            raise ValueError("Hay ítems repetidos")
         return self
 
 
@@ -92,7 +96,7 @@ class Instancia:
     def vista(self):
         c = self.definicion
         return dict(id=c.id, instancia=self.instancia, nombre=c.nombre, categoria=c.categoria,
-                    grupo_arma=c.grupo_arma, descripcion=c.descripcion, arte=c.arte)
+                    grupo_arma=c.grupo_arma, rareza=c.rareza, descripcion=c.descripcion, arte=c.arte)
 
 
 @dataclass(eq=False)
@@ -197,6 +201,15 @@ class Combatiente:
     disparos: int = 0
     gratis: int = 0
     anteriores: int = 0
+    espacios: int = 4
+    tamano_mano: int = 5
+    cargadores: dict[str, int] = field(default_factory=dict)
+    expansion: int = 0
+    factor_dano: float = 1
+    diferido: float = 0
+
+    def capacidad_base(self, arma):
+        return self.cargadores.get(arma.id, arma.balas_base) + self.expansion
 
     def __post_init__(self):
         self.vida = self.config.vida or self.config.vida_maxima
@@ -221,12 +234,12 @@ class Combatiente:
         return min(1, self.ajustar(nombre, getattr(self.config, nombre, 0), arma, consumir=consumir))
 
     def capacidad(self, arma):
-        return cantidad(self.ajustar("capacidad", arma.balas_base, arma.id))
+        return cantidad(self.ajustar("capacidad", self.capacidad_base(arma), arma.id))
 
     def estado_arma_activa(self, arma=None):
         arma = arma or self.arma
-        return dict(dano_base=arma.dano_base, capacidad_maxima=arma.balas_base,
-                    capacidad_efectiva=self.capacidad(arma), municion_actual=self.balas.get(arma.id, arma.balas_base),
+        return dict(dano_base=arma.dano_base * self.factor_dano, capacidad_maxima=self.capacidad_base(arma),
+                    capacidad_efectiva=self.capacidad(arma), municion_actual=self.balas.get(arma.id, self.capacidad_base(arma)),
                     precision=self.atributo("precision", arma.id), penetracion=self.atributo("penetracion", arma.id))
 
     def vista(self):
@@ -236,7 +249,7 @@ class Combatiente:
             vida=self.vida, vida_maxima=self.config.vida_maxima, municion=activa["municion_actual"],
             capacidad=activa["capacidad_efectiva"], arma_id=self.arma.id, arma_nombre=self.arma.nombre,
             arma_activa=activa, arma_mostrada=self.arma_mostrada, municion_por_arma=dict(self.balas),
-            dano_pendiente=self.pendiente, mano=[c.vista() for c in self.mano],
+            dano_diferido=self.diferido, dano_pendiente=self.pendiente, mano=[c.vista() for c in self.mano],
             descarte=[c.vista() for c in self.descarte],
             seleccionada=self.seleccionada.vista() if self.seleccionada else None,
             estados=list(dict.fromkeys(buff.efecto.nombre for buff in efectos if buff.escucha)),
@@ -253,7 +266,7 @@ class Combatiente:
 
 
 class Motor:
-    def __init__(self, solicitud, cartas, armas, efectos):
+    def __init__(self, solicitud, cartas, armas, efectos, *, items=None):
         self.solicitud = solicitud
         self.cartas, self.armas, self.efectos = cartas, armas, efectos
         self.azar = Random(solicitud.semilla)
@@ -278,7 +291,7 @@ class Motor:
             config = getattr(solicitud, nombre)
             arma = buscar(armas, config.arma_id, "Arma")
             mano = [self.crear(id) for id in config.cartas]
-            lado = Combatiente(nombre, config, arma, mano, self.buffs)
+            lado = Combatiente(nombre, config.model_copy(), arma, mano, self.buffs)
             self.lados.append(lado)
             for id in config.pasivas:
                 pasiva = buscar(efectos, id, "Efecto")
@@ -286,6 +299,66 @@ class Motor:
                     raise ValueError(f"No es una pasiva: {id}")
                 self.buffs.programar(lado.nombre, self.estados_de(lado, pasiva))
         self.jugador, self.enemigo = self.lados
+        self.items_equipados = {
+            lado.nombre: [buscar(items or {}, id, "Ítem") for id in getattr(solicitud, lado.nombre).items]
+            for lado in self.lados
+        }
+        self.reglas_items = {}
+        self.diferir_disparos = False
+
+    def aplicar_atributos_items(self):
+        for lado in self.lados:
+            for item in self.items_equipados[lado.nombre]:
+                self.aplicar_atributos_item(lado, item)
+
+            if len(self.items_equipados[lado.nombre]) > lado.espacios:
+                raise ValueError(f"{lado.nombre} tiene solo {lado.espacios} espacios de ítems")
+            if lado.expansion or lado.cargadores:
+                capacidad = lado.capacidad_base(lado.arma)
+                if lado.config.municion is None or lado.municion == lado.arma.balas_base:
+                    lado.balas[lado.arma.id] = capacidad
+                else:
+                    lado.balas[lado.arma.id] = min(lado.municion, capacidad)
+
+    def aplicar_atributos_item(self, lado, item):
+        for id in item.idacciones:
+            accion = ATRIBUTOS_EFECTIVOS.get(id)
+            if accion is not None:
+                accion["ejecutar"](self, lado, item, **item.parametros.get(id, {}))
+                self.notas.append(f"{lado.nombre} · {item.nombre} · {accion['etiqueta']}")
+
+    def revisar_reglas_items(self):
+        for lado in self.lados:
+            for item in self.items_equipados[lado.nombre]:
+                self.registrar_reglas_item(lado, item)
+        if "AL_INICIAR_COMBATE" in self.reglas_items:
+            self.emitir("AL_INICIAR_COMBATE")
+
+    def registrar_reglas_item(self, lado, item, *, activar_inicio=False):
+        for id in item.idacciones:
+            regla = REGLAS_POR_EVENTO.get(id)
+            if regla is not None:
+                momento = regla["momento"]
+                parametros = item.parametros.get(id, {})
+                self.reglas_items.setdefault(momento, []).append((lado, item, regla, parametros))
+                if activar_inicio and momento == "AL_INICIAR_COMBATE":
+                    self.activar_regla_item(lado, item, regla, parametros, None)
+
+    def equipar_item(self, lado, item):
+        equipados = self.items_equipados[lado.nombre]
+        if len(equipados) >= lado.espacios:
+            raise ValueError(f"{lado.nombre} tiene solo {lado.espacios} espacios de ítems")
+        if any(equipado.id == item.id for equipado in equipados):
+            raise ValueError(f"Ya está equipado: {item.nombre}")
+        capacidades = {id: lado.capacidad(self.armas[id]) for id in lado.balas}
+        equipados.append(item)
+        self.notas.append(f"{lado.nombre} equipa {item.nombre}")
+        self.aplicar_atributos_item(lado, item)
+        for id, anterior in capacidades.items():
+            capacidad = lado.capacidad(self.armas[id])
+            if capacidad < anterior:
+                lado.balas[id] = min(lado.balas[id], capacidad)
+        self.registrar_reglas_item(lado, item, activar_inicio=True)
 
     def consumir(self, recurso, n=1):
         self.restantes[recurso] -= n
@@ -444,7 +517,16 @@ class Motor:
             for buff in self.buffs.escuchas(portador.nombre):
                 if buff in self.buffs.entradas:
                     self.activar(portador, buff, evento, grupos)
+        self.activar_items(momento, lado)
         self.profundidad -= 1
+
+    def activar_items(self, momento, lado, **contexto):
+        for portador, item, regla, parametros in self.reglas_items.get(momento, ()):
+            self.activar_regla_item(portador, item, regla, parametros, lado, **contexto)
+
+    def activar_regla_item(self, portador, item, regla, parametros, actor, **contexto):
+        if regla["ejecutar"](self, portador, item, actor, **parametros, **contexto):
+            self.notas.append(f"{portador.nombre} · {item.nombre} · {regla['etiqueta']}")
 
     def activar(self, lado, buff, evento, grupos):
         estado = buff.efecto
@@ -562,7 +644,7 @@ class Motor:
             lado.restaurar = None
         lado.arma_previa, lado.arma = lado.arma, nueva
         lado.arma_mostrada = True
-        lado.balas.setdefault(nueva.id, nueva.balas_base)
+        lado.balas.setdefault(nueva.id, lado.capacidad_base(nueva))
 
     def equipar_por_carta(self, lado, carta):
         if not self.solicitud.cambio_arma_automatico:
@@ -593,7 +675,7 @@ class Motor:
                 return
 
         for arma in armas:
-            antes = lado.balas.setdefault(arma.id, arma.balas_base)
+            antes = lado.balas.setdefault(arma.id, lado.capacidad_base(arma))
             if atributo == "municion":
                 lado.balas[arma.id] = cantidad(operar(antes, p["operacion"], valor))
             if p["limite"] == "normal":
@@ -613,7 +695,12 @@ class Motor:
         else:
             neto = bruto
         destino.bloqueado = max(0, bruto - neto)
-        destino.pendiente = operar(destino.pendiente, "sumar", neto)
+        if arma_origen is not None and self.diferir_disparos:
+            destino.diferido = operar(destino.diferido, "sumar", neto)
+        else:
+            destino.pendiente = operar(destino.pendiente, "sumar", neto)
+            if neto and origen is not destino:
+                self.activar_items("AL_CAUSAR_DANO", origen, dano=neto)
         if destino.bloqueado:
             self.emitir("AL_BLOQUEAR", destino)
         if neto:
@@ -662,7 +749,7 @@ class Motor:
         reporte.update(arma=arma.nombre, arma_id=arma.id, capacidad=lado.capacidad(arma),
                        municion_antes=lado.municion)
         hechos = aciertos = 0
-        total = reporte["disparos_base"] = lado.disparos
+        total = lado.disparos
         efectos = sorted(self.buffs.activos(lado, "disparos", arma.id), key=prioridad)
         for buff in efectos:
             parametros = buff.efecto.accion.parametros
@@ -674,6 +761,9 @@ class Motor:
             lado.gratis = min(lado.gratis, siguiente)
             total = siguiente
         lado.disparos = total
+        if total:
+            self.activar_items("AL_PREPARAR_RAFAGA", lado, reporte=reporte)
+            total = lado.disparos
         reporte["solicitados"] = total
         indice = 0
         normales = total - lado.gratis
@@ -704,7 +794,7 @@ class Motor:
             if impacto:
                 aciertos += 1
                 self.emitir("AL_IMPACTAR", lado)
-                base = lado.ajustar("base", arma.dano_base, arma.id, consumir=True)
+                base = lado.ajustar("base", arma.dano_base * lado.factor_dano, arma.id, consumir=True)
                 bruto = lado.ajustar("final", base, arma.id, consumir=True)
                 neto = self.dano(lado, self.rival(lado), bruto, arma_origen=arma.id)
             reporte["balas"].append(dict(impacto=impacto, costo=costo, dano_bruto=bruto, dano_neto=neto))
@@ -1067,6 +1157,11 @@ class Motor:
             return self.solicitud.interactiva or self.hubo_jugada or self.turno <= len(self.solicitud.decisiones)
         elif nodo == "finalizar_mano":
             self.emitir("AL_FINALIZAR_MANO")
+            for lado in self.lados:
+                if lado.diferido:
+                    lado.pendiente = operar(lado.pendiente, "sumar", lado.diferido)
+                    self.activar_items("AL_CAUSAR_DANO", self.rival(lado), dano=lado.diferido)
+                    lado.diferido = 0
             self.consecuencias()
             self.cerrar_buffs_de_mano()
         elif nodo == "resultado":
@@ -1170,6 +1265,8 @@ class Motor:
         return self.resultado
 
     def ejecutar(self):
+        self.aplicar_atributos_items()
+        self.revisar_reglas_items()
         inicial = self.foto()
         self.ejecutar_hasta_pausa()
         return dict(semilla=self.solicitud.semilla, resultado=self.resultado, turnos=self.turno,
@@ -1185,5 +1282,5 @@ def es_tiro(estado):
 
 
 def simular_mano(solicitud: Simulacion, cartas: dict[str, CartaResultado], armas: dict[str, ArmaResultado],
-                 efectos: dict[str, EfectoResultado]) -> dict:
-    return Motor(solicitud, cartas, armas, efectos).ejecutar()
+                 efectos: dict[str, EfectoResultado], *, items=None) -> dict:
+    return Motor(solicitud, cartas, armas, efectos, items=items).ejecutar()

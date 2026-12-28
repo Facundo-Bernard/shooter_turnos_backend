@@ -2490,5 +2490,220 @@
     }
   ],
   "shooter_heatmaps": [],
-  "shooter_mapas": []
+  "shooter_mapas": [],
+  "shooter_items": [
+    {
+      "_id": "item_espacios_extra",
+      "nombre": "Mochila",
+      "descripcion": "Aumenta los espacios para llevar ítems.",
+      "rareza": "",
+      "imagen": "/admin/items/backpack.svg",
+      "idacciones": [
+        "ESPACIOS_EXTRA"
+      ],
+      "parametros": {
+        "ESPACIOS_EXTRA": {
+          "cantidad": 2
+        }
+      },
+      "version": 1
+    },
+    {
+      "_id": "item_expandir_cargadores",
+      "nombre": "Cargador ampliado",
+      "descripcion": "Amplía todos los cargadores durante todo el combate.",
+      "rareza": "",
+      "imagen": "/admin/items/battery-plus.svg",
+      "idacciones": [
+        "EXPANDIR_CARGADORES"
+      ],
+      "parametros": {
+        "EXPANDIR_CARGADORES": {
+          "cantidad": 4
+        }
+      },
+      "version": 1
+    },
+    {
+      "_id": "item_intercambiar_cargadores",
+      "nombre": "Intercambio de cargadores",
+      "descripcion": "El rifle y la escopeta intercambian sus capacidades base.",
+      "rareza": "",
+      "imagen": "/admin/items/arrow-left-right.svg",
+      "idacciones": [
+        "INTERCAMBIAR_CARGADORES"
+      ],
+      "parametros": {},
+      "version": 1
+    },
+    {
+      "_id": "item_carta_extra",
+      "nombre": "Carta extra",
+      "descripcion": "Permite elegir más cartas en cada reparto.",
+      "rareza": "",
+      "imagen": "/admin/items/copy.svg",
+      "idacciones": [
+        "CARTA_EXTRA"
+      ],
+      "parametros": {
+        "CARTA_EXTRA": {
+          "cantidad": 1
+        }
+      },
+      "version": 1
+    },
+    {
+      "_id": "item_potencia_riesgosa",
+      "nombre": "Potencia arriesgada",
+      "descripcion": "Aumenta el daño base de tus armas y la vida actual y máxima del rival.",
+      "rareza": "",
+      "imagen": "/admin/items/swords.svg",
+      "idacciones": [
+        "POTENCIA_RIESGOSA"
+      ],
+      "parametros": {
+        "POTENCIA_RIESGOSA": {
+          "dano": 50,
+          "vida": 50
+        }
+      },
+      "version": 1
+    },
+    {
+      "_id": "item_curar_por_dano",
+      "nombre": "Robo de vida",
+      "descripcion": "Recuperás vida en proporción al daño causado al rival.",
+      "rareza": "",
+      "imagen": "/admin/items/heart-pulse.svg",
+      "idacciones": [
+        "CURAR_POR_DANO"
+      ],
+      "parametros": {
+        "CURAR_POR_DANO": {
+          "porcentaje": 50
+        }
+      },
+      "version": 1
+    },
+    {
+      "_id": "item_dano_diferido",
+      "nombre": "Daño diferido",
+      "descripcion": "Ambos reciben el daño de las armas del rival al cerrar la mano.",
+      "rareza": "",
+      "imagen": "/admin/items/hourglass.svg",
+      "idacciones": [
+        "DANO_DIFERIDO"
+      ],
+      "parametros": {},
+      "version": 1
+    },
+    {
+      "_id": "item_disparo_gratis",
+      "nombre": "Disparo adicional",
+      "descripcion": "Suma disparos gratuitos a cada ráfaga.",
+      "rareza": "",
+      "imagen": "/admin/items/zap.svg",
+      "idacciones": [
+        "DISPARO_GRATIS"
+      ],
+      "parametros": {
+        "DISPARO_GRATIS": {
+          "cantidad": 1
+        }
+      },
+      "version": 1
+    },
+    {
+      "_id": "item_oferta_rara",
+      "nombre": "Rareza alta",
+      "descripcion": "Reserva cartas de rareza alta si quedan disponibles.",
+      "rareza": "",
+      "imagen": "/admin/items/gem.svg",
+      "idacciones": [
+        "OFERTA_RARA"
+      ],
+      "parametros": {
+        "OFERTA_RARA": {
+          "cantidad": 2,
+          "minimo": 3
+        }
+      },
+      "version": 1
+    },
+    {
+      "_id": "item_oferta_color",
+      "nombre": "A todo color",
+      "descripcion": "Reserva cartas con términos a color en su descripción.",
+      "rareza": "",
+      "imagen": "/admin/items/palette.svg",
+      "idacciones": [
+        "OFERTA_COLOR"
+      ],
+      "parametros": {
+        "OFERTA_COLOR": {
+          "cantidad": 3,
+          "minimo": 3
+        }
+      },
+      "version": 1
+    },
+    {
+      "_id": "item_preferir_escopeta",
+      "nombre": "Afinidad con escopeta",
+      "descripcion": "Aumenta el peso de las cartas de escopeta en el reparto.",
+      "rareza": "",
+      "imagen": "/admin/items/crosshair.svg",
+      "idacciones": [
+        "PREFERIR_ESCOPETA"
+      ],
+      "parametros": {
+        "PREFERIR_ESCOPETA": {
+          "porcentaje": 30
+        }
+      },
+      "version": 1
+    },
+    {
+      "_id": "item_preferir_pistola",
+      "nombre": "Afinidad con pistola",
+      "descripcion": "Aumenta el peso de las cartas de pistola en el reparto.",
+      "rareza": "",
+      "imagen": "/admin/items/target.svg",
+      "idacciones": [
+        "PREFERIR_PISTOLA"
+      ],
+      "parametros": {
+        "PREFERIR_PISTOLA": {
+          "porcentaje": 30
+        }
+      },
+      "version": 1
+    },
+    {
+      "_id": "item_preferir_rifle",
+      "nombre": "Afinidad con rifle",
+      "descripcion": "Aumenta el peso de las cartas de rifle en el reparto.",
+      "rareza": "",
+      "imagen": "/admin/items/scan-line.svg",
+      "idacciones": [
+        "PREFERIR_RIFLE"
+      ],
+      "parametros": {
+        "PREFERIR_RIFLE": {
+          "porcentaje": 30
+        }
+      },
+      "version": 1
+    },
+    {
+      "_id": "item_cofre",
+      "nombre": "Mejora de cofres",
+      "descripcion": "Aumentará la probabilidad de obtener cartas de mayor rareza en cofres.",
+      "rareza": "",
+      "imagen": "/admin/items/package-open.svg",
+      "idacciones": [],
+      "parametros": {},
+      "version": 1
+    }
+  ]
 }

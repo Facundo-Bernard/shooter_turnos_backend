@@ -1,4 +1,5 @@
 import DescripcionGlosario from './DescripcionGlosario';
+import Rareza from './catalogos/Rareza';
 
 export default function SelectorMano({
     cartas,
@@ -45,7 +46,7 @@ export default function SelectorMano({
                             >
                                 {carta.arte ? <img src={carta.arte} alt="" style={{ maxWidth: '100%' }} /> : null}
                                 <small>{carta.categoria}{carta.grupo_arma && <> · {carta.grupo_arma}</>}</small>
-                                <strong>{carta.nombre}</strong>
+                                <strong>{carta.nombre} <Rareza valor={carta.rareza} /></strong>
                                 <DescripcionGlosario texto={carta.descripcion || 'Sin descripción.'} enBoton/>
                                 {marcada ? <em aria-hidden="true">Elegida</em> : null}
                             </button>

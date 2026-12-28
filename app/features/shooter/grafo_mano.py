@@ -6,7 +6,9 @@ from .simulacion_grafo import Nodo, decision
 INICIO_MANO = "inicio_combate"
 NODOS_MANO = {
     INICIO_MANO: Nodo("Inicio del combate", "pasivas_iniciales"),
-    "pasivas_iniciales": Nodo("Aplicar pasivas y condiciones", "reparto_enemigo", "evento"),
+    "pasivas_iniciales": Nodo("Aplicar pasivas y condiciones", "atributos_items", "evento"),
+    "atributos_items": Nodo("Aplicar atributos efectivos de ítems", "reglas_items", "evento"),
+    "reglas_items": Nodo("Revisar reglas por evento de ítems", "reparto_enemigo", "evento"),
     "reparto_enemigo": Nodo("Generar mano enemiga", "reparto_jugador"),
     "reparto_jugador": Nodo("Generar mano del jugador", "modificar_mano"),
     "modificar_mano": Nodo("Modificar mano mediante objetos", "turno"),

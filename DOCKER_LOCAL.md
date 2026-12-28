@@ -31,6 +31,16 @@ Cuando `backend` y `mongo` figuren como `healthy`, abrí el [panel local](http:/
 
 El puerto por defecto es `8098`. Podés comprobar el backend en [127.0.0.1:8098/health](http://127.0.0.1:8098/health). La sesión local dura ocho horas y se renueva al volver a abrir el panel. El volumen `shooter_auth` conserva su clave de firma entre reinicios.
 
+## Cargar los ítems de ejemplo
+
+La carga opcional del catálogo local incluye los ítems de `scripts/data/shooter_catalogo_actual.json`. Para previsualizar la carga, ejecutá el mismo comando con `--dry-run` y sin `--apply`.
+
+```sh
+docker compose -f compose.local.yml exec -T backend python scripts/seed_shooter_pdf.py --catalogo-actual --apply --uri mongodb://mongo:27017 --database cognijuegos_shooter_local
+```
+
+Los ítems se insertan por ID. Si ya existen, la carga conserva sus ediciones, también en el modo de restauración del catálogo.
+
 ## Detener y volver a levantar
 
 ```sh

@@ -5,6 +5,7 @@ export default memo(function SimuladorContenido() {
     <div className="sim-modes" role="group" aria-label="Modo de simulación">
         <button type="button" id="mode-hand" aria-pressed="true">Simulador de mano</button>
         <button type="button" id="mode-complete" aria-pressed="false">Simulador completo</button>
+        <div id="shooter-modo-juego"></div>
     </div>
     <p id="mode-description" className="sim-intro">Jugá la mano preparada en la mesa o resolvela automáticamente desde Preparación.</p>
     <details id="sim-setup" className="sim-setup">

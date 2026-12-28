@@ -24,7 +24,11 @@
 .ge-legend > [data-type=subgrafo]:not(.ge-legend-help)::before { background:#293e40; border-color:#779f9d; }
 .ge-legend > [data-type=fin]:not(.ge-legend-help)::before { background:#304036; border-color:#85a68f; }
 .ge-legend-help { margin-left:auto; }
-.ge-canvas { overflow:auto; height:clamp(380px, 58vh, 650px); border:1px solid var(--border); border-radius:12px; background-color:var(--bg); background-image:radial-gradient(#53677b 1px, transparent 1px); background-size:24px 24px; scrollbar-color:#667b92 var(--bg); }
+.ge-canvas { overflow:auto; height:min(58vh, var(--ge-altura), 650px); touch-action:none; cursor:grab; user-select:none; border:1px solid var(--border); border-radius:12px; background-color:var(--bg); background-image:radial-gradient(#53677b 1px, transparent 1px); background-size:24px 24px; scrollbar-color:#667b92 var(--bg); }
+.ge-canvas[data-ampliado=true] { height:82dvh; }
+.shooter-simulator .ge-canvas[data-arrastrando=true],
+.shooter-simulator .ge-canvas[data-arrastrando=true] .ge-node { cursor:grabbing; }
+.shooter-simulator .ge-navigation > button[aria-pressed=true] { border-color:var(--accent); color:var(--accent); }
 .ge-plane { position:relative; }
 .ge-lines { position:absolute; inset:0; pointer-events:none; overflow:visible; }
 .ge-lines path { stroke:#8195ab; stroke-width:1.7; fill:none; }

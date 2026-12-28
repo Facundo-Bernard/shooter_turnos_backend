@@ -12,3 +12,14 @@
 .shooter-weapons #status { margin-top: 10px; color: var(--accent); }
 .shooter-weapons #status:empty { display: none; }
 @media (max-width: 600px) { .shooter-weapons form { grid-template-columns: 1fr; } }
+
+.item-lista, .item-acciones { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr)); }
+.item-acciones { grid-column: 1 / -1; min-width: 0; }
+.item-acciones legend, .item-acciones h3 { font-weight: 800; margin-bottom: 8px; }
+.item-acciones h3 { color: var(--accent); }
+.item-acciones label { display: block; padding: 6px 0; }
+.item-acciones small { color: var(--muted); font-weight: 400; }
+.item-acciones input[type=number] { max-width: 150px; }
+.item-lista article { display: flex; flex-direction: column; align-items: start; overflow-wrap: anywhere; }
+.item-lista article img { order: -1; }
+.item-lista article button { margin-top: auto; }

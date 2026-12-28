@@ -3,6 +3,7 @@ import { request } from '../api';
 import { Boton, Panel } from '../Panel';
 import EditorCarta, { boton, conClave, nuevaAccion, quitarClave } from './EditorCarta';
 import PreviewShooter from './PreviewShooter';
+import Rareza from './Rareza';
 import { etiqueta } from './CamposShooter';
 import { ListaMomentos, ListaVariables } from './CatalogosShooter';
 
@@ -176,7 +177,7 @@ export default function ViewShooter({ seccion, cargarCartas }) {
               {cartas.slice(0, TAMANO_PAGINA).map((carta) => (
                 <li key={carta.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
                   <div>
-                    <h3 className="font-bold">{carta.nombre}</h3>
+                    <h3 className="font-bold">{carta.nombre} <Rareza valor={carta.rareza} /></h3>
                     <p className="text-sm text-slate-400">{etiqueta(carta.categoria)} · {carta.acciones.length} {carta.acciones.length === 1 ? 'acción' : 'acciones'}</p>
                   </div>
                   <button type="button" className={boton} disabled={!catalogo} aria-label={'Editar ' + carta.nombre} onClick={() => abrirEditor(carta)}>

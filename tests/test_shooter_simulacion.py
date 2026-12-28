@@ -57,6 +57,15 @@ def nodos(resultado, turno=None):
     return [paso["nodo"] for paso in resultado["pasos"] if turno is None or paso["turno"] == turno]
 
 
+def test_rareza_de_carta_opcional_y_entre_una_y_cuatro_estrellas():
+    assert carta().rareza is None
+    for valor in (None, 1, 2, 3, 4):
+        assert carta(rareza=valor).rareza == valor
+    for valor in (0, 5, 2.5, True, "3"):
+        with pytest.raises(ValidationError):
+            carta(rareza=valor)
+
+
 def test_una_mano_aplica_dano_a_ambos_y_no_reparte_otra():
     resultado = ejecutar()
     assert resultado["resultado"] == "mano_finalizada"

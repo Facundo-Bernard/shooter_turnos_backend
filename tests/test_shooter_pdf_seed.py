@@ -73,6 +73,27 @@ def test_dry_run_y_estricto_no_abren_conexion(capsys):
     assert 'No se escribió ningún documento' in capsys.readouterr().err
 
 
+def test_catalogo_actual_carga_items_solo_al_aplicar_y_preserva_ediciones(capsys):
+    db = Database()
+    opciones = ['--catalogo-actual']
+    with patch('scripts.seed_shooter_pdf.MongoClient') as client:
+        assert main(opciones + ['--dry-run']) == 0
+        client.assert_not_called()
+        assert 'shooter_items: 14 documentos validados' in capsys.readouterr().out
+        client.return_value.__enter__.return_value.__getitem__.return_value = db
+        argumentos = opciones + ['--apply', '--database', 'test']
+        assert main(argumentos) == 0
+        items = db['shooter_items'].documents
+        assert len(items) == 14
+        assert items['item_cofre']['idacciones'] == []
+        mochila = items['item_espacios_extra']
+        assert mochila['idacciones'] == ['ESPACIOS_EXTRA']
+        mochila['parametros']['ESPACIOS_EXTRA']['cantidad'] = 3
+        assert main(argumentos) == 0
+        assert len(items) == 14
+        assert mochila['parametros']['ESPACIOS_EXTRA']['cantidad'] == 3
+
+
 def test_base_destino_debe_ser_explicita(monkeypatch):
     monkeypatch.delenv('SHOOTER_SEED_MONGO_DB', raising=False)
     with pytest.raises(SystemExit):

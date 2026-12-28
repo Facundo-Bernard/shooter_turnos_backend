@@ -20,7 +20,7 @@ from pymongo import MongoClient
 from pymongo.errors import PyMongoError
 
 from app.features.shooter.armas import Arma
-from app.features.shooter.catalogos_documentos import insertar_catalogo_actual
+from app.features.shooter.catalogos_documentos import insertar_catalogo_actual, leer_catalogo_actual
 from app.features.shooter.schemas import Carta, Efecto
 
 DATA = ROOT / 'scripts/data/shooter_pdf.json'
@@ -189,23 +189,23 @@ def main(argv=None):
         datos, documentos, pendientes = cargar_catalogo(args.perfil, decisiones={'remedir_base': args.remedir_base, 'cambio_apurado': args.cambio_apurado})
         if args.verificar_pdf and hashlib.sha256(args.verificar_pdf.read_bytes()).hexdigest() != datos['fuente']['sha256']:
             raise ValueError('El PDF no coincide con la fuente de esta semilla. Revisá los datos antes de cargar.')
-        print(f"Fuente: {datos['fuente']['archivo']} · perfil {args.perfil}")
+        if args.catalogo_actual:
+            documentos = leer_catalogo_actual()
+            print("Fuente: copia del catálogo local")
+        else:
+            print(f"Fuente: {datos['fuente']['archivo']} · perfil {args.perfil}")
+            print(f'  Pendientes sin cargar: {len(pendientes)}')
+            for ficha in pendientes:
+                print(f"    - {ficha['nombre']} (p. {', '.join(map(str, ficha['paginas']))}): {ficha['motivo']}")
         for coleccion, lista in documentos.items():
             print(f'  {coleccion}: {len(lista)} documentos validados')
-        print(f'  Pendientes sin cargar: {len(pendientes)}')
-        for ficha in pendientes:
-            print(f"    - {ficha['nombre']} (p. {', '.join(map(str, ficha['paginas']))}): {ficha['motivo']}")
         if args.estricto and pendientes:
             raise ValueError('Hay definiciones pendientes. No se escribió ningún documento.')
         if args.apply:
             with MongoClient(args.uri, serverSelectionTimeoutMS=5000) as cliente:
                 cliente.admin.command('ping')
-                if args.catalogo_actual:
-                    ruta_actual = ROOT / 'scripts/data/shooter_catalogo_actual.json'
-                    contenido = json.loads(ruta_actual.read_text(encoding='utf-8'))
-                    informe = aplicar(cliente[args.database], contenido)
-                else:
-                    informe = (actualizar_descripciones(cliente[args.database], datos) if args.actualizar_descripciones else aplicar(cliente[args.database], documentos))
+                informe = (actualizar_descripciones(cliente[args.database], datos)
+                           if args.actualizar_descripciones else aplicar(cliente[args.database], documentos))
             print('Carga completada: ' + ', '.join(f'{k}={len(v)}' for k, v in informe.items()))
             for id in informe.get('editados_preservados', []):
                 print(f'  Preservado sin sobrescribir: {id}')

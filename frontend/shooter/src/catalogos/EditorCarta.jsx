@@ -157,6 +157,10 @@ export default function EditorCarta({ carta, catalogo, onChange, onSubmit, onCan
             <Entrada maxLength={160} value={carta.grupo_arma ?? ''}
               onChange={(event) => cambiarCampo('grupo_arma', event.target.value || null)} />
           </Campo>
+          <Campo titulo="Rareza (opcional)">
+            <Selector optional opciones={[1, 2, 3, 4].map(value => ({ value, label: '★'.repeat(value) }))}
+              value={carta.rareza} onChange={valor => cambiarCampo('rareza', valor ? Number(valor) : null)} />
+          </Campo>
           </>}
           <Campo titulo={efecto ? 'Imagen pequeña (URL o ruta)' : 'Arte (URL o ruta)'}>
             <Entrada maxLength={2048} value={efecto ? carta.imagen : carta.arte} onChange={(event) => cambiarCampo(efecto ? 'imagen' : 'arte', event.target.value)} />

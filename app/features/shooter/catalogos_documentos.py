@@ -7,6 +7,7 @@ from pathlib import Path
 from pymongo.errors import DuplicateKeyError
 
 from .definiciones import MOMENTOS, VARIABLES
+from .items import resultado as validar_item
 from .schemas import Carta
 
 COLECCION_CATALOGOS = "shooter_catalogos"
@@ -131,31 +132,45 @@ async def asegurar_catalogos(db):
     await actualizar_cartas_del_glosario(db["shooter_cartas"])
 
 
-async def insertar_catalogo_actual(db, *, restaurar=False):
-    """Aplica la copia local del Shooter."""
+def leer_catalogo_actual():
+    """Lee y valida la copia local antes de cualquier escritura."""
     ruta = Path(__file__).resolve().parents[3] / "scripts/data/shooter_catalogo_actual.json"
     datos = json.loads(ruta.read_text(encoding="utf-8"))
     colecciones = ("shooter_armas", "shooter_efectos", "shooter_cartas", "shooter_grafos",
-                   "shooter_catalogos", "shooter_heatmaps", "shooter_mapas")
+                   "shooter_catalogos", "shooter_heatmaps", "shooter_mapas", "shooter_items")
     if set(datos) != set(colecciones):
         raise ValueError("Colecciones de catálogo inválidas")
     for nombre in colecciones:
         documentos = datos[nombre]
         if not isinstance(documentos, list) or any(not isinstance(d.get("_id"), str) for d in documentos):
             raise ValueError("Identificadores de catálogo inválidos")
+    ids_items = set()
+    for documento in datos["shooter_items"]:
+        item = validar_item(documento)
+        if not item.id or item.id in ids_items:
+            raise ValueError(f"ID de ítem inicial vacío o duplicado: {item.id}")
+        ids_items.add(item.id)
+    return datos
+
+
+async def insertar_catalogo_actual(db, *, restaurar=False, incluir_items=True):
+    """Aplica la copia local del Shooter y agrega los ítems que falten."""
+    datos = leer_catalogo_actual()
+    if not incluir_items:
+        datos.pop("shooter_items")
     resumen = {}
-    for nombre in colecciones:
-        if restaurar:
-            for documento in datos[nombre]:
+    for nombre, documentos in datos.items():
+        if restaurar and nombre != "shooter_items":
+            for documento in documentos:
                 await db[nombre].replace_one({"_id": documento["_id"]}, documento, upsert=True)
-            eliminados = await db[nombre].delete_many({"_id": {"$nin": [d["_id"] for d in datos[nombre]]}})
-            resumen[nombre] = {"restaurados": len(datos[nombre]), "eliminados": eliminados.deleted_count}
+            eliminados = await db[nombre].delete_many({"_id": {"$nin": [d["_id"] for d in documentos]}})
+            resumen[nombre] = {"restaurados": len(documentos), "eliminados": eliminados.deleted_count}
             continue
         insertados = 0
-        for documento in datos[nombre]:
+        for documento in documentos:
             resultado = await db[nombre].update_one(
                 {"_id": documento["_id"]}, {"$setOnInsert": documento}, upsert=True
             )
             insertados += int(resultado.upserted_id is not None)
-        resumen[nombre] = {"insertados": insertados, "existentes": len(datos[nombre]) - insertados}
+        resumen[nombre] = {"insertados": insertados, "existentes": len(documentos) - insertados}
     return resumen
