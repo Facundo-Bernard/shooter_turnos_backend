@@ -1,19 +1,70 @@
-.jugadores-contenido { display: grid; grid-template-columns: minmax(180px, 240px) minmax(0, 1fr); gap: 20px; align-items: start; }
-.perfiles-guardados ul { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
-.perfiles-guardados li button { width: 100%; display: grid; gap: 4px; text-align: left; overflow-wrap: anywhere; }
-.perfiles-guardados li button[aria-pressed=true] { border-color: var(--accent); }
-.perfiles-guardados li span { font-size: .85em; color: var(--muted); }
-.perfil-editor { display: grid; gap: 16px; justify-items: start; }
-.perfil-editor h2 { margin: 0; }
-.perfil-campo { width: 100%; min-width: 0; margin: 0; padding: 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--panel); }
-.perfil-campo legend { padding: 0 6px; font-weight: 800; }
-.perfil-campos, .perfil-cartas { display: grid; gap: 12px; width: 100%; }
-.perfil-campos { grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)); }
-.perfil-campos label { display: grid; gap: 5px; }
-.perfil-cartas { grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
-.perfil-cartas .sim-add-card { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
-.perfil-cartas .sim-add-card label { display: grid; gap: 5px; flex: 1 1 150px; min-width: 0; }
-.perfil-cartas .sim-add-card select { width: 100%; }
-.perfil-cartas .sim-hand button { padding: 5px 8px; font-size: 12px; }
-.perfil-campo .sim-passives label { display: inline-flex; align-items: center; gap: 6px; }
-@media (max-width: 720px) { .jugadores-contenido { grid-template-columns: 1fr; } }
+.jugadores-contenido {
+    display: grid;
+    grid-template-columns: minmax(180px, 240px) minmax(0, 1fr);
+    gap: 16px;
+    align-items: start;
+}
+.perfiles-guardados h2, .perfil-editor h2 { margin: 0; overflow-wrap: anywhere; }
+.perfiles-guardados > button { width: 100%; margin-top: 12px; }
+.perfiles-guardados ul { list-style: none; margin: 0; padding: 0; }
+.perfiles-guardados ul:not(:empty) { margin-top: 12px; }
+.perfiles-guardados li + li { margin-top: 4px; }
+shooter-panel .perfiles-guardados li button {
+    width: 100%;
+    display: grid;
+    gap: 2px;
+    text-align: left;
+    overflow-wrap: anywhere;
+    background: transparent;
+    border-color: transparent;
+}
+shooter-panel .perfiles-guardados li button[aria-pressed=true] {
+    background: var(--panel2);
+    color: var(--accent);
+    border-color: var(--border);
+}
+.perfiles-guardados :is(p, li span), .perfil-panel p {
+    color: var(--muted);
+    font-size: 14px;
+}
+.perfil-panel { min-width: 0; }
+.perfil-editor { display: grid; gap: 20px; }
+.perfil-editor h2 { border-bottom: 1px solid var(--border); padding-bottom: 12px; }
+.perfil-campo { min-width: 0; margin: 0; padding: 0; border: 0; }
+.perfil-campo legend { padding: 0; margin-bottom: 8px; font-weight: 800; }
+.perfil-campo p, .perfil-guardar p { margin: 0; }
+.perfil-campo > p + .perfil-agregar { margin-top: 10px; }
+.perfil-campos, .perfil-cartas { display: grid; gap: 12px; }
+.perfil-campos { grid-template-columns: repeat(auto-fit, minmax(min(100%, 155px), 1fr)); }
+.perfil-campos label, .perfil-agregar label { display: grid; min-width: 0; gap: 4px; font-size: 14px; }
+.perfil-campos :is(input, select), .perfil-agregar select { min-width: 0; width: 100%; }
+.perfil-campos input[type=number] { font-variant-numeric: tabular-nums; }
+.perfil-cartas { grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr)); gap: 20px; padding-top: 16px; border-top: 1px solid var(--border); }
+.perfil-agregar { display: flex; align-items: end; gap: 8px; }
+.perfil-agregar label { flex: 1; }
+.perfil-lista-cartas { margin: 0; padding: 0; list-style: none; }
+.perfil-lista-cartas:not(:empty) { margin-top: 8px; }
+.perfil-lista-cartas li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; padding: 6px 0; border-bottom: 1px solid var(--border); }
+.perfil-nombre-carta { min-width: 0; overflow-wrap: anywhere; font-size: 14px; }
+.perfil-acciones-carta, .perfil-pasivas { display: flex; flex-wrap: wrap; gap: 6px; }
+.perfil-pasivas label { display: inline-flex; align-items: center; gap: 6px; padding: 6px 0; margin-right: 10px; }
+.perfil-guardar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding-top: 16px; border-top: 1px solid var(--border); }
+.perfil-guardar p:empty { display: none; }
+@media (max-width: 900px) { .jugadores-contenido { grid-template-columns: 1fr; } }
+.perfil-control { position: relative; min-width: 0; }
+.perfil-campos .perfil-max, .perfil-control .perfil-ayuda {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-end: 0;
+}
+.perfil-campos .perfil-max { display: inline-flex; align-items: center; gap: 4px; }
+.perfil-campos .perfil-max input { width: auto; }
+.perfil-control:has(.perfil-ayuda) label > span { padding-inline-end: 24px; }
+shooter-panel .shooter-view .perfil-ayuda button {
+    min-height: 22px;
+    min-width: 22px;
+    padding: 0;
+    border-radius: 50%;
+    color: var(--accent);
+    cursor: help;
+}

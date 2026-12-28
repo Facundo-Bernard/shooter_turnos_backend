@@ -109,6 +109,9 @@ export function montar(vista) {
             fields.append(label);
         }
         fieldset.append(fields);
+        fields.querySelector(`#${side}-municion`).addEventListener('input', event => {
+            delete event.currentTarget.dataset.maximo;
+        });
         const add = element('div', undefined, 'sim-add-card');
         const cardLabel = element('label', 'Agregar carta a la mano');
         const select = element('select');
@@ -270,6 +273,7 @@ export function montar(vista) {
         const defaults = {vida: config.vida_maxima ?? 100, vida_maxima: 100, municion: arma?.balas_base ?? 0,
             precision: 1, penetracion: 0, resistencia: 0};
         for (const [campo, valor] of Object.entries(defaults)) $(`${side}-${campo}`).value = config[campo] ?? valor;
+        $(`${side}-municion`).dataset.maximo = String(config.municion === null);
         for (const checkbox of $(`${side}-passives`).querySelectorAll('input')) {
             checkbox.checked = (config.pasivas ?? []).includes(checkbox.value);
         }
@@ -362,6 +366,9 @@ export function montar(vista) {
             if (items.length) config[side].items = items;
             if (mazos[side]) config[side].mazo = mazos[side];
             for (const key of ['vida', 'vida_maxima', 'municion', 'precision', 'penetracion', 'resistencia']) config[side][key] = Number($(`${side}-${key}`).value);
+        }
+        for (const side of sides) {
+            if ($(`${side}-municion`).dataset.maximo === 'true') config[side].municion = null;
         }
         config.decisiones = [...hand.jugador];
         return config;

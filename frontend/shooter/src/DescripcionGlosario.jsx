@@ -4,7 +4,7 @@ import {formatearDescripcion, glosario, segmentosGlosario} from './glosario';
 import {useVisibilidadGlosario} from './PreferenciasGlosario';
 import './glosario.css';
 
-function Tooltip({activo, id, alEntrar, alSalir, cerrar}) {
+function Tooltip({activo, id, alEntrar, alSalir, cerrar, definicion = glosario[activo.termino]}) {
     const flotante = useRef(null);
     useLayoutEffect(() => {
         function ubicar() {
@@ -37,7 +37,7 @@ function Tooltip({activo, id, alEntrar, alSalir, cerrar}) {
             window.removeEventListener('keydown', alTeclado);
         };
     }, [activo, cerrar]);
-    const termino = glosario[activo.termino];
+    const termino = definicion;
     return createPortal(
         <div className="glosario-flotante" role="tooltip" id={id} ref={flotante}
             style={{'--glosario-color': termino.color}} onPointerEnter={alEntrar} onPointerLeave={alSalir}>
@@ -45,6 +45,21 @@ function Tooltip({activo, id, alEntrar, alSalir, cerrar}) {
             <span>{termino.significado}</span>
         </div>, document.body,
     );
+}
+
+export function AyudaAtributo({nombre, descripcion}) {
+    const id = useId();
+    const [ancla, setAncla] = useState(null);
+    const abrir = e => setAncla(e.currentTarget);
+    const cerrar = () => setAncla(null);
+    return <span className="perfil-ayuda">
+        <button type="button" aria-label={`Ayuda sobre ${nombre}`} aria-describedby={id}
+            onFocus={abrir} onBlur={cerrar} onPointerEnter={abrir} onClick={abrir}
+            onPointerLeave={e => { if (e.currentTarget !== document.activeElement) cerrar(); }}>?</button>
+        {ancla ? <Tooltip activo={{ancla}} id={id} cerrar={cerrar}
+            definicion={{etiqueta: nombre, significado: descripcion, color: '#ecd098'}}/>
+            : <span id={id} hidden>{descripcion}</span>}
+    </span>;
 }
 
 export default function DescripcionGlosario({texto, enBoton = false}) {
