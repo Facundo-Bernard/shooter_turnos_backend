@@ -12,6 +12,7 @@ from app.core.config import settings
 
 SHOOTER_ALIASES = {
     "shooter-armas.html": "armas",
+    "shooter-jugadores.html": "jugadores",
     "shooter-mapas.html": "mapas",
     "shooter-simulador.html": "simulador",
     "shooter-explorar.html": "mapas",

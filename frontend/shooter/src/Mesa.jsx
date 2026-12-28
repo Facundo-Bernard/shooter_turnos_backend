@@ -4,6 +4,7 @@ import {request} from './api';
 import SelectorMano from './SelectorMano';
 import DetalleDisparos from './DetalleDisparos';
 import DescripcionGlosario from './DescripcionGlosario';
+import {crearHistorial, descargarHistorial, registrarOperacion} from './historialSimulacion';
 import './mesa.css';
 
 const lados = [['jugador', 'Jugador 1'], ['enemigo', 'Jugador 2']];
@@ -134,6 +135,7 @@ function Mesa({completa, activa}) {
     const [selecciones, setSelecciones] = useState([]);
     const [seleccionesItems, setSeleccionesItems] = useState([]);
     const [modoJuego, setModoJuego] = useState('normal');
+    const [historial, setHistorial] = useState(null);
     const [oferta, setOferta] = useState({jugador:[], enemigo:[]});
     const tactil = useRef(null), revision = useRef(0), suprimirClick = useRef(false);
     const ruta = completa ? '/simulador/combate' : '/simulador';
@@ -170,23 +172,29 @@ function Mesa({completa, activa}) {
             const config=window.shooterSimulator.configuration(completa);
             const opciones = completa ? {modo_juego: modoJuego, selecciones_mano: [], selecciones_items: []} : {};
             const snapshot=JSON.parse(JSON.stringify({...config,...opciones,decisiones:[],interactiva:true,jugadas:[]}));
-            const data=await request(ruta,snapshot);
-            if(version!==revision.current)return;
+            const nuevoHistorial = crearHistorial(completa ? 'combate' : 'mano');
             window.shooterSimulator.limpiarRecorrido();
+            setResultado(null);
+            setHistorial(nuevoHistorial);
+            const data = await registrarOperacion(nuevoHistorial, 'iniciar', ruta, snapshot, () => request(ruta, snapshot));
+            if(version!==revision.current)return;
             setBase({...snapshot,firma_catalogo:data.firma_catalogo});setResultado(data);setJugadas([]);setElegidas({});setTurnoExplorado('');
             setSelecciones([]);setSeleccionesItems([]);setOferta({jugador:[], enemigo:[]});
             setMensaje(nombres[data.resultado]||data.resultado);
-        } catch(e) {if(version===revision.current)setMensaje(e.message);}
+        } catch(e) {
+            if(version===revision.current)setMensaje(e.message);
+        }
         finally {window.shooterSimulator.tableBusy=false;setOcupado(false);}
     }
-    async function avanzar(mensajePendiente, {turnos = jugadas, manos = selecciones, items = seleccionesItems}) {
+    async function avanzar(operacion, mensajePendiente, {turnos = jugadas, manos = selecciones, items = seleccionesItems}) {
         const version = revision.current;
         window.shooterSimulator.tableBusy = true;
         setOcupado(true);
         setMensaje(mensajePendiente);
         try {
             const opciones = completa ? {selecciones_mano: manos, selecciones_items: items} : {};
-            const data = await request(ruta, {...base, jugadas: turnos, ...opciones});
+            const solicitud = {...base, jugadas: turnos, ...opciones};
+            const data = await registrarOperacion(historial, operacion, ruta, solicitud, () => request(ruta, solicitud));
             if (version !== revision.current) return;
             setJugadas(turnos);
             setSelecciones(manos);
@@ -209,16 +217,16 @@ function Mesa({completa, activa}) {
             enemigo: resultado.final.enemigo.mano.length ? elegidas.enemigo ?? null : null,
             enemigo_automatico: automatico,
         };
-        return avanzar('Resolviendo las dos jugadas…', {turnos: [...jugadas, jugada]});
+        return avanzar('resolver_turno', 'Resolviendo las dos jugadas…', {turnos: [...jugadas, jugada]});
     }
     function confirmarMano(jugador) {
         if (!repartiendo || ocupado || (!automatico && oferta.enemigo.length !== cantidades.enemigo)) return;
         const mano = {jugador, enemigo: automatico ? null : oferta.enemigo};
-        return avanzar('Preparando la mano…', {manos: [...selecciones, mano]});
+        return avanzar('confirmar_mano', 'Preparando la mano…', {manos: [...selecciones, mano]});
     }
     function confirmarItem(id) {
         if (!premiando || ocupado || !resultado.oferta_items.some(item => item.id === id)) return;
-        return avanzar('Aplicando el ítem…', {items: [...seleccionesItems, id]});
+        return avanzar('confirmar_item', 'Aplicando el ítem…', {items: [...seleccionesItems, id]});
     }
     const operaciones = new Map(base?.grafo.nodos.map(n => [n.id, n.operacion || n.id]));
     const turnosJugados = new Map();
@@ -256,6 +264,7 @@ function Mesa({completa, activa}) {
     return <section className="mesa" hidden={!activa} aria-label={titulo}>
         {destinoModo && createPortal(<SelectorModoJuego modo={modoJuego} ocupado={ocupado} onCambiar={setModoJuego}/>, destinoModo)}
         <div className="mesa-toolbar"><h2>{titulo}</h2><button type="button" className="sim-primary" onClick={iniciar} disabled={ocupado}>{resultado?(completa?'Reiniciar combate':'Reiniciar mesa'):(completa?'Iniciar combate':'Jugar una mano')}</button>
+            {historial && <button type="button" onClick={() => descargarHistorial(historial)} disabled={ocupado}>Descargar historial JSON</button>}
             <label><input type="checkbox" checked={automatico} disabled={ocupado} onChange={e=>{setAutomatico(e.target.checked);setElegidas(prev=>({...prev,enemigo:undefined}));}}/>Jugador 2 automático (al azar)</label>
             <a href="#sim-grafos" className="mesa-grafos-link">Ver grafos</a>
         </div>

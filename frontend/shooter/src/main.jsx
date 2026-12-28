@@ -6,6 +6,7 @@ import Mesa from './Mesa';
 import ArmasContenido from './ArmasContenido';
 import ItemsContenido from './ItemsContenido';
 import MapasContenido from './MapasContenido';
+import Jugadores from './Jugadores';
 import SimuladorContenido from './SimuladorContenido';
 import Exploracion from './Exploracion';
 import ViewShooter from './catalogos/ViewShooter';
@@ -26,6 +27,7 @@ const pestañas = [
     ['momentos', 'Momentos', 'Momentos del combate'],
     ['variables', 'Variables', 'Variables generales del combate'],
     ['armas', 'Armas', 'Armas del shooter'],
+    ['jugadores', 'Jugadores', 'Jugadores y enemigos'],
     ['mapas', 'Mapas', 'Mapas del shooter'],
     ['simulador', 'Simulador', 'Simulador de Shooter'],
     ['items', 'Ítems', 'Ítems del shooter'],
@@ -148,6 +150,7 @@ function PanelShooter() {
         {montadas.has('armas') && <Vista id="armas" className="shooter-weapons" visible={activa === 'armas'} montar={montarArmas}>
             <ArmasContenido/>
         </Vista>}
+        {montadas.has('jugadores') && <Jugadores hidden={activa !== 'jugadores'}/>}
         {montadas.has('items') && <Vista id="items" className="shooter-weapons" visible={activa === 'items'}>
             <ItemsContenido/>
         </Vista>}

@@ -1,11 +1,16 @@
+import {crearHistorial, descargarHistorial, registrarOperacion} from './historialSimulacion';
+
 export function montar(vista) {
     const $ = id => vista.querySelector("#" + window.CSS.escape(id));
     const api = '/api/admin/shooter';
     const sides = ['jugador', 'enemigo'];
     const hand = {jugador: [], enemigo: []};
+    const mazos = {jugador: null, enemigo: null};
+    let perfiles = [];
     let catalogs = {cartas: [], armas: [], pasivas: [], items: []};
     let graph = null;
     let simulation = null;
+    let historialAutomatico = null;
     let current = -1;
     let first = 0;
     let last = -1;
@@ -67,6 +72,24 @@ export function montar(vista) {
     function makeParticipant(side) {
         const fieldset = element('fieldset', undefined, 'sim-participant');
         fieldset.append(element('legend', side === 'jugador' ? 'Jugador 1' : 'Jugador 2'));
+        const perfil = element('label', 'Perfil guardado');
+        const selector = element('select');
+        selector.id = `${side}-perfil`;
+        selector.addEventListener('input', evento => evento.stopPropagation());
+        selector.addEventListener('change', evento => evento.stopPropagation());
+        perfil.append(selector);
+        const aplicar = element('button', 'Cargar perfil');
+        aplicar.type = 'button';
+        aplicar.id = `${side}-cargar-perfil`;
+        aplicar.disabled = true;
+        selector.addEventListener('change', () => { aplicar.disabled = !selector.value; });
+        aplicar.addEventListener('click', () => cargarPerfil(side));
+        const controlesPerfil = element('div', undefined, 'sim-add-card');
+        controlesPerfil.append(perfil, aplicar);
+        fieldset.append(controlesPerfil);
+        const estadoMazo = element('p', undefined, 'sim-hint');
+        estadoMazo.id = `${side}-estado-mazo`;
+        fieldset.append(estadoMazo);
         const fields = element('div', undefined, 'sim-fields');
         const definitions = [
             ['arma', 'Arma', 'select'], ['vida', 'Vida actual', 'number', 100, .01, 1000000, 'any'],
@@ -223,20 +246,7 @@ export function montar(vista) {
             }
             if (!catalogs.items?.length) items.append(element('span', 'Sin ítems en este catálogo.', 'sim-hint'));
             contarEspacios(side);
-            hand[side] = [...(configuration?.[side]?.cartas || [])];
-            if (configuration?.[side]) {
-                const config = configuration[side];
-                weaponSelect.value = config.arma_id;
-                const weapon = catalogs.armas.find(item => item.id === config.arma_id);
-                const defaults = {vida: config.vida_maxima ?? 100, vida_maxima: 100, municion: weapon?.balas_base ?? 0, precision: 1, penetracion: 0, resistencia: 0};
-                for (const key of Object.keys(defaults)) $(`${side}-${key}`).value = config[key] ?? defaults[key];
-                for (const checkbox of $(`${side}-passives`).querySelectorAll('input')) checkbox.checked = (config.pasivas || []).includes(checkbox.value);
-            } else {
-                const weapon = catalogs.armas[0];
-                const defaults = {vida: 100, vida_maxima: 100, municion: weapon?.balas_base ?? 0, precision: 1, penetracion: 0, resistencia: 0};
-                for (const key of Object.keys(defaults)) $(`${side}-${key}`).value = defaults[key];
-            }
-            renderHand(side);
+            aplicarCombatiente(side, configuration?.[side] ?? {arma_id: catalogs.armas[0]?.id});
         }
         if (configuration?.decisiones?.length) {
             hand.jugador = [...configuration.decisiones];
@@ -250,7 +260,67 @@ export function montar(vista) {
             renderHand('jugador');
         }
         if (configuration?.semilla !== undefined) $('seed').value = configuration.semilla;
+        mostrarPerfiles();
         setBusy(false);
+    }
+
+    function aplicarCombatiente(side, config) {
+        const arma = catalogs.armas.find(item => item.id === config.arma_id);
+        $(`${side}-arma`).value = arma?.id ?? '';
+        const defaults = {vida: config.vida_maxima ?? 100, vida_maxima: 100, municion: arma?.balas_base ?? 0,
+            precision: 1, penetracion: 0, resistencia: 0};
+        for (const [campo, valor] of Object.entries(defaults)) $(`${side}-${campo}`).value = config[campo] ?? valor;
+        for (const checkbox of $(`${side}-passives`).querySelectorAll('input')) {
+            checkbox.checked = (config.pasivas ?? []).includes(checkbox.value);
+        }
+        hand[side] = [...(config.cartas ?? [])];
+        mazos[side] = config.mazo ?? null;
+        $(`${side}-estado-mazo`).textContent = mazos[side]
+            ? `Mazo del perfil para combate completo · ${mazos[side].length} cartas` : '';
+        renderHand(side);
+    }
+
+    function mostrarPerfiles() {
+        for (const side of sides) {
+            const selector = $(`${side}-perfil`);
+            const anterior = selector.value;
+            const opcionesPerfil = isExample ? [] : perfiles;
+            selector.replaceChildren(new Option(isExample ? 'Ejemplo aislado' : 'Elegí un perfil', ''),
+                ...opcionesPerfil.map(perfil => new Option(`${perfil.nombre} · ${perfil.tipo}`, perfil.id)));
+            if (opcionesPerfil.some(perfil => perfil.id === anterior)) selector.value = anterior;
+            selector.disabled = !opcionesPerfil.length;
+            $(`${side}-cargar-perfil`).disabled = !selector.value;
+        }
+    }
+
+    async function cargarPerfiles() {
+        try {
+            const guardados = await listAll('/jugadores');
+            if (ciclo.signal.aborted) return;
+            perfiles = guardados;
+            mostrarPerfiles();
+            $('profile-status').textContent = perfiles.length ? '' : 'Creá un perfil en la pestaña Jugadores para seleccionarlo acá.';
+        } catch (error) {
+            if (ciclo.signal.aborted) return;
+            $('profile-status').textContent = `No se pudieron cargar los perfiles. ${error.message}`;
+        }
+    }
+
+    function cargarPerfil(side) {
+        if (busy || isExample || window.shooterSimulator.tableBusy) return;
+        const perfil = perfiles.find(item => item.id === $(`${side}-perfil`).value);
+        if (!perfil) return;
+        const config = perfil.configuracion;
+        const arma = catalogs.armas.find(item => item.id === config.arma_id);
+        const idsCartas = new Set(catalogs.cartas.map(carta => carta.id));
+        const idsPasivas = new Set(catalogs.pasivas.map(pasiva => pasiva.id));
+        if (!arma || config.municion > arma.balas_base || [...config.cartas, ...(config.mazo ?? [])].some(id => !idsCartas.has(id))
+                || config.pasivas.some(id => !idsPasivas.has(id))) {
+            $('profile-status').textContent = 'El perfil tiene referencias o munición que requieren revisión. Actualizá los catálogos o editá el perfil.';
+            return;
+        }
+        aplicarCombatiente(side, config);
+        $('profile-status').textContent = `Se cargó ${perfil.nombre} en ${side === 'jugador' ? 'Jugador 1' : 'Jugador 2'}.`;
     }
     async function loadCatalogs() {
         const anterior = !isExample && graph ? configuration() : null;
@@ -290,6 +360,7 @@ export function montar(vista) {
             config[side] = {arma_id: $(`${side}-arma`).value, cartas: hand[side].filter(Boolean), pasivas: [...$(`${side}-passives`).querySelectorAll('input:checked')].map(input => input.value)};
             const items = [...$(`${side}-items`).querySelectorAll('input:checked')].map(input => input.value);
             if (items.length) config[side].items = items;
+            if (mazos[side]) config[side].mazo = mazos[side];
             for (const key of ['vida', 'vida_maxima', 'municion', 'precision', 'penetracion', 'resistencia']) config[side][key] = Number($(`${side}-${key}`).value);
         }
         config.decisiones = [...hand.jugador];
@@ -487,6 +558,7 @@ export function montar(vista) {
             ? 'Elegí tu mano entre diez cartas al inicio de cada mano. Jugá hasta resolver el combate.'
             : 'Jugá la mano preparada en la mesa o resolvela automáticamente desde Preparación.';
         $('run-simulation').hidden = completo;
+        $('download-auto-history').hidden = completo || !historialAutomatico;
         $('participants').classList.toggle('sim-complete-setup', completo);
         limpiarRecorrido();
         window.dispatchEvent(new CustomEvent('shooter-mode-change', {detail:modo}));
@@ -502,14 +574,29 @@ export function montar(vista) {
         setBusy(true);
         $('sim-status').textContent = 'El backend está resolviendo la mano…';
         try {
-            const result = await request('/simulador', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(configuration())});
+            const solicitud = configuration();
+            const ruta = '/simulador';
+            historialAutomatico = crearHistorial('mano-automatica');
+            const result = await registrarOperacion(historialAutomatico, 'simular', ruta, solicitud, () => request(ruta, {
+                method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(solicitud),
+            }));
             showResult(result);
         } catch (error) { $('sim-status').textContent = error.message; }
-        finally { setBusy(false); }
+        finally {
+            $('download-auto-history').hidden = !historialAutomatico;
+            setBusy(false);
+        }
     });
+    $('download-auto-history').addEventListener('click', () => descargarHistorial(historialAutomatico));
     $('sim-form').addEventListener('input', clearSimulation);
     $('sim-form').addEventListener('change', clearSimulation);
     $('load-example').addEventListener('click', loadExample);
+    $('refresh-profiles').addEventListener('click', async () => {
+        if (busy || window.shooterSimulator.tableBusy) return;
+        await loadCatalogs();
+        await cargarPerfiles();
+    });
+    window.addEventListener('shooter-jugadores-change', cargarPerfiles, {signal: ciclo.signal});
     $('reload-catalogs').addEventListener('click', async () => {
         const local = ['127.0.0.1', 'localhost', '[::1]'].includes(window.location.hostname);
         if (local && !window.confirm('¿Restaurar la copia del Shooter? Esto reemplaza cartas, armas, efectos, grafos, catálogos y mapas locales.')) return;
@@ -555,6 +642,7 @@ export function montar(vista) {
         }
         catch (error) { $('sim-status').textContent = error.message; }
         if (!ciclo.signal.aborted) await loadCatalogs();
+        if (!ciclo.signal.aborted) await cargarPerfiles();
     })();
     return () => ciclo.abort();
 }

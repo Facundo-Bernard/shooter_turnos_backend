@@ -15,7 +15,7 @@ NODOS_MANO = {
     "turno": Nodo("Decisiones, revelación y resolución del turno", "fin_combate", "subgrafo"),
     "fin_combate": decision("¿Alguien murió?", "resultado", "manos_vacias"),
     "manos_vacias": decision("¿Ambas manos vacías?", "fin_mano", "turno"),
-    "fin_mano": Nodo("Fin de mano", "fin_tras_mano", "evento"),
+    "fin_mano": Nodo("Fin de mano: vencer buffos y ajustar munición", "fin_tras_mano", "subgrafo"),
     "fin_tras_mano": decision("¿Terminó el combate al cerrar la mano?", "resultado", "reparto_enemigo"),
     "resultado": Nodo("Resultado del combate", tipo="fin"),
 }

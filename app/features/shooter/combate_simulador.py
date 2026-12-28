@@ -56,12 +56,14 @@ class Combate:
         if solicitud.ejemplo and ids and len(ids) < TAMANO_OFERTA:
             # El ejemplo aislado contiene cuatro definiciones que pueden repetirse como instancias.
             ids *= (TAMANO_OFERTA + len(ids) - 1) // len(ids)
-        if len(ids) < TAMANO_OFERTA:
-            raise ValueError("El mazo necesita al menos diez cartas. Cargá más cartas en el catálogo o usá el ejemplo.")
-        self.mazos = {
-            lado.nombre: [Instancia(cartas[id], f"{lado.nombre}-{i}") for i, id in enumerate(ids)]
-            for lado in self.motor.lados
-        }
+        self.mazos = {}
+        for lado in self.motor.lados:
+            mazo = lado.config.mazo or ids
+            if len(mazo) < TAMANO_OFERTA:
+                raise ValueError("El mazo necesita al menos diez cartas. Cargá más cartas en el catálogo o usá el ejemplo.")
+            if any(id not in cartas or id in CARTAS_RETIRADAS for id in mazo):
+                raise ValueError(f"El mazo de {lado.nombre} contiene cartas que ya no están disponibles")
+            self.mazos[lado.nombre] = [Instancia(cartas[id], f"{lado.nombre}-{i}") for i, id in enumerate(mazo)]
         self.ofertas = {}
         self.oferta_items = []
         self.pasos = []

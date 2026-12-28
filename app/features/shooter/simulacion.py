@@ -24,6 +24,7 @@ LIMITES = {"turnos": 64, "pasos": 4096, "eventos": 4096, "repeticiones": 32, "di
 
 class Configuracion(Modelo):
     cartas: list[Texto] = Field(max_length=20)
+    mazo: list[Texto] | None = Field(default=None, min_length=10, max_length=80)
     arma_id: Texto
     vida_maxima: Numero = Field(default=100, gt=0)
     vida: Numero | None = Field(default=None, gt=0)
@@ -566,6 +567,16 @@ class Motor:
             else:
                 self.notas.append(f"Vence {buff.efecto.nombre} · fin de mano")
                 self.buffs.retirar(buff)
+
+    def limpiar_mano(self):
+        self.cerrar_buffs_de_mano()
+        for lado in self.lados:
+            for arma_id, balas in lado.balas.items():
+                arma = self.armas[arma_id]
+                capacidad = lado.capacidad(arma)
+                if balas > capacidad:
+                    lado.balas[arma_id] = capacidad
+                    self.notas.append(f"{lado.nombre} ajusta la munición de {arma.nombre} de {balas} a {capacidad}")
 
     def aplicar_estado(self, lado, estado, momento):
         p = estado.accion.parametros
@@ -1163,7 +1174,12 @@ class Motor:
                     self.activar_items("AL_CAUSAR_DANO", self.rival(lado), dano=lado.diferido)
                     lado.diferido = 0
             self.consecuencias()
-            self.cerrar_buffs_de_mano()
+            siguiente = self.grafo.siguiente(self.nodo, None)
+            # Los grafos guardados antes de agregar el nodo limpian en el propio cierre.
+            if self.grafo.nodo(siguiente).operacion != "limpiar_mano":
+                self.limpiar_mano()
+        elif nodo == "limpiar_mano":
+            self.limpiar_mano()
         elif nodo == "resultado":
             self.resultado = "victoria" if self.jugador.vida else "derrota" if self.enemigo.vida else "empate"
             self.notas.append(self.resultado)

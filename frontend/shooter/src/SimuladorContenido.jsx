@@ -14,15 +14,18 @@ export default memo(function SimuladorContenido() {
             <div className="sim-toolbar">
                 <label>Semilla de azar<input id="seed" type="number" defaultValue="42" min="0" max="2147483647" step="1" required /></label>
                 <button type="button" id="load-example">Cargar ejemplo</button>
+                <button type="button" id="refresh-profiles">Actualizar perfiles y catálogos</button>
                 <button type="button" id="reload-catalogs">Usar mis catálogos</button>
                 <button id="run-simulation" type="submit" className="sim-primary" disabled>Simular mano automáticamente</button>
             </div>
             <label className="sim-arma-auto"><input id="auto-weapon" type="checkbox" defaultChecked /> Cambio automático de arma</label>
             <p id="catalog-status" role="status">Cargando cartas, armas y grafo…</p>
+            <p id="profile-status" role="status"></p>
             <div id="participants" className="sim-participants"></div>
         </form>
     </details>
     <p id="sim-status" role="status" aria-live="polite"></p>
+    <button type="button" id="download-auto-history" hidden>Descargar historial de la última simulación automática</button>
     <div id="shooter-table"></div>
     <section id="sim-result" className="sim-result" hidden aria-label="Resultado de la simulación">
         <h2 id="result-title"></h2>
