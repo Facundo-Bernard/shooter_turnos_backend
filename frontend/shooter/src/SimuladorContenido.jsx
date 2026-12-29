@@ -17,7 +17,6 @@ export default memo(function SimuladorContenido() {
                 <button type="button" id="refresh-profiles">Actualizar perfiles y catálogos</button>
                 <button id="run-simulation" type="submit" className="sim-primary" disabled>Simular mano automáticamente</button>
             </div>
-            <label className="sim-arma-auto"><input id="auto-weapon" type="checkbox" defaultChecked /> Cambio automático de arma</label>
             <p id="catalog-status" role="status">Cargando cartas, armas y grafo…</p>
             <p id="profile-status" role="status"></p>
             <div id="participants" className="sim-participants"></div>

@@ -4,7 +4,7 @@ import {formatearDescripcion, glosario, segmentosGlosario} from './glosario';
 import {useVisibilidadGlosario} from './PreferenciasGlosario';
 import './glosario.css';
 
-function Tooltip({activo, id, alEntrar, alSalir, cerrar, definicion = glosario[activo.termino]}) {
+export function Tooltip({activo, id, alEntrar, alSalir, cerrar, definicion = glosario[activo.termino]}) {
     const flotante = useRef(null);
     useLayoutEffect(() => {
         function ubicar() {

@@ -35,9 +35,9 @@ export function prepararCatalogo(catalogos, anterior = null) {
         const conservadas=(lado==='jugador' && anterior?.decisiones ? anterior.decisiones : previo?.cartas || []).filter(id=>id===null || ids.has(id));
         const mano=conservadas.some(Boolean)?conservadas:seleccionInicial(cartas,arma);
         const mismaArma=previo?.arma_id===arma.id;
-        config[lado]={...previo,arma_id:arma.id,cartas:mano.filter(Boolean),
+        config[lado]={...previo,arma_id:previo?.arma_id === null ? null : arma.id,cartas:mano.filter(Boolean),
             vida:previo?.vida??100,vida_maxima:previo?.vida_maxima??100,
-            municion:mismaArma?previo.municion:arma.balas_base,
+            municion:mismaArma || previo?.arma_id === null ? previo.municion : arma.balas_base,
             precision:previo?.precision??1,penetracion:previo?.penetracion??0,resistencia:previo?.resistencia??0,
             pasivas:(previo?.pasivas||[]).filter(id=>pasivas.some(p=>p.id===id))};
         if(lado==='jugador')config.decisiones=mano;

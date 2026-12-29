@@ -19,8 +19,6 @@
 .shooter-simulator .sim-toolbar { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
 .shooter-simulator .sim-toolbar label { max-width: 160px; }
 .shooter-simulator #seed { display: block; width: 100%; }
-.shooter-simulator .sim-arma-auto { display:flex; align-items:center; gap:8px; margin-top:14px; }
-.shooter-simulator .sim-arma-auto input { display:inline-block; width:18px; min-height:18px; margin:0; }
 .shooter-simulator .sim-primary { background: var(--accent); border-color: var(--accent); color: var(--bg); }
 .shooter-simulator .sim-primary:hover:not(:disabled) { background: #f4dcac; }
 .shooter-simulator #catalog-status { margin: 14px 0 20px; color: var(--muted); font-size: 14px; }

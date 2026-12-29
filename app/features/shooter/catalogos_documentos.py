@@ -140,7 +140,8 @@ def leer_catalogo_actual():
     ruta = Path(__file__).resolve().parents[3] / "scripts/data/shooter_catalogo_actual.json"
     datos = json.loads(ruta.read_text(encoding="utf-8"))
     colecciones = ("shooter_armas", "shooter_efectos", "shooter_cartas", "shooter_grafos",
-                   "shooter_catalogos", "shooter_heatmaps", "shooter_mapas", "shooter_items")
+                   "shooter_catalogos", "shooter_heatmaps", "shooter_mapas", "shooter_items",
+                   "shooter_personalidades", "shooter_jugadores")
     if set(datos) != set(colecciones):
         raise ValueError("Colecciones de catálogo inválidas")
     for nombre in colecciones:
@@ -166,8 +167,11 @@ async def insertar_catalogo_actual(db, *, restaurar=False, incluir_items=True):
         if restaurar and nombre != "shooter_items":
             for documento in documentos:
                 await db[nombre].replace_one({"_id": documento["_id"]}, documento, upsert=True)
-            eliminados = await db[nombre].delete_many({"_id": {"$nin": [d["_id"] for d in documentos]}})
-            resumen[nombre] = {"restaurados": len(documentos), "eliminados": eliminados.deleted_count}
+            eliminados = 0
+            if nombre not in {"shooter_personalidades", "shooter_jugadores"}:
+                resultado = await db[nombre].delete_many({"_id": {"$nin": [d["_id"] for d in documentos]}})
+                eliminados = resultado.deleted_count
+            resumen[nombre] = {"restaurados": len(documentos), "eliminados": eliminados}
             continue
         insertados = 0
         for documento in documentos:

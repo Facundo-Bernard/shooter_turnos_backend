@@ -5,7 +5,7 @@ import './presetsMazo.css';
 
 const ruta = '/jugadores/presets-mazo';
 
-export default function PresetsMazo({mazo, cambiar, ocupado}) {
+export default function PresetsMazo({mazo, cambiar, ocupado, idsCatalogo, children}) {
     const [presets, setPresets] = useState([]);
     const [seleccion, setSeleccion] = useState('');
     const [nombre, setNombre] = useState('');
@@ -57,25 +57,8 @@ export default function PresetsMazo({mazo, cambiar, ocupado}) {
         }
     }
 
-    return <details className="presets-mazo">
-        <summary>Plantillas de mazo</summary>
+    return <>
         <div className="presets-mazo-contenido">
-            <label>Plantilla guardada
-                <select value={seleccion} disabled={bloqueado || !presets.length} onChange={e => setSeleccion(e.target.value)}>
-                    <option value="">Elegí una plantilla</option>
-                    {presets.map(preset => <option key={preset.id} value={preset.id}>{preset.nombre} ({preset.cartas.length} cartas)</option>)}
-                </select>
-            </label>
-            <div className="presets-mazo-acciones">
-                <button type="button" disabled={bloqueado || !elegido} onClick={() => {
-                    cambiar([...elegido.cartas]);
-                    setMensaje(`Se aplicó la plantilla «${elegido.nombre}».`);
-                }}>Aplicar plantilla</button>
-                <button type="button" disabled={bloqueado} onClick={recargar}>Recargar</button>
-            </div>
-            {cargando && <p role="status">Cargando plantillas…</p>}
-            {errorCarga && <p role="alert">{errorCarga}</p>}
-            {!cargando && !errorCarga && presets.length === 0 && <p>No hay plantillas guardadas todavía.</p>}
             <label>Nombre para guardar el mazo actual
                 <input type="text" maxLength={160} value={nombre} disabled={ocupado || guardando}
                     onKeyDown={e => { if (e.key === 'Enter') e.preventDefault(); }}
@@ -87,5 +70,30 @@ export default function PresetsMazo({mazo, cambiar, ocupado}) {
             {!valido && <p>El mazo necesita entre 10 y 80 cartas para guardarse como plantilla.</p>}
             <p role="status">{mensaje}</p>
         </div>
-    </details>;
+        {children}
+        <details className="presets-mazo">
+            <summary>Plantillas de mazo</summary>
+            <div className="presets-mazo-contenido">
+                <label>Plantilla guardada
+                    <select value={seleccion} disabled={bloqueado || !presets.length} onChange={e => setSeleccion(e.target.value)}>
+                        <option value="">Elegí una plantilla</option>
+                        {presets.map(preset => <option key={preset.id} value={preset.id}>{preset.nombre} ({preset.cartas.length} cartas)</option>)}
+                    </select>
+                </label>
+                <div className="presets-mazo-acciones">
+                    <button type="button" disabled={bloqueado || !elegido} onClick={() => {
+                        const cartas = elegido.cartas.filter(id => idsCatalogo.has(id));
+                        const omitidas = elegido.cartas.length - cartas.length;
+                        cambiar(cartas);
+                        const aviso = omitidas ? ` Se omitieron ${omitidas} referencias a cartas fuera del catálogo.` : '';
+                        setMensaje(`Se aplicó la plantilla «${elegido.nombre}».${aviso}`);
+                    }}>Aplicar plantilla</button>
+                    <button type="button" disabled={bloqueado} onClick={recargar}>Recargar</button>
+                </div>
+                {cargando && <p role="status">Cargando plantillas…</p>}
+                {errorCarga && <p role="alert">{errorCarga}</p>}
+                {!cargando && !errorCarga && presets.length === 0 && <p>No hay plantillas guardadas todavía.</p>}
+            </div>
+        </details>
+    </>;
 }

@@ -19,7 +19,7 @@ from .items_acciones import acciones_disponibles
 from .grafo_mano import GRAFO_MANO
 from .combate_simulador import Combate, CombateSimulador
 from .personalidades import obtener_personalidad
-from .simulacion import GRAFO, Simulacion, simular_mano
+from .simulacion import CARTAS_RETIRADAS, GRAFO, Simulacion, simular_mano
 from .simulacion_ejemplo import ejemplo
 from .simulacion_grafo import OPERACIONES, ValidarGrafo, NuevoGrafo, EdicionGrafo
 from .catalogo import ACCIONES, CATEGORIAS, COMPARADORES, DURACIONES
@@ -114,8 +114,10 @@ async def obtener_catalogo():
 @router.get("/cartas", response_model=list[CartaResultado])
 async def listar_cartas(
     skip: int = Query(0, ge=0), limit: int = Query(100, ge=1, le=100), cartas=Depends(coleccion),
+    solo_jugables: bool = False,
 ):
-    cursor = cartas.find().sort([("nombre", 1), ("_id", 1)]).skip(skip).limit(limit)
+    filtro = {"_id": {"$nin": sorted(CARTAS_RETIRADAS)}} if solo_jugables else {}
+    cursor = (cartas.find(filtro) if solo_jugables else cartas.find()).sort([("nombre", 1), ("_id", 1)]).skip(skip).limit(limit)
     return [carta_respuesta(documento) async for documento in cursor]
 
 

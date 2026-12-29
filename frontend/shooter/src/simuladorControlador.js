@@ -7,6 +7,7 @@ export function montar(vista) {
     const hand = {jugador: [], enemigo: []};
     const mazos = {jugador: null, enemigo: null};
     let personalidadEnemigo = null;
+    const armasPreferidas = {};
     let perfiles = [];
     let catalogs = {cartas: [], armas: [], pasivas: [], items: []};
     let graph = null;
@@ -71,7 +72,9 @@ export function montar(vista) {
     }
     function makeParticipant(side) {
         const fieldset = element('fieldset', undefined, 'sim-participant');
-        fieldset.append(element('legend', side === 'jugador' ? 'Jugador 1' : 'Jugador 2'));
+        fieldset.append(element('legend', side === 'jugador' ? 'Vos' : 'Jugador 2'));
+        const ajustes = side === 'jugador' ? element('details', undefined, 'sim-ajustes-jugador') : fieldset;
+        if (side === 'jugador') ajustes.append(element('summary', 'Configuración opcional'));
         const perfil = element('label', 'Perfil guardado');
         const selector = element('select');
         selector.id = `${side}-perfil`;
@@ -86,32 +89,28 @@ export function montar(vista) {
         aplicar.addEventListener('click', () => cargarPerfil(side));
         const controlesPerfil = element('div', undefined, 'sim-perfil');
         controlesPerfil.append(perfil, aplicar);
-        fieldset.append(controlesPerfil);
+        ajustes.append(controlesPerfil);
         const estadoMazo = element('p', undefined, 'sim-hint');
         estadoMazo.id = `${side}-estado-mazo`;
         fieldset.append(estadoMazo);
         const fields = element('div', undefined, 'sim-fields');
         const definitions = [
-            ['arma', 'Arma', 'select'], ['vida', 'Vida actual', 'number', 100, .01, 1000000, 'any'],
+            ['vida', 'Vida actual', 'number', 100, .01, 1000000, 'any'],
             ['vida_maxima', 'Vida máxima', 'number', 100, .01, 1000000, 'any'],
-            ['municion', 'Munición inicial', 'number', 6, 0, 1000000, 1],
             ['precision', 'Precisión (0–1)', 'number', 1, 0, 1, .01],
             ['penetracion', 'Penetración (0–1)', 'number', 0, 0, 1, .01],
             ['resistencia', 'Resistencia (0–1)', 'number', 0, 0, 1, .01]
         ];
         for (const [key, title, type, value, min, max, step] of definitions) {
-            const label = element('label', title, key === 'arma' ? 'sim-field-wide' : '');
-            const input = element(type === 'select' ? 'select' : 'input');
+            const label = element('label', title);
+            const input = element('input');
             input.id = `${side}-${key}`;
             input.required = true;
-            if (type !== 'select') Object.assign(input, {type, value, min, max, step});
+            Object.assign(input, {type, value, min, max, step});
             label.append(input);
             fields.append(label);
         }
-        fieldset.append(fields);
-        fields.querySelector(`#${side}-municion`).addEventListener('input', event => {
-            delete event.currentTarget.dataset.maximo;
-        });
+        ajustes.append(fields);
         const add = element('div', undefined, 'sim-add-card');
         const cardLabel = element('label', 'Agregar carta a la mano');
         const select = element('select');
@@ -142,23 +141,20 @@ export function montar(vista) {
         list.id = `${side}-hand`;
         list.setAttribute('aria-label', side === 'jugador' ? 'Orden de jugadas del jugador' : 'Cartas disponibles del rival');
         fieldset.append(list, element('p', side === 'jugador' ? 'Ordená las jugadas antes de simular. Si una carta no cumple sus requisitos, el motor determina las jugadas válidas.' : 'El rival sortea una carta válida en cada turno; cuando no tiene jugadas válidas, pasa.', 'sim-hint'));
-        fieldset.append(element('h3', 'Pasivas'));
+        ajustes.append(element('h3', 'Pasivas'));
         const passives = element('div', undefined, 'sim-passives');
         passives.id = `${side}-passives`;
-        fieldset.append(passives);
+        ajustes.append(passives);
         const contador = element('h3', 'Ítems equipados');
         contador.id = `${side}-espacios`;
         contador.setAttribute('aria-live', 'polite');
-        fieldset.append(contador);
+        ajustes.append(contador);
         const items = element('div', undefined, 'sim-passives');
         items.id = `${side}-items`;
         items.addEventListener('change', () => contarEspacios(side));
-        fieldset.append(items);
+        ajustes.append(items);
+        if (side === 'jugador') fieldset.append(ajustes);
         $('participants').append(fieldset);
-        $(`${side}-arma`).addEventListener('change', () => {
-            const weapon = catalogs.armas.find(item => item.id === $(`${side}-arma`).value);
-            if (weapon) $(`${side}-municion`).value = weapon.balas_base;
-        });
     }
     function contarEspacios(side) {
         const inputs = [...$(`${side}-items`).querySelectorAll('input')];
@@ -207,16 +203,8 @@ export function montar(vista) {
     }
     function populateCatalogs(configuration = null) {
         for (const side of sides) {
-            const weaponSelect = $(`${side}-arma`);
             const cardSelect = $(`${side}-card`);
-            weaponSelect.replaceChildren();
             cardSelect.replaceChildren();
-            for (const weapon of catalogs.armas) {
-                const option = element('option', `${weapon.nombre} · daño ${weapon.dano_base} · ${weapon.balas_base} balas`);
-                option.value = weapon.id;
-                weaponSelect.append(option);
-            }
-            if (!catalogs.armas.length) {const vacia=element('option','No hay armas guardadas');vacia.value='';weaponSelect.append(vacia);}
             for (const card of catalogs.cartas) {
                 const option = element('option', `${card.nombre} · ${card.categoria}${card.grupo_arma ? ` · ${card.grupo_arma}` : ''}`);
                 option.value = card.id;
@@ -249,7 +237,7 @@ export function montar(vista) {
             }
             if (!catalogs.items?.length) items.append(element('span', 'Sin ítems en este catálogo.', 'sim-hint'));
             contarEspacios(side);
-            aplicarCombatiente(side, configuration?.[side] ?? {arma_id: catalogs.armas[0]?.id});
+            aplicarCombatiente(side, configuration?.[side] ?? {});
         }
         if (configuration?.decisiones?.length) {
             hand.jugador = [...configuration.decisiones];
@@ -268,12 +256,10 @@ export function montar(vista) {
     }
 
     function aplicarCombatiente(side, config) {
-        const arma = catalogs.armas.find(item => item.id === config.arma_id);
-        $(`${side}-arma`).value = arma?.id ?? '';
-        const defaults = {vida: config.vida_maxima ?? 100, vida_maxima: 100, municion: arma?.balas_base ?? 0,
+        armasPreferidas[side] = config.arma_preferida ?? null;
+        const defaults = {vida: config.vida_maxima ?? 100, vida_maxima: 100,
             precision: 1, penetracion: 0, resistencia: 0};
         for (const [campo, valor] of Object.entries(defaults)) $(`${side}-${campo}`).value = config[campo] ?? valor;
-        $(`${side}-municion`).dataset.maximo = String(config.municion === null);
         for (const checkbox of $(`${side}-passives`).querySelectorAll('input')) {
             checkbox.checked = (config.pasivas ?? []).includes(checkbox.value);
         }
@@ -316,15 +302,14 @@ export function montar(vista) {
         const perfil = perfiles.find(item => item.id === $(`${side}-perfil`).value);
         if (!perfil) return;
         const config = perfil.configuracion;
-        const arma = catalogs.armas.find(item => item.id === config.arma_id);
         const idsCartas = new Set(catalogs.cartas.map(carta => carta.id));
         const idsPasivas = new Set(catalogs.pasivas.map(pasiva => pasiva.id));
-        if (!arma || config.municion > arma.balas_base || [...config.cartas, ...(config.mazo ?? [])].some(id => !idsCartas.has(id))
+        if ([...config.cartas, ...(config.mazo ?? [])].some(id => !idsCartas.has(id))
                 || config.pasivas.some(id => !idsPasivas.has(id))) {
-            $('profile-status').textContent = 'El perfil tiene referencias o munición que requieren revisión. Actualizá los catálogos o editá el perfil.';
+            $('profile-status').textContent = 'El perfil tiene referencias que requieren revisión. Actualizá los catálogos o editá el perfil.';
             return;
         }
-        aplicarCombatiente(side, config);
+        aplicarCombatiente(side, {...config, arma_id: null, municion: null});
         $('profile-status').textContent = `Se cargó ${perfil.nombre} en ${side === 'jugador' ? 'Jugador 1' : 'Jugador 2'}.`;
     }
     async function loadCatalogs() {
@@ -334,7 +319,7 @@ export function montar(vista) {
         setBusy(true);
         $('catalog-status').textContent = 'Cargando catálogos…';
         try {
-            const [cards, weapons, effects, items] = await Promise.all([listAll('/cartas'), listAll('/armas'), request('/efectos'), listAll('/items')]);
+            const [cards, weapons, effects, items] = await Promise.all([window.shooterCatalog.cargarPaginas('/cartas', path => request(path + '&solo_jugables=true')), listAll('/armas'), request('/efectos'), listAll('/items')]);
             catalogs = {cartas: cards, armas: weapons, pasivas: effects.filter(item => item.tipo === 'pasiva'), items};
             const preparacion = window.shooterCatalog.prepararCatalogo(catalogs, anterior);
             if (preparacion) for (const side of sides) preparacion[side].items = equipados[side].filter(id => items.some(item => item.id === id));
@@ -360,16 +345,13 @@ export function montar(vista) {
     }
     function configuration() {
         const config = {grafo: window.shooterGraphEditor.getGraph(), semilla: Number($('seed').value), ejemplo: isExample,
-            cambio_arma_automatico: $('auto-weapon').checked};
+            cambio_arma_automatico: true};
         for (const side of sides) {
-            config[side] = {arma_id: $(`${side}-arma`).value, cartas: hand[side].filter(Boolean), pasivas: [...$(`${side}-passives`).querySelectorAll('input:checked')].map(input => input.value)};
+            config[side] = {arma_preferida: armasPreferidas[side], arma_id: null, cartas: hand[side].filter(Boolean), pasivas: [...$(`${side}-passives`).querySelectorAll('input:checked')].map(input => input.value)};
             const items = [...$(`${side}-items`).querySelectorAll('input:checked')].map(input => input.value);
             if (items.length) config[side].items = items;
             if (mazos[side]) config[side].mazo = mazos[side];
-            for (const key of ['vida', 'vida_maxima', 'municion', 'precision', 'penetracion', 'resistencia']) config[side][key] = Number($(`${side}-${key}`).value);
-        }
-        for (const side of sides) {
-            if ($(`${side}-municion`).dataset.maximo === 'true') config[side].municion = null;
+            for (const key of ['vida', 'vida_maxima', 'precision', 'penetracion', 'resistencia']) config[side][key] = Number($(`${side}-${key}`).value);
         }
         if (personalidadEnemigo) config.enemigo.personalidad_id = personalidadEnemigo;
         config.decisiones = [...hand.jugador];
@@ -536,6 +518,9 @@ export function montar(vista) {
             if (!catalogs.armas.length || !graph) throw Error('Cargá el ejemplo o las armas y cartas guardadas antes de iniciar la mesa.');
             if (!$('sim-form').checkValidity()) {
                 $('sim-setup').open = true;
+                const invalido = $('sim-form').querySelector('input:invalid');
+                const ajustes = invalido?.closest('.sim-ajustes-jugador');
+                if (ajustes) ajustes.open = true;
                 $('sim-form').reportValidity();
                 throw Error('Completá los valores iniciales del simulador.');
             }

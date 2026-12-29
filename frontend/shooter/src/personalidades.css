@@ -49,6 +49,27 @@
 .personalidad-grafo .ge-canvas { --ge-altura: 380px; }
 .personalidad-editor label.personalidad-opcion { display: flex; align-items: center; gap: 8px; }
 .personalidad-opcion-ayuda { display: flex; align-items: center; gap: 6px; }
+.enfoque-ayuda { position: relative; display: inline-flex; }
+.enfoque-tooltip {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    z-index: 10;
+    width: max-content;
+    max-width: min(240px, 75vw);
+    padding: 8px 10px;
+    border: 1px solid var(--accent);
+    border-radius: 7px;
+    background: #192838;
+    color: #e9f0f7;
+    box-shadow: 0 5px 16px #0006;
+    font-size: 13px;
+    line-height: 1.45;
+    visibility: hidden;
+    pointer-events: none;
+}
+.enfoque-ayuda:hover .enfoque-tooltip,
+.enfoque-ayuda:focus-within .enfoque-tooltip { visibility: visible; }
 .personalidad legend .perfil-ayuda { margin-inline-start: 4px; }
 shooter-panel .personalidad-acciones button[aria-pressed=true] {
     color: var(--accent);

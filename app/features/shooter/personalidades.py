@@ -200,7 +200,7 @@ def sortear_basica(estrategia, validas, azar, *, ultima: TipoBasico | None, repe
     if not tipos:
         return None
     if len(tipos) == 1:
-        return azar.choice(grupos[tipos[0]])
+        return sortear_carta(None, grupos[tipos[0]], azar)
 
     configuracion = estrategia.pesos_basicos
     pesos = {tipo: getattr(configuracion, tipo) for tipo in tipos}
@@ -213,7 +213,7 @@ def sortear_basica(estrategia, validas, azar, *, ultima: TipoBasico | None, repe
             pesos[tipo] += descuento / len(restantes)
     valores = list(pesos.values())
     tipo = azar.choices(tipos, weights=valores, k=1)[0] if any(valores) else azar.choice(tipos)
-    return azar.choice(grupos[tipo])
+    return sortear_carta(None, grupos[tipo], azar)
 
 
 def tipo_de_carta(carta):
@@ -251,30 +251,38 @@ def es_cura(carta):
                and a.parametros["operacion"] == "sumar" for a in carta.definicion.acciones)
 
 
-def aplicar_bloques(estrategia, validas, *, turno, mano, vida, buffs_rival, mano_rival=()):
+def aplicar_bloques(estrategia, validas, *, turno, mano, vida, buffs_rival, mano_rival=(), explicar=lambda _: None):
     """La primera regla aplicable limita la selección a cartas jugables."""
     bloques = estrategia.bloques
     if "defender_ultimo_ataque" in bloques and len(mano_rival) == 1 and tipo_basico(mano_rival[0]) == "ataque":
-        return [c for c in validas if tipo_basico(c) == "defensa"]
+        candidatas = [c for c in validas if tipo_basico(c) == "defensa"]
+        accion = "Eligió una defensa" if candidatas else "Pasó porque no tenía una defensa jugable"
+        explicar(f"{accion} cuando te quedaba un solo ataque.")
+        return candidatas
     if "vida_critica" in bloques and vida <= .2:
         candidatas = [c for c in validas if tipo_de_carta(c) == "ataque"]
         if candidatas:
+            explicar("Con 20 % de vida o menos, priorizó atacar.")
             return candidatas
     if "rival_con_buffs" in bloques and buffs_rival > 2:
         candidatas = [c for c in validas if tipo_de_carta(c) == "escudo"]
         if candidatas:
+            explicar("Como tenías más de dos mejoras activas, priorizó defenderse.")
             return candidatas
     if "vida_baja" in bloques and vida < .5:
         candidatas = [c for c in validas if es_cura(c) or tipo_de_carta(c) == "escudo"]
         if candidatas:
+            explicar("Con menos del 50 % de vida, priorizó curarse o defenderse.")
             return candidatas
     if "buff_inicial" in bloques and turno == 1:
         candidatas = [c for c in validas if es_buff(c)]
         if candidatas:
+            explicar("En el primer turno, priorizó jugar una mejora.")
             return candidatas
     if "buff_antes_ataque" in bloques and len(mano) == 2 and any(tipo_de_carta(c) == "ataque" for c in mano):
         candidatas = [c for c in validas if es_buff(c)]
         if candidatas:
+            explicar("Le quedaban una mejora y un ataque. Jugó la mejora primero.")
             return candidatas
     return validas
 
@@ -284,12 +292,15 @@ def coincide(selector, instancia):
     return (definicion.id if selector.tipo == "carta" else definicion.categoria) == selector.valor
 
 
-def sortear_carta(personalidad, validas, azar):
+def sortear_carta(personalidad, validas, azar, *, arma_preferida=None):
     if not validas:
         return None
+    if personalidad is None and arma_preferida is None:
+        return azar.choice(validas)
+    selectores = personalidad.pesos if personalidad else ()
     pesos = [
-        1 + sum(p.peso for p in personalidad.pesos if coincide(p.selector, carta))
-        + (peso_arma(personalidad.estrategia, carta) if personalidad.estrategia else 0)
+        1 + sum(p.peso for p in selectores if coincide(p.selector, carta))
+        + (arma_preferida is not None and carta.definicion.grupo_arma == arma_preferida)
         for carta in validas
     ]
     return azar.choices(validas, weights=pesos, k=1)[0]
@@ -297,6 +308,7 @@ def sortear_carta(personalidad, validas, azar):
 
 def elegir_con_personalidad(
     personalidad, validas, azar, *, cartas_en_mano=None, primer_turno=False, ultima=None, repeticiones=0,
+    explicar=lambda _: None,
 ):
     """Sorteo inicial opcional, decisiones Sí/No y revisión final obligatoria."""
     if personalidad is None:
@@ -310,15 +322,19 @@ def elegir_con_personalidad(
     if estrategia and not estrategia.enfoque:
         candidatas = candidatas_estrategia(estrategia, validas, azar, primer_turno=primer_turno)
     def proponer():
+        if not candidatas:
+            return None
         if estrategia and estrategia.enfoque:
             basica = sortear_basica(estrategia, candidatas, azar, ultima=ultima, repeticiones=repeticiones)
             if basica is not None:
+                explicar(f"El sorteo por pesos de la jugada básica eligió la categoría {tipo_basico(basica)}.")
                 return basica
+        explicar("Salió en el sorteo de cartas jugables con los pesos de la personalidad.")
         return sortear_carta(personalidad, candidatas, azar)
 
     propuesta = proponer() if personalidad.sortear_al_inicio else None
     categorias = {c.definicion.categoria for c in validas}
-    for regla in personalidad.reglas:
+    for numero, regla in enumerate(personalidad.reglas, 1):
         if regla.categoria_propuesta and (
             propuesta is None or propuesta.definicion.categoria != regla.categoria_propuesta
         ):
@@ -327,6 +343,7 @@ def elegir_con_personalidad(
             candidata = next((c for c in validas if coincide(regla.elegir, c)), None)
             if candidata is not None:
                 propuesta = candidata
+                explicar(f"Se cumplió la decisión {numero} del grafo de personalidad y esa regla eligió la carta.")
                 break
     if propuesta is None and not personalidad.sortear_al_inicio:
         propuesta = proponer()
@@ -334,6 +351,7 @@ def elegir_con_personalidad(
         preparacion = [c for c in validas if c.definicion.categoria != "ofensiva"]
         if preparacion:
             propuesta = preparacion[0]
+            explicar("Le quedaban dos cartas. Preparó la jugada antes de gastar el último ataque.")
     return propuesta if any(c is propuesta for c in validas) else None
 
 

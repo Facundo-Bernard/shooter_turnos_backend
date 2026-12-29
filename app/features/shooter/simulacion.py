@@ -3,7 +3,7 @@
 from dataclasses import dataclass, field, replace
 from math import isfinite
 from random import Random
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import Field, model_validator
 
@@ -27,7 +27,8 @@ LIMITES = {"turnos": 64, "pasos": 4096, "eventos": 4096, "repeticiones": 32, "di
 class Configuracion(Modelo):
     cartas: list[Texto] = Field(max_length=20)
     mazo: list[Texto] | None = Field(default=None, min_length=10, max_length=80)
-    arma_id: Texto
+    arma_id: Texto | None = None
+    arma_preferida: Literal["rifle", "pistola", "escopeta"] | None = None
     personalidad_id: Texto | None = None
     vida_maxima: Numero = Field(default=100, gt=0)
     vida: Numero | None = Field(default=None, gt=0)
@@ -298,7 +299,9 @@ class Motor:
         self.buffs = Buffs()
         for nombre in ("jugador", "enemigo"):
             config = getattr(solicitud, nombre)
-            arma = buscar(armas, config.arma_id, "Arma")
+            if not armas:
+                raise ValueError("El catálogo necesita al menos un arma")
+            arma = buscar(armas, config.arma_id, "Arma") if config.arma_id else armas[sorted(armas)[0]]
             mano = [self.crear(id) for id in config.cartas]
             lado = Combatiente(nombre, config.model_copy(), arma, mano, self.buffs)
             self.lados.append(lado)
@@ -459,9 +462,12 @@ class Motor:
 
     def arma_para_carta(self, lado, carta):
         grupo = carta.definicion.grupo_arma
+        if not grupo and not lado.config.arma_id and not lado.arma_mostrada:
+            if any(es_accion_directa(a) and es_accion_de_tiro(a) for a in carta.definicion.acciones):
+                return None
         if not grupo or self.mismo_tipo_arma(lado.arma, grupo):
             return lado.arma
-        if not self.solicitud.cambio_arma_automatico:
+        if lado.config.arma_id and not self.solicitud.cambio_arma_automatico:
             if any(a.accion_id == "CAMBIAR_ARMA" and a.parametros["objetivo"] == "propio"
                    for a in carta.definicion.acciones):
                 return lado.arma
@@ -483,6 +489,9 @@ class Motor:
                 validas.append(carta)
         return validas
 
+    def explicar_decision_enemiga(self, motivo):
+        self.motivo_enemigo = motivo
+
     def candidatas_enemigo(self, validas):
         estrategia = self.personalidad.estrategia if self.personalidad else None
         if not estrategia or not estrategia.enfoque or not estrategia.bloques:
@@ -493,16 +502,18 @@ class Motor:
                        if buff.portador == "jugador" and buff.atributo is not None}
         return aplicar_bloques(estrategia, validas, turno=self.turno_en_mano, mano=lado.mano,
                                vida=lado.vida / lado.config.vida_maxima, buffs_rival=len(buffs_rival),
-                               mano_rival=self.jugador.mano)
+                               mano_rival=self.jugador.mano, explicar=self.explicar_decision_enemiga)
 
     def elegir(self, lado):
         validas = self.cartas_validas(lado)
         jugada = self.jugadas[self.turno] if self.solicitud.interactiva else None
         if lado is self.enemigo and (jugada is None or jugada.enemigo_automatico):
+            self.motivo_enemigo = "Pasó porque no tenía cartas jugables."
             candidatas = self.candidatas_enemigo(validas)
             por_id = {c.instancia: c for c in candidatas}
             for id in self.plan_enemigo:
                 if id in por_id:
+                    self.motivo_enemigo = "Siguió el plan de la mano que buscaba maximizar el daño."
                     return por_id[id]
             if candidatas is not validas:
                 return sortear_carta(self.personalidad, candidatas, self.azar)
@@ -511,9 +522,14 @@ class Motor:
                     self.personalidad, validas, self.azar,
                     cartas_en_mano=len(lado.mano), primer_turno=self.turno_en_mano == 1,
                     ultima=self.ultima_categoria_enemiga, repeticiones=self.repeticiones_categoria_enemiga,
+                    explicar=self.explicar_decision_enemiga,
                 )
-            return self.azar.choice(validas) if validas else None
+            if validas:
+                self.motivo_enemigo = "Sorteó entre las cartas jugables."
+            return sortear_carta(None, validas, self.azar)
         if jugada is not None:
+            if lado is self.enemigo:
+                self.motivo_enemigo = "La jugada se eligió manualmente."
             return self.elegir_instancia(lado, getattr(jugada, lado.nombre), validas)
         if self.turno > len(self.solicitud.decisiones):
             return validas[0] if validas else None
@@ -680,21 +696,23 @@ class Motor:
         self.emitir("AL_CAMBIAR_ARMA", lado)
 
     def equipar(self, lado, nueva, *, temporal=False):
-        if temporal:
-            lado.restaurar = lado.restaurar or lado.arma
+        anterior = lado.arma if lado.config.arma_id or lado.arma_mostrada else None
+        if temporal and anterior is not None:
+            lado.restaurar = lado.restaurar or anterior
         else:
             lado.restaurar = None
-        lado.arma_previa, lado.arma = lado.arma, nueva
+        lado.arma_previa, lado.arma = anterior, nueva
         lado.arma_mostrada = True
         lado.balas.setdefault(nueva.id, lado.capacidad_base(nueva))
 
     def equipar_por_carta(self, lado, carta):
-        if not self.solicitud.cambio_arma_automatico:
+        primera = not lado.config.arma_id and not lado.arma_mostrada and carta.definicion.grupo_arma
+        if lado.config.arma_id and not self.solicitud.cambio_arma_automatico:
             return False
         arma = self.arma_para_carta(lado, carta)
         if arma is None:
             raise ValueError(f"No se pudo identificar el arma de {carta.definicion.nombre}")
-        if arma.id == lado.arma.id:
+        if arma.id == lado.arma.id and not primera:
             return False
         self.equipar(lado, arma)
         self.notas.append(f"{lado.nombre} equipa {arma.nombre}")
@@ -895,6 +913,9 @@ class Motor:
                     lado.gratis += max(0, lado.disparos - antes)
                 lado.gratis = min(lado.gratis, lado.disparos)
         elif tipo == "AFECTAR_MUNICION":
+            if p["arma"] == "activa" and not (lado.config.arma_id or lado.arma_mostrada):
+                self.notas.append("No hay arma equipada para modificar la munición")
+                return
             self.municion(lado, estado, self.valor(lado, estado))
         elif tipo == "AFECTAR_VIDA":
             actual = destino.vida
@@ -979,7 +1000,7 @@ class Motor:
         directas, pendientes = [], []
         for estado in self.estados_de(lado, carta.definicion):
             accion = estado.accion
-            if accion.disparador in DIRECTOS and accion.duracion not in VENTANAS_SIGUIENTES:
+            if es_accion_directa(accion):
                 if accion.recurrente:
                     raise ValueError("Para acciones directas recurrentes usá una pasiva o un estado referenciado")
                 if es_tiro(estado) and accion.condicion and any(map(es_tiro, directas)):
@@ -1085,9 +1106,11 @@ class Motor:
                 lado.seleccionada = carta
                 if carta:
                     lado.jugada += 1
-                    lado.arma_mostrada = True
                 self.notas.append(f"{lado.nombre} · {carta.definicion.nombre if carta else 'pasa'}")
             cambios = [lado for lado, carta in zip(self.lados, jugadas) if carta and self.equipar_por_carta(lado, carta)]
+            for lado, carta in zip(self.lados, jugadas):
+                if carta and (lado.config.arma_id or carta.definicion.grupo_arma):
+                    lado.arma_mostrada = True
             for lado in cambios:
                 self.emitir("AL_CAMBIAR_ARMA", lado)
         elif nodo == "definiciones":
@@ -1246,6 +1269,8 @@ class Motor:
             self.nodo = self.grafo.siguiente(self.nodo, rama) if self.resultado is None else None
             return
         detalle_combate = {}
+        if nodo.operacion == "revelar":
+            detalle_combate["motivo_enemigo"] = self.motivo_enemigo
         if self.rafagas:
             detalle_combate["rafagas"] = self.rafagas
         if self.dano_infligido:
@@ -1338,9 +1363,16 @@ class Motor:
 
 
 def es_tiro(estado):
-    a = estado.accion
-    return (a.accion_id == "AFECTAR_DISPAROS" and a.parametros["objetivo"] == "propio"
-            and a.parametros["seleccion"] == "actual")
+    return es_accion_de_tiro(estado.accion)
+
+
+def es_accion_de_tiro(accion):
+    return (accion.accion_id == "AFECTAR_DISPAROS" and accion.parametros["objetivo"] == "propio"
+            and accion.parametros["seleccion"] == "actual")
+
+
+def es_accion_directa(accion):
+    return accion.disparador in DIRECTOS and accion.duracion not in VENTANAS_SIGUIENTES
 
 
 def simular_mano(solicitud: Simulacion, cartas: dict[str, CartaResultado], armas: dict[str, ArmaResultado],

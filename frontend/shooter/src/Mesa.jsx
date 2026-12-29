@@ -245,6 +245,7 @@ function Mesa({completa, activa}) {
             jugado.revelado = true;
             jugado.jugador = paso.estado.jugador.seleccionada;
             jugado.enemigo = paso.estado.enemigo.seleccionada;
+            jugado.motivoEnemigo = paso.motivo_enemigo;
         }
         if (jugado.cerrado) continue;
         jugado.estado = paso.estado;
@@ -289,7 +290,7 @@ function Mesa({completa, activa}) {
                     <Modificadores estado={estado}/>
                     {!repartiendo && !premiando && <><div className={`mesa-drop ${elegida?'mesa-preparada':''}`} data-drop-side={lado} role="group" aria-label={`Zona de juego del ${nombre.toLowerCase()}`}
                        >
-                        {auto&&esperando?<p>El jugador 2 elegirá al azar al resolver el turno.</p>:elegida?<div className="mesa-played"><Ficha carta={elegida}/></div>:<p>{elegidas[lado]===null?'Pasará este turno.':esperando?'Soltá una carta aquí.':'La mano terminó.'}</p>}
+                        {auto&&esperando?<p>El jugador 2 elegirá su jugada al resolver el turno.</p>:elegida?<div className="mesa-played"><Ficha carta={elegida}/></div>:<p>{elegidas[lado]===null?'Pasará este turno.':esperando?'Soltá una carta aquí.':'La mano terminó.'}</p>}
                     </div>
                     <div className="mesa-hand" role="list" aria-label={`Cartas disponibles del ${nombre.toLowerCase()}`}>{estado.mano.map(carta=>{
                         const habilitada=permitido(lado,carta.instancia), marcada=elegidas[lado]===carta.instancia;
@@ -324,7 +325,13 @@ function Mesa({completa, activa}) {
                 <p className="mesa-stats">Daño después de la mitigación. La vida compara el inicio y el cierre del turno.</p>
                 <div>{lados.map(([lado, nombre]) => <div key={lado}>
                     <h4>{nombre}</h4>
-                    {turnoSeleccionado[lado] ? <div className="mesa-played"><Ficha carta={turnoSeleccionado[lado]}/></div> : <p>Pasó.</p>}
+                    <div className="mesa-jugada-revelada">
+                        {turnoSeleccionado[lado] ? <div className="mesa-played"><Ficha carta={turnoSeleccionado[lado]}/></div> : <p>Pasó.</p>}
+                        {lado === 'enemigo' && <div className="mesa-motivo-rival">
+                            <h5>¿Por qué eligió esa jugada?</h5>
+                            <p>{turnoSeleccionado.motivoEnemigo ?? 'Este turno se guardó sin un motivo registrado.'}</p>
+                        </div>}
+                    </div>
                     {lado === 'enemigo' && turnoSeleccionado.rivalInterrumpido && turnoSeleccionado.enemigo && <p className="ge-hint">Carta revelada. El rival quedó fuera de combate antes de ejecutarla.</p>}
                     <DetalleDisparos rafagas={turnoSeleccionado.rafagas.filter(rafaga => rafaga.actor === lado)}
                         dano={turnoSeleccionado.dano[lado]} inicial={turnoSeleccionado.inicial?.[lado]}

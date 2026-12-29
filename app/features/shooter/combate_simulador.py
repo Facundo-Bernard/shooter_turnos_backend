@@ -8,7 +8,7 @@ from pydantic import Field
 from .terminos import contar_terminos
 from .grafo_mano import INICIO_MANO, NODOS_MANO
 from .schemas import Modelo, Texto
-from .personalidades import armar_mano, clave_enfoque, cuotas_enfoque, manos_por_enfoque, peso_arma
+from .personalidades import armar_mano, clave_enfoque, cuotas_enfoque, manos_por_enfoque, peso_arma, sortear_carta
 from .plan_enemigo import proyectar_mano
 from .simulacion import CARTAS_RETIRADAS, LIMITES, Instancia, Motor, Simulacion
 
@@ -88,7 +88,7 @@ class Combate:
                 a.accion_id == "CAMBIAR_ARMA" and a.parametros["objetivo"] == "propio"
                 and a.parametros["arma_destino"] == "especifica"
                 and a.parametros["arma_id"] in self.motor.armas
-                and a.parametros["arma_id"] != lado.arma.id
+                and (not (lado.config.arma_id or lado.arma_mostrada) or a.parametros["arma_id"] != lado.arma.id)
                 for a in c.definicion.acciones
             )]
             if cambios:
@@ -221,17 +221,29 @@ class Combate:
                 personalidad = self.motor.personalidad
                 self.motor.plan_enemigo = ()
                 estrategia = personalidad.estrategia if personalidad else None
+                preferida = self.motor.enemigo.config.arma_preferida
                 if seleccion.enemigo is not None:
                     enemigo = elegir_cartas(oferta_rival, seleccion.enemigo, cantidad_rival)
                 elif estrategia and estrategia.enfoque:
                     manos = manos_por_enfoque(estrategia, oferta_rival, cantidad_rival)
                     self.azar.shuffle(manos)
+                    if preferida:
+                        manos.sort(key=lambda mano: sum(c.definicion.grupo_arma == preferida for c in mano), reverse=True)
                     if estrategia.mejor_estrategia:
                         enemigo, self.motor.plan_enemigo = proyectar_mano(self.motor, manos)
                     else:
                         enemigo = list(manos[0])
                 elif estrategia:
+                    if preferida:
+                        estrategia = estrategia.model_copy(update={"arma_preferida": preferida, "peso_arma": 1})
                     enemigo = armar_mano(estrategia, oferta_rival, cantidad_rival, self.azar)
+                elif preferida:
+                    disponibles = list(oferta_rival)
+                    enemigo = []
+                    for _ in range(cantidad_rival):
+                        carta = sortear_carta(None, disponibles, self.azar, arma_preferida=preferida)
+                        enemigo.append(carta)
+                        disponibles.remove(carta)
                 else:
                     enemigo = self.azar.sample(oferta_rival, cantidad_rival)
                 self.confirmar_ofertas(jugador, enemigo)

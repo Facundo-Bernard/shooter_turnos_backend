@@ -59,11 +59,12 @@ async def validar_cartas(cartas, db):
 async def validar_catalogos(config, db):
     if config.personalidad_id and await obtener_personalidad(db, config.personalidad_id) is None:
         raise HTTPException(422, "La personalidad seleccionada ya no está disponible")
-    arma = await db.shooter_armas.find_one({"_id": config.arma_id}, {"balas_base": 1})
-    if arma is None:
-        raise HTTPException(422, "El arma inicial ya no está en el catálogo")
-    if config.municion is not None and config.municion > arma["balas_base"]:
-        raise HTTPException(422, "La munición inicial supera la capacidad del arma")
+    if config.arma_id:
+        arma = await db.shooter_armas.find_one({"_id": config.arma_id}, {"balas_base": 1})
+        if arma is None:
+            raise HTTPException(422, "El arma inicial ya no está en el catálogo")
+        if config.municion is not None and config.municion > arma["balas_base"]:
+            raise HTTPException(422, "La munición inicial supera la capacidad del arma")
     await validar_cartas(set(config.cartas) | set(config.mazo or ()), db)
     if config.pasivas and await db.shooter_efectos.count_documents(
             {"_id": {"$in": config.pasivas}, "tipo": "pasiva"}) != len(config.pasivas):
@@ -127,7 +128,7 @@ async def asegurar_enemigo_ejemplo(db):
     if await db.shooter_cartas.count_documents({"_id": {"$in": mazo}}) != len(mazo):
         return
     enemigo = PerfilJugador(nombre="Escopeta balanceada", tipo="enemigo",
-        configuracion=Configuracion(arma_id=arma_id, vida_maxima=180, mazo=mazo,
+        configuracion=Configuracion(arma_preferida="escopeta", vida_maxima=180, mazo=mazo,
             cartas=[prefijo + id for id in ("combo", "escopeta_fuerte", "defender", "recarga_rapida", "escopeta_rafaga")],
             personalidad_id="ejemplo-escopeta"))
     await db.shooter_jugadores.update_one({"_id": "ejemplo-enemigo-escopeta"},

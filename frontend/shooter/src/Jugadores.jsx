@@ -1,6 +1,7 @@
-import React, {useEffect, useState} from 'react';
+import React, {useEffect, useId, useState} from 'react';
 import {request} from './api';
-import {AyudaAtributo} from './DescripcionGlosario';
+import {AyudaAtributo, Tooltip} from './DescripcionGlosario';
+import {formatearDescripcion, segmentosGlosario} from './glosario';
 import PresetsMazo from './PresetsMazo';
 import Personalidades from './Personalidades';
 import {Boton, Panel} from './Panel';
@@ -10,7 +11,6 @@ import './jugadores.css';
 const camposCombatiente = [
     ['vida', 'Vida actual', 100, Number.MIN_VALUE, 'any'],
     ['vida_maxima', 'Vida máxima', 100, Number.MIN_VALUE, 'any'],
-    ['municion', 'Munición inicial', 0, 0, 1],
     ['precision', 'Precisión (0–1)', 1, 0, 'any', 1],
     ['penetracion', 'Penetración (0–1)', 0, 0, 'any', 1],
     ['resistencia', 'Resistencia (0–1)', 0, 0, 'any', 1],
@@ -22,14 +22,14 @@ const ayudaAtributos = {
     resistencia: 'Reduce el daño recibido después de descontar la penetración enemiga.',
 };
 
-function perfilNuevo(arma) {
-    return {nombre: '', tipo: 'jugador', configuracion: {
+function perfilNuevo() {
+    return {nombre: '', tipo: 'enemigo', configuracion: {
         ...Object.fromEntries(camposCombatiente.map(([campo, , valor]) => [campo, valor])),
-        arma_id: arma?.id ?? '', municion: null, cartas: [], mazo: [], pasivas: [],
+        arma_preferida: null, cartas: [], mazo: [], pasivas: [],
     }};
 }
 
-function SeleccionCartas({titulo, ayuda, cartas, valor, limite, cambiar, children}) {
+function SeleccionCartas({titulo, ayuda, cartas, valor, limite, cambiar}) {
     const [seleccion, setSeleccion] = useState('');
     const nombres = new Map(cartas.map(carta => [carta.id, carta.nombre]));
     function mover(indice, destino) {
@@ -39,8 +39,7 @@ function SeleccionCartas({titulo, ayuda, cartas, valor, limite, cambiar, childre
     }
     return <fieldset className="perfil-campo">
         <legend>{titulo} ({valor.length})</legend>
-        <p className="sim-hint">{ayuda}</p>
-        {children}
+        {ayuda && <p className="sim-hint">{ayuda}</p>}
         <div className="perfil-agregar">
             <label>Carta<select value={seleccion} onChange={e => setSeleccion(e.target.value)}>
                 <option value="">Elegí una carta</option>
@@ -60,19 +59,95 @@ function SeleccionCartas({titulo, ayuda, cartas, valor, limite, cambiar, childre
     </fieldset>;
 }
 
+const limiteMazo = 80;
+
+function CartaDelMazo({carta, cantidad, alLimite, cambiar}) {
+    const id = useId();
+    const [ancla, setAncla] = useState(null);
+    const descripcion = segmentosGlosario(formatearDescripcion(carta.descripcion))
+        .map(({texto}) => texto).join('').trim() || 'Esta carta no tiene descripción.';
+    const abrir = e => setAncla(e.currentTarget);
+    const cerrar = () => setAncla(null);
+    return <li className="perfil-mazo-carta" onPointerEnter={e => {
+        if (e.pointerType !== 'touch') abrir(e);
+    }} onPointerLeave={e => {
+        if (!e.currentTarget.contains(document.activeElement)) cerrar();
+    }} onFocus={abrir} onBlur={e => {
+        if (!e.currentTarget.contains(e.relatedTarget)) cerrar();
+    }}>
+        <label>
+            <input type="checkbox" checked={cantidad > 0} disabled={!cantidad && alLimite}
+                aria-describedby={id} onChange={e => cambiar(e.target.checked)}/>
+            <span>{carta.nombre}{cantidad > 1 && <small> · {cantidad} copias</small>}</span>
+        </label>
+        <button type="button" aria-label={`Ver descripción de ${carta.nombre}`} aria-describedby={id}
+            className="perfil-mazo-info" onClick={abrir}>i</button>
+        {ancla ? <Tooltip activo={{ancla}} id={id} cerrar={cerrar}
+            definicion={{etiqueta: carta.nombre, significado: descripcion, color: '#ecd098'}}/>
+            : <span id={id} hidden>{descripcion}</span>}
+    </li>;
+}
+
+function EditorMazo({cartas, mazo, cambiar, ocupado}) {
+    const cantidades = new Map();
+    for (const id of mazo) cantidades.set(id, (cantidades.get(id) ?? 0) + 1);
+    const idsCatalogo = new Set(cartas.map(({id}) => id));
+    const faltantes = cartas.filter(({id}) => !cantidades.has(id));
+    const todosMarcados = cartas.length > 0 && faltantes.length === 0;
+    const seleccionParcial = faltantes.length > 0 && faltantes.length < cartas.length;
+    const cabenTodas = mazo.length + faltantes.length <= limiteMazo;
+
+    return <fieldset className="perfil-campo perfil-mazo">
+        <legend>Mazo para combate completo</legend>
+        <div className="perfil-mazo-cabecera">
+            <p>Marcá las cartas que querés incluir. Elegí al menos 10 o dejá el mazo vacío para sortear del catálogo.</p>
+            <span role="status">{mazo.length} / {limiteMazo} cartas</span>
+        </div>
+        {cartas.length > 0 && <div className="perfil-pasivas">
+            <label>
+                <input type="checkbox" checked={todosMarcados}
+                    ref={input => { if (input) input.indeterminate = seleccionParcial; }}
+                    disabled={!todosMarcados && !cabenTodas}
+                    onChange={e => cambiar(e.target.checked
+                        ? [...mazo, ...faltantes.map(({id}) => id)]
+                        : mazo.filter(id => !idsCatalogo.has(id)))}/>
+                Todos
+            </label>
+            {!cabenTodas && <p>No hay espacio para marcar todas las cartas.</p>}
+        </div>}
+        {cartas.length ? <ul className="perfil-mazo-catalogo" aria-label="Cartas disponibles">
+            {cartas.map(carta => <CartaDelMazo key={carta.id} carta={carta} cantidad={cantidades.get(carta.id) ?? 0}
+                alLimite={mazo.length >= limiteMazo} cambiar={marcada => cambiar(marcada
+                    ? [...mazo, carta.id] : mazo.filter(id => id !== carta.id))}/>)}
+        </ul> : <p>No hay cartas disponibles. Podés crearlas en la pestaña Cartas.</p>}
+        {mazo.length > 0 && mazo.length < 10 && <p>Te faltan {10 - mazo.length} para completar el mínimo.</p>}
+        <PresetsMazo mazo={mazo} cambiar={cambiar} ocupado={ocupado} idsCatalogo={idsCatalogo}>
+            <details className="presets-mazo">
+                <summary>Orden y copias</summary>
+                <div className="presets-mazo-contenido">
+                    <SeleccionCartas titulo="Cartas del mazo" ayuda="Agregá copias, ordená las cartas o quitá una copia por vez."
+                        cartas={cartas} valor={mazo} limite={limiteMazo} cambiar={cambiar}/>
+                </div>
+            </details>
+        </PresetsMazo>
+    </fieldset>;
+}
+
 export default function Jugadores() {
     const [datos, setDatos] = useState(null);
     const [perfil, setPerfil] = useState(null);
+    const [revisionPerfil, setRevisionPerfil] = useState(0);
     const [mensaje, setMensaje] = useState('Cargando perfiles y catálogos…');
     const [guardando, setGuardando] = useState(false);
 
     useEffect(() => {
         let activo = true;
-        Promise.all([cargarPaginas('/jugadores', request), cargarPaginas('/armas', request),
-            cargarPaginas('/cartas', request), request('/efectos')]).then(([perfiles, armas, cartas, efectos]) => {
+        Promise.all([cargarPaginas('/jugadores', request),
+            cargarPaginas('/cartas', path => request(path + '&solo_jugables=true')),
+            request('/efectos')]).then(([perfiles, cartas, efectos]) => {
             if (!activo) return;
-            setDatos({perfiles, armas, cartas, pasivas: efectos.filter(efecto => efecto.tipo === 'pasiva')});
-            setPerfil(perfilNuevo(armas[0]));
+            setDatos({perfiles, cartas, pasivas: efectos.filter(efecto => efecto.tipo === 'pasiva')});
+            setPerfil(perfilNuevo());
             setMensaje('');
         }).catch(error => { if (activo) setMensaje(error.message); });
         return () => { activo = false; };
@@ -94,7 +169,7 @@ export default function Jugadores() {
         setMensaje('Guardando perfil…');
         try {
             const guardado = await request(id ? `/jugadores/${id}` : '/jugadores', {
-                ...cuerpo, configuracion: {...config, mazo: config.mazo?.length ? config.mazo : null,
+                ...cuerpo, configuracion: {...config, arma_id: null, municion: null, mazo: config.mazo?.length ? config.mazo : null,
                         personalidad_id: cuerpo.tipo === 'enemigo' ? config.personalidad_id ?? null : null},
             }, id ? 'PUT' : 'POST');
             setDatos(anterior => ({...anterior, perfiles: [...anterior.perfiles.filter(item => item.id !== guardado.id), guardado]
@@ -110,10 +185,20 @@ export default function Jugadores() {
     }
 
     const config = perfil?.configuracion;
-    const arma = datos?.armas.find(item => item.id === config?.arma_id);
     function editar(item) {
-        setPerfil(item ?? perfilNuevo(datos.armas[0]));
+        setRevisionPerfil(actual => actual + 1);
         setMensaje('');
+        if (!item) {
+            setPerfil(perfilNuevo());
+            return;
+        }
+        const ids = new Set(datos.cartas.map(carta => carta.id));
+        const config = item.configuracion;
+        const cartas = config.cartas.filter(id => ids.has(id));
+        const mazo = config.mazo?.filter(id => ids.has(id)) ?? null;
+        const omitidas = config.cartas.length - cartas.length + (config.mazo?.length ?? 0) - (mazo?.length ?? 0);
+        setPerfil({...item, configuracion: {...config, cartas, mazo}});
+        if (omitidas) setMensaje(`Se omitieron ${omitidas} referencias a cartas fuera del catálogo. Guardá el perfil para actualizarlo.`);
     }
 
     return <div className="jugadores-contenido">
@@ -132,7 +217,6 @@ export default function Jugadores() {
         <Panel className="perfil-panel">
             {datos && <form className="perfil-editor" onSubmit={guardar}>
                 <h2>{perfil.id ? `Editar ${perfil.nombre}` : 'Crear jugador o enemigo'}</h2>
-                {datos.armas.length === 0 && <p>Creá un arma en la pestaña Armas para guardar un perfil.</p>}
                 <fieldset className="perfil-campo" disabled={guardando}>
                     <legend>Identidad</legend>
                     <div className="perfil-campos">
@@ -143,32 +227,28 @@ export default function Jugadores() {
                         </select></label>
                     </div>
                 </fieldset>
-                {perfil.tipo === 'enemigo' && <Personalidades cartas={datos.cartas}
-                    valor={config.personalidad_id ?? null}
+                {perfil.tipo === 'enemigo' && <Personalidades key={revisionPerfil} cartas={datos.cartas}
+                    valor={config.personalidad_id ?? null} editorAbierto={!perfil.id}
                     cambiar={personalidad_id => cambiarConfig({personalidad_id})} ocupado={guardando}/>}
                 <fieldset className="perfil-campo" disabled={guardando}>
-                    <legend>Estadísticas y equipo inicial</legend>
+                    <legend>Estadísticas y preferencia</legend>
                     <div className="perfil-campos">
-                        <label>Arma inicial<select required value={config.arma_id} onChange={e => {
-                            const siguiente = datos.armas.find(item => item.id === e.target.value);
-                            cambiarConfig({arma_id: e.target.value, municion: config.municion == null ? null : siguiente?.balas_base ?? 0});
-                        }}>
-                            <option value="">Elegí un arma</option>
-                            {!arma && config.arma_id && <option value={config.arma_id}>Arma no disponible</option>}
-                            {datos.armas.map(item => <option key={item.id} value={item.id}>{item.nombre}</option>)}
-                        </select></label>
+                        <label>Arma preferida
+                            <select value={config.arma_preferida ?? ''} onChange={e => cambiarConfig({arma_preferida: e.target.value || null})}>
+                                <option value="">Sin preferencia</option>
+                                <option value="rifle">Rifle</option>
+                                <option value="pistola">Pistola</option>
+                                <option value="escopeta">Escopeta</option>
+                            </select>
+                        </label>
                         {camposCombatiente.map(([campo, etiqueta, valor, min, paso, max]) => <div className="perfil-control" key={campo}>
                         <label><span>{etiqueta}</span>
-                            <input type="number" required min={min} step={paso} disabled={campo === "municion" && config.municion == null}
-                                max={campo === 'municion' ? arma?.balas_base : campo === 'vida' ? config.vida_maxima : max}
-                                value={config[campo] ?? (campo === 'municion' ? arma?.balas_base ?? valor : campo === 'vida' ? config.vida_maxima : valor)}
+                            <input type="number" required min={min} step={paso}
+                                max={campo === 'vida' ? config.vida_maxima : max}
+                                value={config[campo] ?? (campo === 'vida' ? config.vida_maxima : valor)}
                                 onChange={e => cambiarConfig({[campo]: e.target.value === '' ? '' : e.target.valueAsNumber})}/>
                             </label>
                         {ayudaAtributos[campo] && <AyudaAtributo nombre={etiqueta} descripcion={ayudaAtributos[campo]}/>}
-                        {campo === 'municion' && <label className="perfil-max">
-                            <input type="checkbox" checked={config.municion == null}
-                                onChange={e => cambiarConfig({municion: e.target.checked ? null : arma?.balas_base ?? 0})}/>Max
-                        </label>}
                         </div>)}
                     </div>
                 </fieldset>
@@ -185,13 +265,11 @@ export default function Jugadores() {
                 <div className="perfil-cartas" inert={guardando}>
                     <SeleccionCartas titulo="Mano preparada" ayuda="Se usa en el simulador de una mano." cartas={datos.cartas}
                         valor={config.cartas} limite={20} cambiar={cartas => cambiarConfig({cartas})}/>
-                    <SeleccionCartas titulo="Mazo para combate completo" ayuda="Agregá al menos diez cartas. Si queda vacío, se sortea del catálogo." cartas={datos.cartas}
-                        valor={config.mazo ?? []} limite={80} cambiar={mazo => cambiarConfig({mazo})}>
-                        <PresetsMazo mazo={config.mazo ?? []} cambiar={mazo => cambiarConfig({mazo})} ocupado={guardando}/>
-                    </SeleccionCartas>
+                    <EditorMazo cartas={datos.cartas} mazo={config.mazo ?? []}
+                        cambiar={mazo => cambiarConfig({mazo})} ocupado={guardando}/>
                 </div>
                 <div className="perfil-guardar">
-                    <Boton type="submit" principal disabled={guardando || !arma}>{guardando ? 'Guardando…' : 'Guardar perfil'}</Boton>
+                    <Boton type="submit" principal disabled={guardando}>{guardando ? 'Guardando…' : 'Guardar perfil'}</Boton>
                     <p role="status">{mensaje}</p>
                 </div>
             </form>}

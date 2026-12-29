@@ -9,6 +9,65 @@ from test_shooter_simulacion import accion, arma, carta, config, tiros
 pytestmark = pytest.mark.unit
 
 
+def test_la_preferencia_de_mano_no_sesga_el_turno_y_la_carta_equipa(monkeypatch):
+    rifle = carta("rifle", [tiros()]).model_copy(update={"grupo_arma": "rifle"})
+    pistola = carta("pistola", [tiros()]).model_copy(update={"grupo_arma": "pistola"})
+    generica = carta("generica", [tiros()])
+    solicitud = config(jugador={"cartas": []}, enemigo={
+        "cartas": ["rifle", "pistola", "generica"], "arma_id": None, "arma_preferida": "rifle",
+    })
+    motor = Motor(solicitud, {c.id: c for c in (rifle, pistola, generica)},
+                  {id: arma(id) for id in ("rifle", "pistola")}, {})
+    assert not motor.enemigo.arma_mostrada
+    assert [c.definicion.id for c in motor.cartas_validas(motor.enemigo)] == ["rifle", "pistola"]
+
+    monkeypatch.setattr(motor.azar, "choice", lambda cartas: cartas[1])
+    seleccion = motor.elegir(motor.enemigo)
+    assert motor.equipar_por_carta(motor.enemigo, seleccion)
+    assert motor.enemigo.arma_mostrada and motor.enemigo.arma.id == "pistola"
+    assert "generica" in [c.definicion.id for c in motor.cartas_validas(motor.enemigo)]
+
+
+@pytest.mark.parametrize("recarga", [False, True], ids=["combo", "recarga_rapida"])
+def test_preparacion_sin_arma_y_rotacion_por_carta(recarga):
+    multiplicador = accion("AFECTAR_DISPAROS", {
+        "objetivo": "propio", "seleccion": "actual", "operacion": "multiplicar",
+        "cantidad": {"tipo": "fijo", "valor": 2}, "costo_extra": "normal",
+    }, momento="ANTES_DE_ATACAR", duracion="siguiente_ataque")
+    acciones = [multiplicador]
+    if recarga:
+        acciones.insert(0, accion("AFECTAR_MUNICION", {
+            "arma": "activa", "atributo": "municion", "operacion": "fijar", "limite": "normal",
+            "valor": {"tipo": "variable", "variable": "arma_activa.capacidad_efectiva", "factor": 1},
+        }))
+    preparacion = carta("preparacion", acciones).model_copy(update={"categoria": "utilidad"})
+    rifle = carta("rifle", [tiros()], grupo_arma="rifle")
+    pistola = carta("pistola", [tiros()], grupo_arma="pistola")
+    cartas = {c.id: c for c in (preparacion, rifle, pistola)}
+    solicitud = config(jugador={"cartas": list(cartas), "arma_id": None},
+                       enemigo={"cartas": [], "arma_id": None}, interactiva=True)
+    motor = Motor(solicitud, cartas, {id: arma(id) for id in ("rifle", "pistola")}, {})
+    balas_antes = dict(motor.jugador.balas)
+    motor.ejecutar_hasta_pausa(por_turno=True)
+
+    def jugar(id):
+        instancia = next(c.instancia for c in motor.cartas_validas(motor.jugador) if c.definicion.id == id)
+        motor.ejecutar_hasta_pausa(JugadaMesa(jugador=instancia), por_turno=True)
+        motor.ejecutar_hasta_pausa(por_turno=True)
+
+    jugar("preparacion")
+    assert not motor.jugador.arma_mostrada
+    assert motor.jugador.balas == balas_antes
+    jugar("rifle")
+    assert motor.jugador.arma_mostrada and motor.jugador.arma.id == "rifle"
+    assert motor.jugador.arma_previa is None
+    assert motor.jugador.balas["rifle"] == 3
+    jugar("pistola")
+    assert motor.jugador.arma.id == "pistola"
+    assert motor.jugador.arma_previa.id == "rifle"
+    assert motor.jugador.balas == {"rifle": 3, "pistola": 4}
+
+
 def mesa(*, bloques=(), vida=100):
     ataque = carta("ataque", [tiros()])
     buff = carta("buff", [accion("AFECTAR_DANO", {
@@ -45,6 +104,18 @@ def test_bloque_tiene_prioridad_sobre_el_plan_y_el_sorteo():
     motor.plan_enemigo = ("buff1",)
     assert turno(motor) == "ataque"
     assert motor.ultima_categoria_enemiga == "ataque"
+    revelacion = next(paso for paso in motor.pasos if paso["nodo"] == "revelar")
+    assert revelacion["motivo_enemigo"] == "Con 20 % de vida o menos, priorizó atacar."
+
+
+def test_buff_inicial_tiene_prioridad_sobre_un_ataque_de_rifle_planeado():
+    motor = mesa(bloques=["buff_inicial"])
+    motor.enemigo.config.arma_preferida = "rifle"
+    motor.enemigo.mano[0].definicion = motor.enemigo.mano[0].definicion.model_copy(update={"grupo_arma": "rifle"})
+    motor.plan_enemigo = ("ataque1",)
+    assert turno(motor) == "buff"
+    revelacion = next(paso for paso in motor.pasos if paso["nodo"] == "revelar")
+    assert revelacion["motivo_enemigo"] == "En el primer turno, priorizó jugar una mejora."
 
 
 def test_plan_tiene_prioridad_sobre_el_sorteo():

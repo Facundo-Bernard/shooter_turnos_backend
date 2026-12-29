@@ -35,6 +35,10 @@
 .mesa-card span, .mesa-played span, .mesa-drag span { white-space:pre-line; font-size:12px; font-weight:400; line-height:1.5; color:var(--muted); }
 .mesa-card em { color:var(--accent); font-style:normal; font-size:11px; }
 .mesa-played { display:flex; flex-direction:column; gap:6px; width:100%; max-width:280px; }
+.mesa-jugada-revelada { display:flex; flex-wrap:wrap; align-items:flex-start; gap:12px 24px; }
+.mesa-motivo-rival { flex:1 1 220px; max-width:420px; padding:8px 12px; }
+.mesa-motivo-rival h5 { margin:0 0 4px; color:var(--accent); font-size:14px; }
+.mesa-motivo-rival p { margin:0; color:var(--muted); font-size:13px; }
 .shooter-simulator .mesa-resolver { background:var(--accent); color:var(--bg); margin-top:16px; }
 .mesa-ultima { margin-top:20px; border-top:1px solid var(--border); padding-top:12px; }
 .mesa-ultima > div { display:grid; grid-template-columns:1fr 1fr; gap:20px; }

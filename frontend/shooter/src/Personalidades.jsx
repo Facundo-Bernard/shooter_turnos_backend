@@ -6,9 +6,9 @@ import './personalidades.css';
 
 const categorias = ['ofensiva', 'defensiva', 'utilidad'];
 const enfoques = {
-    balanceado: ['Balanceado', 'Reparte lo más parejo posible entre ofensivas, defensivas y utilidades.'],
-    defensivo: ['Defensivo', '1 ataque, 2 buffs y 3 escudos.'],
-    ofensivo: ['Ofensivo', '3 ataques y 3 buffs.'],
+    balanceado: ['Balanceado', 'Busca la misma cantidad de ataques, defensas y buffs, en lo posible.'],
+    defensivo: ['Defensivo', 'Busca 1 ataque, 2 buffs y 3 escudos para priorizar la defensa.'],
+    ofensivo: ['Ofensivo', 'Busca 3 ataques y 3 buffs para priorizar el daño.'],
 };
 const bloques = [
     ['defender_ultimo_ataque', 'Si al jugador solo le queda una carta de ataque, jugar una defensa'],
@@ -155,7 +155,7 @@ function AccionesOrden({indice, cantidad, mover, quitar}) {
     </div>;
 }
 
-export default function Personalidades({cartas, valor, cambiar, ocupado}) {
+export default function Personalidades({cartas, valor, cambiar, ocupado, editorAbierto}) {
     const [lista, setLista] = useState([]);
     const [edicion, setEdicion] = useState(null);
     const [nodo, setNodo] = useState(null);
@@ -273,7 +273,7 @@ export default function Personalidades({cartas, valor, cambiar, ocupado}) {
                 {lista.map(item => <option key={item.id} value={item.id}>{item.nombre}</option>)}
             </select>
         </label>
-        <details>
+        <details open={editorAbierto}>
             <summary>Crear o editar personalidades</summary>
             <div className="personalidad-editor">
                 <div className="personalidad-acciones">
@@ -296,9 +296,12 @@ export default function Personalidades({cartas, valor, cambiar, ocupado}) {
                         <legend>Enfoque <Ayuda nombre="Enfoque"
                             descripcion="Marca la mezcla de cartas que el enemigo busca cuando arma su mano."/></legend>
                         <div className="personalidad-acciones">
-                            {Object.entries(enfoques).map(([enfoque, [etiqueta]]) => <button type="button" key={enfoque}
-                                aria-pressed={enfoqueDe(borrador.estrategia) === enfoque}
-                                onClick={() => { configurarEstrategia({enfoque}); setNodo('estrategia'); }}>{etiqueta}</button>)}
+                            {Object.entries(enfoques).map(([enfoque, [etiqueta, descripcion]]) => <span className="enfoque-ayuda" key={enfoque}>
+                                <button type="button" aria-pressed={enfoqueDe(borrador.estrategia) === enfoque}
+                                    aria-describedby={`enfoque-ayuda-${enfoque}`}
+                                    onClick={() => { configurarEstrategia({enfoque}); setNodo('estrategia'); }}>{etiqueta}</button>
+                                <span id={`enfoque-ayuda-${enfoque}`} className="enfoque-tooltip" role="tooltip">{descripcion}</span>
+                            </span>)}
                         </div>
                         <p>{enfoques[enfoqueDe(borrador.estrategia)][1]}</p>
                         <div className="personalidad-opcion-ayuda">

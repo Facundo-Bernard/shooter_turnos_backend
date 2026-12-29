@@ -2705,5 +2705,86 @@
       "parametros": {},
       "version": 1
     }
+  ],
+  "shooter_personalidades": [
+    {
+      "_id": "f57ff044630a431ba2dce2eb3c7ecd3c",
+      "nombre": "EINSTEINMIND",
+      "estrategia": {
+        "tendencia": "balanceada",
+        "enfoque": "balanceado",
+        "mejor_estrategia": true,
+        "bloques": [
+          "defender_ultimo_ataque",
+          "vida_critica",
+          "rival_con_buffs",
+          "buff_inicial",
+          "vida_baja",
+          "buff_antes_ataque"
+        ],
+        "pesos_basicos": {
+          "buff": 70,
+          "ataque": 20,
+          "defensa": 10,
+          "descuento_buff": 20,
+          "descuento_ataque": 10,
+          "descuento_defensa": 10
+        },
+        "arma_preferida": null,
+        "peso_arma": 0,
+        "buff_primero": true,
+        "cierre_ataque_ultimo": true
+      },
+      "sortear_al_inicio": true,
+      "reglas": [],
+      "pesos": [],
+      "version": 1
+    }
+  ],
+  "shooter_jugadores": [
+    {
+      "_id": "c10e505a33f544ea9a1659a8777ceaa2",
+      "version": 1,
+      "nombre": "Einstein",
+      "tipo": "enemigo",
+      "configuracion": {
+        "cartas": [],
+        "mazo": [
+          "shooter_pdf_v1_principal_carga_plus",
+          "shooter_pdf_v1_principal_combo",
+          "shooter_pdf_v1_principal_defender",
+          "shooter_pdf_v1_principal_pistola_desenfundado",
+          "shooter_pdf_v1_principal_rifle_apuntado",
+          "shooter_pdf_v1_principal_pistola_basico",
+          "shooter_pdf_v1_principal_rifle_basico",
+          "shooter_pdf_v1_principal_rifle_cadera",
+          "shooter_pdf_v1_principal_escopeta_desesperado",
+          "shooter_pdf_v1_principal_escopeta_frenetico",
+          "shooter_pdf_v1_principal_escopeta_fuerte",
+          "shooter_pdf_v1_principal_pistola_medido",
+          "shooter_pdf_v1_principal_escopeta_rafaga",
+          "shooter_pdf_v1_principal_elimina_bala",
+          "shooter_pdf_v1_principal_escudo_gambito",
+          "shooter_pdf_v1_principal_gambito",
+          "shooter_pdf_v1_principal_hechizo",
+          "shooter_pdf_v1_principal_magia_blanca",
+          "shooter_pdf_v1_principal_mitigacion",
+          "shooter_pdf_v1_principal_recarga_rapida",
+          "shooter_pdf_v1_principal_recargar",
+          "shooter_pdf_v1_principal_pistola_vaciar"
+        ],
+        "arma_id": null,
+        "arma_preferida": "rifle",
+        "personalidad_id": "f57ff044630a431ba2dce2eb3c7ecd3c",
+        "vida_maxima": 300,
+        "vida": 300,
+        "municion": null,
+        "precision": 1,
+        "penetracion": 0,
+        "resistencia": 0,
+        "pasivas": [],
+        "items": []
+      }
+    }
   ]
 }

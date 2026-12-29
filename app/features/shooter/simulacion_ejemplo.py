@@ -10,6 +10,7 @@ def ejemplo():
         parametros[valor] = {"tipo": "fijo", "valor": parametros[valor]}
         return CartaResultado(
             id=id, nombre=nombre, categoria=categoria, version=1,
+            grupo_arma="rifle" if accion_id == "AFECTAR_DISPAROS" else None,
             descripcion={"tiro":"Dispara una bala con el daño del arma.",
                          "rafaga":"Dispara hasta tres balas, según la munición disponible.",
                          "cura":"Recupera 18 puntos de vida, sin superar la vida máxima.",
@@ -32,8 +33,8 @@ def ejemplo():
     return {
         "configuracion": {
             "ejemplo": True, "semilla": 42,
-            "jugador": {"cartas": ["cura", "rafaga", "tiro"], "vida": 70, "arma_id": arma.id},
-            "enemigo": {"cartas": ["tiro", "defensa"], "vida": 80, "arma_id": arma.id},
+            "jugador": {"cartas": ["cura", "rafaga", "tiro"], "vida": 70},
+            "enemigo": {"cartas": ["tiro", "defensa"], "vida": 80},
         },
         "cartas": cartas, "armas": [arma], "pasivas": [],
     }
