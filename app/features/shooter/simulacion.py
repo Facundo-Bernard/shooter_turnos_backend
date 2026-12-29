@@ -280,7 +280,7 @@ class Motor:
         self.turno = 0
         self.turno_en_mano = 0
         self.personalidad = personalidad
-        self.plan_enemigo = ()
+        self.jugada_preparada = None
         self.ultima_categoria_enemiga = None
         self.repeticiones_categoria_enemiga = 0
         self.dano_proyectado = None
@@ -353,6 +353,7 @@ class Motor:
                 momento = regla["momento"]
                 parametros = item.parametros.get(id, {})
                 self.reglas_items.setdefault(momento, []).append((lado, item, regla, parametros))
+                self.notas.append(f"{lado.nombre} · {item.nombre} · {momento}")
                 if activar_inicio and momento == "AL_INICIAR_COMBATE":
                     self.activar_regla_item(lado, item, regla, parametros, None)
 
@@ -454,7 +455,8 @@ class Motor:
         return operar(valor, "multiplicar", dato["factor"])
 
     def cumple(self, lado, estado):
-        return cumple(estado.accion.condicion, self.variables(lado, usos=estado.usos_restantes))
+        return estado.accion.condicion is None or cumple(
+            estado.accion.condicion, self.variables(lado, usos=estado.usos_restantes))
 
     @staticmethod
     def mismo_tipo_arma(arma, grupo):
@@ -504,29 +506,37 @@ class Motor:
                                vida=lado.vida / lado.config.vida_maxima, buffs_rival=len(buffs_rival),
                                mano_rival=self.jugador.mano, explicar=self.explicar_decision_enemiga)
 
+    def elegir_automatica(self, validas):
+        lado = self.enemigo
+        self.motivo_enemigo = "Pasó porque no tenía cartas jugables."
+        candidatas = self.candidatas_enemigo(validas)
+        if candidatas is not validas:
+            return sortear_carta(self.personalidad, candidatas, self.azar)
+        if self.personalidad is not None:
+            carta = elegir_con_personalidad(
+                self.personalidad, validas, self.azar,
+                cartas_en_mano=len(lado.mano), primer_turno=self.turno_en_mano == 1,
+                ultima=self.ultima_categoria_enemiga, repeticiones=self.repeticiones_categoria_enemiga,
+                explicar=self.explicar_decision_enemiga,
+            )
+            estrategia = self.personalidad.estrategia
+            if validas and self.turno_en_mano == 1 and estrategia and estrategia.enfoque and "buff_inicial" in estrategia.bloques:
+                self.motivo_enemigo = f"No tenía una mejora jugable al iniciar la mano. {self.motivo_enemigo}"
+            return carta
+        if validas:
+            self.motivo_enemigo = "Sin personalidad asignada, sorteó entre las cartas jugables."
+        return sortear_carta(None, validas, self.azar)
+
     def elegir(self, lado):
         validas = self.cartas_validas(lado)
         jugada = self.jugadas[self.turno] if self.solicitud.interactiva else None
         if lado is self.enemigo and (jugada is None or jugada.enemigo_automatico):
-            self.motivo_enemigo = "Pasó porque no tenía cartas jugables."
-            candidatas = self.candidatas_enemigo(validas)
-            por_id = {c.instancia: c for c in candidatas}
-            for id in self.plan_enemigo:
-                if id in por_id:
-                    self.motivo_enemigo = "Siguió el plan de la mano que buscaba maximizar el daño."
-                    return por_id[id]
-            if candidatas is not validas:
-                return sortear_carta(self.personalidad, candidatas, self.azar)
-            if self.personalidad is not None:
-                return elegir_con_personalidad(
-                    self.personalidad, validas, self.azar,
-                    cartas_en_mano=len(lado.mano), primer_turno=self.turno_en_mano == 1,
-                    ultima=self.ultima_categoria_enemiga, repeticiones=self.repeticiones_categoria_enemiga,
-                    explicar=self.explicar_decision_enemiga,
-                )
-            if validas:
-                self.motivo_enemigo = "Sorteó entre las cartas jugables."
-            return sortear_carta(None, validas, self.azar)
+            if self.jugada_preparada is not None:
+                carta, self.motivo_enemigo, azar = self.jugada_preparada
+                self.jugada_preparada = None
+                self.azar.setstate(azar)
+                return carta
+            return self.elegir_automatica(validas)
         if jugada is not None:
             if lado is self.enemigo:
                 self.motivo_enemigo = "La jugada se eligió manualmente."
@@ -559,6 +569,8 @@ class Motor:
         if self.profundidad > 24:
             raise ValueError("Ciclo de eventos en los efectos de la mano")
         for portador in self.lados if lado is None else [lado]:
+            if not self.buffs.entradas:
+                break
             evento = self.ventana(portador, momento)
             self.limpiar(portador, evento)
             grupos = set()
@@ -574,7 +586,11 @@ class Motor:
 
     def activar_regla_item(self, portador, item, regla, parametros, actor, **contexto):
         if regla["ejecutar"](self, portador, item, actor, **parametros, **contexto):
-            self.notas.append(f"{portador.nombre} · {item.nombre} · {regla['etiqueta']}")
+            if regla["momento"] not in self.eventos:
+                self.eventos.append(regla["momento"])
+            etiqueta = regla["etiqueta"]
+            detalle = item.nombre if etiqueta == item.nombre else f"{item.nombre} · {etiqueta}"
+            self.notas.append(f"{portador.nombre} · {detalle}")
 
     def activar(self, lado, buff, evento, grupos):
         estado = buff.efecto
@@ -614,16 +630,6 @@ class Motor:
             else:
                 self.notas.append(f"Vence {buff.efecto.nombre} · fin de mano")
                 self.buffs.retirar(buff)
-
-    def limpiar_mano(self):
-        self.cerrar_buffs_de_mano()
-        for lado in self.lados:
-            for arma_id, balas in lado.balas.items():
-                arma = self.armas[arma_id]
-                capacidad = lado.capacidad(arma)
-                if balas > capacidad:
-                    lado.balas[arma_id] = capacidad
-                    self.notas.append(f"{lado.nombre} ajusta la munición de {arma.nombre} de {balas} a {capacidad}")
 
     def aplicar_estado(self, lado, estado, momento):
         p = estado.accion.parametros
@@ -788,6 +794,8 @@ class Motor:
         if lado.municion < costo_inicial and not lado.gratis:
             # Solo vale preparar un ataque sin balas si un efecto puede habilitar un disparo.
             puede_habilitar = any(
+                portador is lado for portador, *_ in self.reglas_items.get("AL_PREPARAR_RAFAGA", ())
+            ) or any(
                 buff.efecto.accion.disparador == "ANTES_DE_ATACAR"
                 and (buff.efecto.accion.accion_id in ("AFECTAR_MUNICION", "APLICAR_ESTADO", "CAMBIAR_ARMA", "ALTERAR_CARTA")
                      or buff.efecto.accion.parametros.get("costo_extra") == "gratuito")
@@ -1053,9 +1061,9 @@ class Motor:
             for lado in afectados:
                 self.emitir("AL_RECIBIR_DAÑO", lado)
 
-    def ejecutar_nodo(self):
+    def ejecutar_nodo(self, definicion=None):
         """Cada operación devuelve su salida; el grafo editado determina el destino."""
-        definicion = self.grafo.nodo(self.nodo)
+        definicion = definicion or self.grafo.nodo(self.nodo)
         nodo = definicion.operacion
         actor = self.actor
         if nodo in ("paso", "condicion", "accion", "evento"):
@@ -1241,9 +1249,9 @@ class Motor:
             siguiente = self.grafo.siguiente(self.nodo, None)
             # Los grafos guardados antes de agregar el nodo limpian en el propio cierre.
             if self.grafo.nodo(siguiente).operacion != "limpiar_mano":
-                self.limpiar_mano()
+                self.cerrar_buffs_de_mano()
         elif nodo == "limpiar_mano":
-            self.limpiar_mano()
+            self.cerrar_buffs_de_mano()
         elif nodo == "resultado":
             self.resultado = "victoria" if self.jugador.vida else "derrota" if self.enemigo.vida else "empate"
             self.notas.append(self.resultado)
@@ -1258,7 +1266,7 @@ class Motor:
         self.notas, self.eventos = [], []
         self.rafagas, self.dano_infligido = [], {}
         try:
-            rama = self.ejecutar_nodo()
+            rama = self.ejecutar_nodo(nodo)
         except (AttributeError, KeyError, IndexError) as error:
             raise ValueError(f"El nodo {nodo.etiqueta} ({nodo.id}) requiere un paso previo de preparación del combate") from error
         if isinstance(rama, bool):
@@ -1276,17 +1284,37 @@ class Motor:
         if self.dano_infligido:
             detalle_combate["dano_infligido"] = self.dano_infligido
         self.pasos.append(dict(
-            **detalle_combate, nodo=self.nodo, mano=self.mano, turno=self.turno, actor=self.actor.nombre if self.actor else None,
+            **detalle_combate, nodo=self.nodo, mano=self.mano, turno=self.turno, turno_en_mano=self.turno_en_mano, actor=self.actor.nombre if self.actor else None,
             detalle=" · ".join(self.notas) or nodo.etiqueta, rama=rama, eventos=self.eventos, estado=self.foto(),
         ))
         self.nodo = self.grafo.siguiente(self.nodo, rama) if self.resultado is None else None
 
+    def preparar_siguiente_mano(self):
+        """Después del premio, antes de sortear ofertas o planificar la mano rival."""
+        if self.nodo is not None or self.resultado != "mano_finalizada":
+            raise ValueError("La mano anterior debe finalizar antes de iniciar otra")
+        self.mano += 1
+        self.resultado = "esperando_mano"
+        self.turno_en_mano = 0
+        self.ultima_categoria_enemiga = None
+        self.repeticiones_categoria_enemiga = 0
+        for lado in self.lados:
+            lado.pendiente = lado.recibido = lado.bloqueado = 0
+            lado.disparos = lado.gratis = lado.anteriores = 0
+            lado.impacto = False
+            lado.historial.clear()
+            lado.jugada = lado.ataque = 0
+            lado.arma_previa = lado.restaurar = lado.seleccionada = None
+            lado.arma_mostrada = False
+            lado.config.arma_id = None
+            # Referencia interna neutra, igual que al crear un combatiente sin arma.
+            lado.arma = self.armas[sorted(self.armas)[0]]
+            lado.balas = {arma.id: lado.capacidad(arma) for arma in self.armas.values()}
+
     def iniciar_mano(self, jugador: list[Instancia], enemigo: list[Instancia]):
-        """Cargar instancias elegidas manteniendo el estado acumulado del combate."""
-        if self.pasos:
-            if self.nodo is not None or self.resultado != "mano_finalizada":
-                raise ValueError("La mano anterior debe finalizar antes de iniciar otra")
-            self.mano += 1
+        """El motor aislado no pasa por el reparto del simulador completo."""
+        if self.pasos and self.resultado != "esperando_mano":
+            self.preparar_siguiente_mano()
         self.nodo = self.grafo.inicio
         self.resultado = self.actor = None
         self.turno_en_mano = 0
@@ -1295,12 +1323,6 @@ class Motor:
             vars(self).pop(atributo, None)
         for lado, cartas in zip(self.lados, (jugador, enemigo)):
             lado.mano = list(cartas)
-            lado.seleccionada = None
-            if lado.restaurar:
-                lado.arma, lado.restaurar = lado.restaurar, None
-            lado.pendiente = lado.recibido = lado.bloqueado = 0
-            lado.disparos = lado.gratis = lado.anteriores = 0
-            lado.impacto = False
 
     def cerrar_mano_bloqueada(self):
         """Descartar las cartas restantes y seguir el cierre configurado en el grafo."""
@@ -1355,8 +1377,11 @@ class Motor:
         self.aplicar_atributos_items()
         self.revisar_reglas_items()
         inicial = self.foto()
-        self.ejecutar_hasta_pausa()
-        return dict(semilla=self.solicitud.semilla, resultado=self.resultado, turnos=self.turno,
+        return self.resolver_mesa(inicial)
+
+    def resolver_mesa(self, inicial, jugada=None):
+        self.ejecutar_hasta_pausa(jugada)
+        return dict(semilla=self.solicitud.semilla, resultado=self.resultado, turnos=self.turno, turno_en_mano=self.turno_en_mano,
                     inicial=inicial, pasos=self.pasos, final=self.foto(),
                     disponibles={lado.nombre: [c.instancia for c in self.cartas_validas(lado)]
                                  for lado in self.lados} if self.resultado == "esperando_jugadas" else {})

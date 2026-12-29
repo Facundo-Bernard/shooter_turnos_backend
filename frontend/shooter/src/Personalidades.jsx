@@ -54,8 +54,14 @@ function grafoDePersonalidad({reglas, sortear_al_inicio, estrategia}) {
     if (conEnfoque) {
         nodosEstrategia.push({id: 'estrategia', etiqueta: `Enfoque ${enfoqueDe(estrategia)}`, tipo: 'proceso'});
         const bloquesActivos = bloques.filter(([id]) => estrategia.bloques?.includes(id));
-        const eleccion = estrategia.mejor_estrategia ? 'plan' : inicioTurno;
-        aristas.push({desde: 'estrategia', hasta: bloquesActivos[0]?.[0] ?? eleccion});
+        const inicioBloques = bloquesActivos[0]?.[0] ?? inicioTurno;
+        if (estrategia.mejor_estrategia) {
+            nodosEstrategia.push({id: 'seleccion-mano', etiqueta: 'Elegir la mejor combinación del reparto', tipo: 'proceso'});
+            aristas.push({desde: 'estrategia', hasta: 'seleccion-mano'},
+                {desde: 'seleccion-mano', hasta: inicioBloques});
+        } else {
+            aristas.push({desde: 'estrategia', hasta: inicioBloques});
+        }
         if (bloquesActivos.length) {
             nodosEstrategia.push({id: 'prioridad', etiqueta: 'Elegir una carta del bloque', tipo: 'proceso'});
             aristas.push({desde: 'prioridad', hasta: revision.id});
@@ -63,12 +69,7 @@ function grafoDePersonalidad({reglas, sortear_al_inicio, estrategia}) {
         for (const [i, [id, etiqueta]] of bloquesActivos.entries()) {
             nodosEstrategia.push({id, etiqueta, tipo: 'decision'});
             aristas.push({desde: id, hasta: 'prioridad', rama: 'Sí'});
-            aristas.push({desde: id, hasta: bloquesActivos[i + 1]?.[0] ?? eleccion, rama: 'No'});
-        }
-        if (estrategia.mejor_estrategia) {
-            nodosEstrategia.push({id: 'plan', etiqueta: '¿El plan tiene una carta jugable?', tipo: 'decision'});
-            aristas.push({desde: 'plan', hasta: revision.id, rama: 'Sí'});
-            aristas.push({desde: 'plan', hasta: inicioTurno, rama: 'No'});
+            aristas.push({desde: id, hasta: bloquesActivos[i + 1]?.[0] ?? inicioTurno, rama: 'No'});
         }
     } else if (estrategia) {
         nodosEstrategia.push({id: 'estrategia', etiqueta: `Enfoque ${enfoqueDe(estrategia)}`, tipo: 'proceso'});
@@ -155,7 +156,7 @@ function AccionesOrden({indice, cantidad, mover, quitar}) {
     </div>;
 }
 
-export default function Personalidades({cartas, valor, cambiar, ocupado, editorAbierto}) {
+export default function Personalidades({cartas, valor, cambiar, ocupado, editorAbierto, asignacionPendiente, informarEdicion}) {
     const [lista, setLista] = useState([]);
     const [edicion, setEdicion] = useState(null);
     const [nodo, setNodo] = useState(null);
@@ -182,6 +183,7 @@ export default function Personalidades({cartas, valor, cambiar, ocupado, editorA
     }, [revision]);
 
     function recargar() {
+        if (!descartarEdicion()) return;
         setCargando(true);
         setMensaje('');
         setRevision(actual => actual + 1);
@@ -189,13 +191,20 @@ export default function Personalidades({cartas, valor, cambiar, ocupado, editorA
     function editar(cambios) {
         setEdicion(anterior => ({...(anterior ?? seleccionada ?? nueva()), ...cambios}));
         setSucio(true);
+        informarEdicion(true);
     }
-    function abrir(modelo) {
-        if (sucio && !window.confirm('¿Descartar los cambios sin guardar?')) return;
-        setEdicion(modelo ?? nueva());
+    function descartarEdicion() {
+        if (sucio && !window.confirm('¿Descartar los cambios sin guardar?')) return false;
+        setEdicion(null);
         setNodo(null);
         setSucio(false);
+        informarEdicion(false);
         setMensaje('');
+        return true;
+    }
+    function abrir(modelo) {
+        if (!descartarEdicion()) return;
+        setEdicion(modelo ?? nueva());
     }
     function configurarEstrategia(cambios) {
         const actual = borrador.estrategia;
@@ -246,8 +255,9 @@ export default function Personalidades({cartas, valor, cambiar, ocupado, editorA
                 .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')));
             setEdicion(null);
             setSucio(false);
+            informarEdicion(false);
             cambiar(guardada.id);
-            setMensaje(`Se guardó «${guardada.nombre}».`);
+            setMensaje(`Se guardó la personalidad «${guardada.nombre}».`);
         } catch (error) {
             setMensaje(`${error.message} Recargá la lista antes de volver a guardar si la solicitud se interrumpió.`);
         } finally {
@@ -262,10 +272,7 @@ export default function Personalidades({cartas, valor, cambiar, ocupado, editorA
         <legend>Personalidad del enemigo</legend>
         <label>Personalidad asignada
             <select value={valor ?? ''} disabled={bloqueado} onChange={e => {
-                if (!sucio) {
-                    setEdicion(null);
-                    setNodo(null);
-                }
+                if (!descartarEdicion()) return;
                 cambiar(e.target.value || null);
             }}>
                 <option value="">Sin personalidad</option>
@@ -273,6 +280,7 @@ export default function Personalidades({cartas, valor, cambiar, ocupado, editorA
                 {lista.map(item => <option key={item.id} value={item.id}>{item.nombre}</option>)}
             </select>
         </label>
+        {asignacionPendiente && <p role="status">Asignación sin guardar. Usá «Guardar perfil» para aplicarla a este enemigo.</p>}
         <details open={editorAbierto}>
             <summary>Crear o editar personalidades</summary>
             <div className="personalidad-editor">
@@ -309,11 +317,11 @@ export default function Personalidades({cartas, valor, cambiar, ocupado, editorA
                                 <input type="checkbox" checked={Boolean(borrador.estrategia?.mejor_estrategia)}
                                     onChange={e => {
                                         configurarEstrategia({mejor_estrategia: e.target.checked});
-                                        setNodo(e.target.checked ? 'plan' : 'estrategia');
+                                        setNodo(e.target.checked ? 'seleccion-mano' : 'estrategia');
                                     }}/>Mejor estrategia
                             </label>
                             <Ayuda nombre="Mejor estrategia"
-                                descripcion="Al armar la mano, el enemigo prueba posibles jugadas y guarda un plan para los próximos turnos."/>
+                                descripcion="Al recibir la oferta, el enemigo compara combinaciones de cartas para armar su mano. En cada turno usa los bloques y, si ninguno se aplica, los pesos de la jugada básica."/>
                         </div>
                     </fieldset>
                     <fieldset className="personalidad-fila">

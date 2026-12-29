@@ -67,7 +67,7 @@ NODOS = {
     "manos_vacias": decision("¿Ambas manos vacías?", "finalizar_mano", "siguiente_turno"),
     "siguiente_turno": decision("¿Se puede continuar al siguiente turno?", "iniciar_turno", "sin_jugadas"),
     "finalizar_mano": Nodo("AL_FINALIZAR_MANO", "limpiar_mano", "evento"),
-    "limpiar_mano": Nodo("Vencer buffos y ajustar munición", "fin_tras_mano"),
+    "limpiar_mano": Nodo("Vencer buffos de la mano", "fin_tras_mano"),
     "fin_tras_mano": decision("¿Terminó el combate al cerrar la mano?", "resultado", "mano_finalizada"),
     "resultado": Nodo("Resultado del combate", tipo="fin"),
     "mano_finalizada": Nodo("Mano finalizada", tipo="fin"),

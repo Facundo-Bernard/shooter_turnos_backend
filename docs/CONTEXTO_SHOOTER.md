@@ -34,6 +34,9 @@ El perfil local **Escopeta balanceada** trae mazo y mano preparada para probar e
 
 ### Preparar la mano
 
+Entre manos, después de aplicar el premio y antes de repartir, ambos combatientes recuperan todos los cargadores a su capacidad efectiva y quedan sin arma equipada. La primera carta de arma define el arma activa. Se reinician la carta anterior, los efectos temporales y las penalizaciones por repetir categoría. Se conservan vida, ítems, pasivas del perfil, mazo, descarte e historial visible del combate.
+
+- Con Mejor estrategia, el enemigo explora combinaciones de la oferta al armar su mano. Durante el turno aplica sus bloques y recurre a la jugada básica por pesos si ninguno se cumple.
 - Aplicar pasivas y condiciones. Generar primero la mano enemiga y luego la del jugador. Son públicos el tamaño del mazo, la cantidad robada, el tamaño de la mano y las categorías de los dorsos. El contenido exacto queda oculto hasta la revelación.
 - Los dorsos distinguen ofensiva, defensiva y utilidad. Los consumibles de selección permiten repetir la oferta completa (*Flip*), buscar una carta (*Busca*) o sustituir una por otra del mismo tipo (*Cambia*).
 - Si quedan tres cartas y corresponderían cinco, repartir solo tres. Al agotarse el mazo se recicla el cementerio. El diseño contempla manos desiguales.

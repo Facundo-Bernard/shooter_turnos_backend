@@ -7,6 +7,7 @@ export function montar(vista) {
     const hand = {jugador: [], enemigo: []};
     const mazos = {jugador: null, enemigo: null};
     let personalidadEnemigo = null;
+    let perfilEnemigoCargado = null;
     const armasPreferidas = {};
     let perfiles = [];
     let catalogs = {cartas: [], armas: [], pasivas: [], items: []};
@@ -310,7 +311,9 @@ export function montar(vista) {
             return;
         }
         aplicarCombatiente(side, {...config, arma_id: null, municion: null});
-        $('profile-status').textContent = `Se cargó ${perfil.nombre} en ${side === 'jugador' ? 'Jugador 1' : 'Jugador 2'}.`;
+        if (side === 'enemigo') perfilEnemigoCargado = perfil;
+        const aviso = side === 'enemigo' && !config.personalidad_id ? ' Este perfil no tiene una personalidad asignada.' : '';
+        $('profile-status').textContent = `Se cargó ${perfil.nombre} en ${side === 'jugador' ? 'Jugador 1' : 'Jugador 2'}.${aviso}`;
     }
     async function loadCatalogs() {
         const anterior = !isExample && graph ? configuration() : null;
@@ -337,6 +340,7 @@ export function montar(vista) {
             const example = await request('/simulador/ejemplo');
             catalogs = {cartas: example.cartas, armas: example.armas, pasivas: example.pasivas, items: catalogs.items || []};
             isExample = true;
+            perfilEnemigoCargado = null;
             populateCatalogs(example.configuracion);
             $('catalog-status').textContent = 'Ejemplo aislado cargado. Podés cambiar el orden y los valores; no se guarda nada en tus catálogos.';
             $('sim-status').textContent = 'Ejemplo listo para jugar en la mesa.';
@@ -513,9 +517,18 @@ export function montar(vista) {
         selectStep(continuar ? posicion : first - 1);
         mostrarEvolucion();
     }
+    function validarPerfilEnemigo() {
+        const id = $('enemigo-perfil').value;
+        const perfil = perfiles.find(item => item.id === id);
+        if (perfil && (perfil.id !== perfilEnemigoCargado?.id || perfil.version !== perfilEnemigoCargado.version)) {
+            $('sim-setup').open = true;
+            throw Error('Tocá «Cargar perfil» en Jugador 2 para aplicar el enemigo seleccionado.');
+        }
+    }
     window.shooterSimulator = {
         configuration: completa => {
             if (!catalogs.armas.length || !graph) throw Error('Cargá el ejemplo o las armas y cartas guardadas antes de iniciar la mesa.');
+            validarPerfilEnemigo();
             if (!$('sim-form').checkValidity()) {
                 $('sim-setup').open = true;
                 const invalido = $('sim-form').querySelector('input:invalid');
@@ -569,6 +582,7 @@ export function montar(vista) {
         setBusy(true);
         $('sim-status').textContent = 'El backend está resolviendo la mano…';
         try {
+            validarPerfilEnemigo();
             const solicitud = configuration();
             const ruta = '/simulador';
             historialAutomatico = crearHistorial('mano-automatica');

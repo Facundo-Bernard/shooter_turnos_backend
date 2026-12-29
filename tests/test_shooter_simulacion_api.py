@@ -100,3 +100,59 @@ def test_catalogo_inexistente_devuelve_error_422(cliente_simulador):
     for store in stores:
         store.insert_one.assert_not_called()
         store.update_one.assert_not_called()
+
+
+@pytest.mark.parametrize("completa", [False, True])
+def test_sesion_equivale_a_reproducir_y_solo_envia_delta(cliente_simulador, completa):
+    app, client, _ = cliente_simulador
+    admin = {"id": 1}
+    app.dependency_overrides[get_current_admin] = lambda: admin
+    base = "/api/admin/shooter/simulador"
+    config = client.get(base + "/ejemplo").json()["configuracion"]
+    config.update(interactiva=True, jugadas=[])
+    if completa:
+        config.update(modo_juego="normal", selecciones_mano=[], selecciones_items=[])
+    respuesta = client.post(base + "/sesiones", json=config)
+    assert respuesta.status_code == 200, respuesta.text
+    delta = respuesta.json()
+    ruta = base + "/sesiones/" + delta["sesion"]
+    admin["id"] = 2
+    assert client.delete(ruta).status_code == 410
+    admin["id"] = 1
+    acumulado = {"pasos": []}
+    for version in range(14):
+        assert delta["version"] == version
+        if version:
+            assert "inicial" not in delta
+        pasos = []
+        for paso in delta["pasos"]:
+            if "estado" not in paso:
+                paso = {**paso, "estado": pasos[-1]["estado"]}
+            pasos.append(paso)
+        acumulado["pasos"][delta["desde"]:] = pasos
+        acumulado.update({k: v for k, v in delta.items() if k not in ("pasos", "desde", "version", "sesion")})
+        esperado = client.post(base + ("/combate" if completa else ""), json=config).json()
+        assert acumulado == esperado
+        if not delta["sesion"]:
+            assert client.delete(ruta).status_code == 410
+            return
+        previa = client.post(ruta + "/rival", json={"version": version})
+        assert previa.status_code == 200, previa.text
+        assert client.post(ruta + "/rival", json={"version": version}).json() == previa.json()
+        if delta["resultado"] == "esperando_mano":
+            mano = {"jugador": [c["instancia"] for c in delta["ofertas"]["jugador"][:5]]}
+            config["selecciones_mano"].append(mano)
+            decision = {"mano": mano}
+        else:
+            jugada = {"jugador": next(iter(delta["disponibles"]["jugador"]), None)}
+            config["jugadas"].append(jugada)
+            decision = {"jugada": jugada}
+        decision["version"] = version
+        assert client.post(ruta, json={"version": version, "jugada": {"jugador": "inexistente"}}).status_code == 422
+        respuesta = client.post(ruta, json=decision)
+        assert respuesta.status_code == 200, respuesta.text
+        delta = respuesta.json()
+        if delta["sesion"]:
+            assert client.post(ruta, json=decision).json() == delta
+    assert completa and acumulado["numero_mano"] >= 2
+    assert client.delete(ruta).status_code == 200

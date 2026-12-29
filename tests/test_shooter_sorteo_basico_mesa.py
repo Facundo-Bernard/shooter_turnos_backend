@@ -99,29 +99,22 @@ def test_el_sorteo_penaliza_y_reinicia_con_la_categoria_que_se_jugo():
     assert (motor.ultima_categoria_enemiga, motor.repeticiones_categoria_enemiga) == ("buff", 1)
 
 
-def test_bloque_tiene_prioridad_sobre_el_plan_y_el_sorteo():
+def test_bloque_tiene_prioridad_sobre_el_sorteo():
     motor = mesa(bloques=["vida_critica"], vida=20)
-    motor.plan_enemigo = ("buff1",)
     assert turno(motor) == "ataque"
     assert motor.ultima_categoria_enemiga == "ataque"
     revelacion = next(paso for paso in motor.pasos if paso["nodo"] == "revelar")
     assert revelacion["motivo_enemigo"] == "Con 20 % de vida o menos, priorizó atacar."
 
 
-def test_buff_inicial_tiene_prioridad_sobre_un_ataque_de_rifle_planeado():
+def test_buff_inicial_tiene_prioridad_sobre_la_preferencia_por_rifle():
     motor = mesa(bloques=["buff_inicial"])
     motor.enemigo.config.arma_preferida = "rifle"
     motor.enemigo.mano[0].definicion = motor.enemigo.mano[0].definicion.model_copy(update={"grupo_arma": "rifle"})
-    motor.plan_enemigo = ("ataque1",)
     assert turno(motor) == "buff"
     revelacion = next(paso for paso in motor.pasos if paso["nodo"] == "revelar")
     assert revelacion["motivo_enemigo"] == "En el primer turno, priorizó jugar una mejora."
 
-
-def test_plan_tiene_prioridad_sobre_el_sorteo():
-    motor = mesa()
-    motor.plan_enemigo = ("ataque1",)
-    assert turno(motor) == "ataque"
 
 @pytest.mark.parametrize(("cartas_jugador", "tiene_defensa", "esperada"), [
     (["ofensiva"], True, "defensa"),
@@ -131,7 +124,6 @@ def test_plan_tiene_prioridad_sobre_el_sorteo():
 ])
 def test_defensa_obligatoria_contra_un_ultimo_ataque(cartas_jugador, tiene_defensa, esperada):
     motor = mesa(bloques=["defender_ultimo_ataque", "vida_critica"], vida=20)
-    motor.plan_enemigo = ("ataque1",)
     motor.jugador.mano = [
         Instancia(carta(f"rival{i}").model_copy(update={"categoria": categoria}), f"rival{i}")
         for i, categoria in enumerate(cartas_jugador)
@@ -144,3 +136,25 @@ def test_defensa_obligatoria_contra_un_ultimo_ataque(cartas_jugador, tiene_defen
         motor.enemigo.mano.append(Instancia(defensa, "d1"))
     motor.ejecutar_hasta_pausa(JugadaMesa(jugador=None))
     assert [tipo_basico(c) for c in motor.enemigo.descarte] == ([esperada] if esperada else [])
+
+
+@pytest.mark.parametrize("con_buff", [True, False])
+def test_buff_inicial_de_segunda_mano_con_jugada_anticipada(con_buff):
+    from app.features.shooter.sesiones import Decision, Sesion
+
+    motor = mesa(bloques=["buff_inicial"])
+    ataque = motor.enemigo.mano[0].definicion.model_copy(update={"grupo_arma": "rifle"})
+    buff = motor.enemigo.mano[1].definicion
+    for _ in range(4):
+        turno(motor)
+    motor.iniciar_mano([], [Instancia(ataque, "nuevo-ataque")] +
+                       ([Instancia(buff, "nuevo-buff")] if con_buff else []))
+    motor.ejecutar_hasta_pausa()
+    sesion = Sesion((), motor)
+    assert (motor.mano, motor.turno_en_mano, motor.turno) == (2, 1, 5)
+    assert sesion.preparar_rival()["jugada"] == ("nuevo-buff" if con_buff else "nuevo-ataque")
+    resultado = sesion.avanzar(Decision(version=0, jugada={"jugador": None}))
+    revelacion = next(paso for paso in resultado["pasos"] if paso["nodo"] == "revelar")
+    assert revelacion["mano"] == 2 and revelacion["turno_en_mano"] == 1
+    motivo = "En el primer turno, priorizó jugar una mejora." if con_buff else "No tenía una mejora jugable"
+    assert revelacion["motivo_enemigo"].startswith(motivo)

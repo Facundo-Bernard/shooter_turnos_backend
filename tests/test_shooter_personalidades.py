@@ -255,7 +255,82 @@ def test_backtracking_prueba_buff_antes_del_ataque_con_el_grafo():
     }, duracion="mano")]).model_copy(update={"categoria": "utilidad"}), "b")
     motor = Motor(config(jugador={"cartas": []}, enemigo={"cartas": []}, interactiva=True),
                   {}, {"rifle": arma()}, {})
-    mano, orden = proyectar_mano(motor, [(ataque, buff)])
-    assert mano == [ataque, buff]
-    assert orden == ("b", "a")
+    defensa = Instancia(carta("defensa", [accion("AFECTAR_DANO", {
+        "objetivo": "propio", "tipo": "recibido", "seleccion": "actual", "operacion": "multiplicar",
+        "valor": {"tipo": "fijo", "valor": 0.5},
+    })]).model_copy(update={"categoria": "defensiva"}), "d")
+    assert proyectar_mano(motor, [(ataque, defensa), (ataque, buff)]) == [ataque, buff]
     assert not motor.enemigo.mano and motor.jugador.vida == 100
+
+
+def test_mano_preparada_usa_pesos_sin_ejecutar_backtracking(monkeypatch):
+    from app.features.shooter import plan_enemigo
+    monkeypatch.setattr(plan_enemigo, "proyectar_mano", lambda *_: pytest.fail("La mano ya está repartida"))
+    from app.features.shooter.personalidades import EstrategiaPersonalidad
+    from app.features.shooter.simulacion import simular_mano
+    from test_shooter_simulacion import arma, carta, config, tiros
+
+    ataque = carta("ataque", [tiros()])
+    personalidad = NuevaPersonalidad(nombre="Planificador",
+        estrategia=EstrategiaPersonalidad(enfoque="balanceado", mejor_estrategia=True))
+    resultado = simular_mano(config(jugador={"cartas": []}), {"ataque": ataque}, {"rifle": arma()}, {},
+                               personalidad=personalidad)
+    revelacion = next(paso for paso in resultado["pasos"] if paso["nodo"] == "revelar")
+    assert "sorteo por pesos" in revelacion["motivo_enemigo"]
+
+
+def test_backtracking_poda_copias_contiguas(monkeypatch):
+    from app.features.shooter.plan_enemigo import proyectar_mano
+    from app.features.shooter.simulacion import Instancia, Motor
+    from test_shooter_simulacion import arma, carta, config, tiros
+
+    ataque = carta("ataque", [tiros()])
+    mano = tuple(Instancia(ataque, str(i)) for i in range(3))
+    motor = Motor(config(jugador={"cartas": []}, enemigo={"cartas": []}), {"ataque": ataque}, {"rifle": arma()}, {})
+    original = Motor.ejecutar_hasta_pausa
+    ramas = []
+
+    def contar(self, jugada=None, **kwargs):
+        if jugada:
+            ramas.append(jugada)
+        return original(self, jugada, **kwargs)
+
+    monkeypatch.setattr(Motor, "ejecutar_hasta_pausa", contar)
+    assert proyectar_mano(motor, [mano]) == list(mano)
+    assert len(ramas) == 3
+
+
+def test_sesion_proyecta_solo_en_el_reparto(monkeypatch):
+    from app.features.shooter import combate_simulador, sesiones
+    from app.features.shooter.personalidades import EstrategiaPersonalidad
+    from test_shooter_simulacion import arma, carta, tiros
+
+    personalidad = NuevaPersonalidad(nombre="Planificador",
+        estrategia=EstrategiaPersonalidad(enfoque="balanceado", mejor_estrategia=True))
+    cartas = {str(i): carta(str(i), [tiros()], grupo_arma="rifle") for i in range(10)}
+    config = combate_simulador.CombateSimulador(jugador={"cartas": []}, enemigo={"cartas": []}, interactiva=True)
+    partida = combate_simulador.Combate(config, cartas, {"rifle": arma(dano=1)}, {}, personalidad=personalidad)
+    llamadas = []
+    original = combate_simulador.proyectar_mano
+
+    def contar(motor, manos):
+        llamadas.append(motor.mano)
+        return original(motor, manos)
+
+    monkeypatch.setattr(combate_simulador, "proyectar_mano", contar)
+    delta = sesiones.crear(partida, {})
+    sesion = delta["sesion"]
+    try:
+        for mano in (1, 2):
+            assert delta["resultado"] == "esperando_mano"
+            assert llamadas == list(range(1, mano))
+            ids = [c["instancia"] for c in delta["ofertas"]["jugador"][:5]]
+            delta = sesiones.avanzar(sesion, {}, sesiones.Decision(version=delta["version"], mano={"jugador": ids}))
+            while delta["resultado"] == "esperando_jugadas":
+                id = delta["disponibles"]["jugador"][0]
+                delta = sesiones.avanzar(sesion, {}, sesiones.Decision(version=delta["version"], jugada={"jugador": id}))
+                revelacion = next(p for p in delta["pasos"] if p["nodo"] == "revelar")
+                assert "sorteo por pesos" in revelacion["motivo_enemigo"]
+            assert llamadas == list(range(1, mano + 1))
+    finally:
+        sesiones.liberar(sesion)

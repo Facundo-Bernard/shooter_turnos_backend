@@ -139,6 +139,7 @@ export default function Jugadores() {
     const [revisionPerfil, setRevisionPerfil] = useState(0);
     const [mensaje, setMensaje] = useState('Cargando perfiles y catálogos…');
     const [guardando, setGuardando] = useState(false);
+    const [personalidadPendiente, setPersonalidadPendiente] = useState(false);
 
     useEffect(() => {
         let activo = true;
@@ -159,6 +160,10 @@ export default function Jugadores() {
 
     async function guardar(evento) {
         evento.preventDefault();
+        if (perfil.tipo === 'enemigo' && personalidadPendiente) {
+            setMensaje('Guardá primero los cambios de la personalidad y después guardá el perfil.');
+            return;
+        }
         const {id, ...cuerpo} = perfil;
         const config = cuerpo.configuracion;
         if (config.mazo?.length && config.mazo.length < 10) {
@@ -185,7 +190,10 @@ export default function Jugadores() {
     }
 
     const config = perfil?.configuracion;
+    const perfilGuardado = datos?.perfiles.find(item => item.id === perfil?.id);
     function editar(item) {
+        if (personalidadPendiente && !window.confirm('¿Descartar los cambios sin guardar de la personalidad?')) return;
+        setPersonalidadPendiente(false);
         setRevisionPerfil(actual => actual + 1);
         setMensaje('');
         if (!item) {
@@ -222,13 +230,19 @@ export default function Jugadores() {
                     <div className="perfil-campos">
                         <label>Nombre<input required maxLength={160} value={perfil.nombre}
                             onChange={e => setPerfil({...perfil, nombre: e.target.value})}/></label>
-                        <label>Tipo<select value={perfil.tipo} onChange={e => setPerfil({...perfil, tipo: e.target.value})}>
+                        <label>Tipo<select value={perfil.tipo} onChange={e => {
+                            if (personalidadPendiente && !window.confirm('¿Descartar los cambios sin guardar de la personalidad?')) return;
+                            setPersonalidadPendiente(false);
+                            setPerfil({...perfil, tipo: e.target.value});
+                        }}>
                             <option value="jugador">Jugador</option><option value="enemigo">Enemigo</option>
                         </select></label>
                     </div>
                 </fieldset>
                 {perfil.tipo === 'enemigo' && <Personalidades key={revisionPerfil} cartas={datos.cartas}
                     valor={config.personalidad_id ?? null} editorAbierto={!perfil.id}
+                    asignacionPendiente={(config.personalidad_id ?? null) !== (perfilGuardado?.configuracion.personalidad_id ?? null)}
+                    informarEdicion={setPersonalidadPendiente}
                     cambiar={personalidad_id => cambiarConfig({personalidad_id})} ocupado={guardando}/>}
                 <fieldset className="perfil-campo" disabled={guardando}>
                     <legend>Estadísticas y preferencia</legend>

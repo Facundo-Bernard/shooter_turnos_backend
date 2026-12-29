@@ -49,6 +49,10 @@ def test_oferta_con_garantias_y_mano_ampliada():
     resultado = jugar()
     oferta = resultado["ofertas"]["jugador"]
     assert oferta == jugar()["ofertas"]["jugador"]
+    reparto = resultado["pasos"][-1]
+    assert reparto["eventos"] == ["AL_PREPARAR_OFERTA"]
+    for id in solicitud.jugador.items[1:]:
+        assert ITEMS[id].nombre in reparto["detalle"]
     assert sum(c["rareza"] == 4 for c in oferta) == 2
     assert sum(bool(c["descripcion"]) for c in oferta) == 3
     assert len({c["instancia"] for c in oferta}) == 10
@@ -64,3 +68,42 @@ def test_parametros_y_cofre():
         with pytest.raises(ValueError):
             Item(nombre="Extra", rareza="*", idacciones=["CARTA_EXTRA"],
                  parametros={"CARTA_EXTRA": {"cantidad": invalido}})
+
+
+def test_disparo_gratis_sin_balas_solo_para_el_portador():
+    solicitud = config(jugador={"municion": 0, "items": ["item_disparo_gratis"]},
+                       enemigo={"municion": 0})
+    resultado = simular_mano(solicitud, {"ataque": carta(acciones=[tiros()])}, ARMAS, {}, items=ITEMS)
+    assert resultado["final"]["enemigo"]["vida"] == 90
+    assert resultado["final"]["jugador"]["vida"] == 100
+    assert resultado["final"]["jugador"]["municion"] == 0
+    pasos = [p for p in resultado["pasos"] if "AL_PREPARAR_RAFAGA" in p["eventos"]]
+    assert len(pasos) == 1
+    assert pasos[0]["rafagas"][0]["balas"][0]["costo"] == 0
+
+
+def test_ramas_de_estrategia_aislan_items_buffs_y_municion():
+    from app.features.shooter.plan_enemigo import copiar_rama
+    from app.features.shooter.simulacion import JugadaMesa, Motor
+    from test_shooter_simulacion import efecto_disparos
+
+    cartas = {"buff": carta("buff", [efecto_disparos("multiplicar", 2)]),
+              "ataque": carta(acciones=[tiros()])}
+    solicitud = config(jugador={"cartas": []}, enemigo={"cartas": ["buff", "ataque"],
+        "items": ["item_disparo_gratis", "item_curar_por_dano"], "vida": 50}, interactiva=True)
+    motor = Motor(solicitud, cartas, ARMAS, {}, items=ITEMS)
+    motor.ejecutar()
+    def elegir(estado):
+        id = estado.enemigo.mano[0].instancia
+        estado.ejecutar_hasta_pausa(JugadaMesa(jugador=None, enemigo=id, enemigo_automatico=False))
+
+    elegir(motor)
+    original = motor.foto()
+    azar = motor.azar.getstate()
+    rama = copiar_rama(motor)
+    elegir(rama)
+    assert rama.jugador.vida == 70 and rama.enemigo.vida == 65
+    assert rama.enemigo.municion == 3
+    assert motor.foto() == original and motor.azar.getstate() == azar
+    elegir(motor)
+    assert motor.foto() == rama.foto()

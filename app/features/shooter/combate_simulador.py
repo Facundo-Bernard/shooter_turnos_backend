@@ -73,10 +73,10 @@ class Combate:
         self.pasos = []
         self.turnos_recibidos = 0
         self.items_recibidos = 0
-        self.numero_mano = 1
         self.resultado = None
         self.bloqueada = False
         self.nodo = INICIO_MANO
+        self.reparto_preparado = None
 
     def sortear(self, mazo, lado):
         reglas = {}
@@ -139,10 +139,42 @@ class Combate:
             lado.descarte.clear()
         if len(mazo) < TAMANO_OFERTA:
             raise ValueError(f"El mazo de {nombre} quedó con menos de diez cartas disponibles")
+        self.motor.notas, self.motor.eventos = [], []
         oferta = self.sortear(mazo, lado)
         ids = {carta.instancia for carta in oferta}
         mazo[:] = [carta for carta in mazo if carta.instancia not in ids]
         return oferta
+
+    def elegir_mano_enemiga(self, notas_reparto):
+        oferta_rival = self.ofertas["enemigo"]
+        cantidad_rival = self.motor.enemigo.tamano_mano
+        personalidad = self.motor.personalidad
+        estrategia = personalidad.estrategia if personalidad else None
+        preferida = self.motor.enemigo.config.arma_preferida
+        if estrategia and estrategia.enfoque:
+            manos = manos_por_enfoque(estrategia, oferta_rival, cantidad_rival)
+            self.azar.shuffle(manos)
+            if preferida:
+                manos.sort(key=lambda mano: sum(c.definicion.grupo_arma == preferida for c in mano), reverse=True)
+            if estrategia.mejor_estrategia:
+                enemigo = proyectar_mano(self.motor, manos)
+                notas_reparto.append("El enemigo comparó combinaciones del reparto para maximizar el daño proyectado")
+            else:
+                enemigo = list(manos[0])
+        elif estrategia:
+            if preferida:
+                estrategia = estrategia.model_copy(update={"arma_preferida": preferida, "peso_arma": 1})
+            enemigo = armar_mano(estrategia, oferta_rival, cantidad_rival, self.azar)
+        elif preferida:
+            disponibles = list(oferta_rival)
+            enemigo = []
+            for _ in range(cantidad_rival):
+                carta = sortear_carta(None, disponibles, self.azar, arma_preferida=preferida)
+                enemigo.append(carta)
+                disponibles.remove(carta)
+        else:
+            enemigo = self.azar.sample(oferta_rival, cantidad_rival)
+        return enemigo
 
     def confirmar_ofertas(self, jugador, enemigo):
         for nombre, mano in (("jugador", jugador), ("enemigo", enemigo)):
@@ -159,7 +191,7 @@ class Combate:
         candidatos = sorted(id for id, item in self.items.items() if item.idacciones and id not in equipados)
         if not candidatos:
             return
-        oferta = self.azar_items.sample(candidatos, min(TAMANO_OFERTA_ITEMS, len(candidatos)))
+        oferta = [item["id"] for item in self.oferta_items] or self.azar_items.sample(candidatos, min(TAMANO_OFERTA_ITEMS, len(candidatos)))
         if self.items_recibidos == len(self.solicitud.selecciones_items):
             self.oferta_items = [self.items[id].model_dump() for id in oferta]
             self.resultado = "esperando_item"
@@ -169,14 +201,22 @@ class Combate:
             raise ValueError("Elegí un ítem de la oferta vigente")
         self.motor.equipar_item(jugador, self.items[id])
         self.items_recibidos += 1
+        self.oferta_items = []
 
-    def registrar(self, rama, detalle=None, eventos=()):
+    def registrar(self, rama, detalle=None, eventos=(), *, provisional=False):
         nodo = NODOS_MANO[self.nodo]
-        self.motor.consumir("pasos")
-        self.pasos.append(dict(grafo="mano", nodo=self.nodo, mano=self.numero_mano,
+        if not provisional:
+            self.motor.consumir("pasos")
+        self.pasos.append(dict(grafo="mano", nodo=self.nodo, mano=self.motor.mano,
                                turno=self.motor.turno, rama=rama, actor=None, eventos=list(eventos),
                                detalle=detalle or nodo.etiqueta, estado=self.motor.foto()))
-        self.nodo = nodo.aristas()[rama] if nodo.salidas is not None else None
+        if not provisional:
+            self.nodo = nodo.aristas()[rama] if nodo.salidas is not None else None
+
+    def registrar_reparto(self, notas, espera=None):
+        detalle = " · ".join([espera or NODOS_MANO[self.nodo].etiqueta, *notas])
+        eventos = ["AL_PREPARAR_OFERTA"] if notas else []
+        self.registrar(None, detalle, eventos, provisional=bool(espera))
 
     def resolver_turno(self):
         motor = self.motor
@@ -208,48 +248,34 @@ class Combate:
                 continue
             if self.nodo == "reparto_enemigo":
                 self.ofertas = {"enemigo": self.repartir("enemigo")}
+                self.registrar_reparto(self.motor.notas)
+                continue
             elif self.nodo == "reparto_jugador":
-                self.ofertas["jugador"] = self.repartir("jugador")
-                if self.numero_mano > len(self.solicitud.selecciones_mano):
+                if "jugador" not in self.ofertas:
+                    self.ofertas["jugador"] = self.repartir("jugador")
+                if self.motor.mano > len(self.solicitud.selecciones_mano):
                     self.resultado = "esperando_mano"
-                    self.registrar(None, f"Elegir {self.motor.jugador.tamano_mano} cartas para la mano {self.numero_mano}")
+                    mensaje = f"Elegir {self.motor.jugador.tamano_mano} cartas para la mano {self.motor.mano}"
+                    self.registrar_reparto(self.motor.notas, mensaje)
                     break
-                seleccion = self.solicitud.selecciones_mano[self.numero_mano - 1]
+                seleccion = self.solicitud.selecciones_mano[self.motor.mano - 1]
                 jugador = elegir_cartas(self.ofertas["jugador"], seleccion.jugador, self.motor.jugador.tamano_mano)
-                oferta_rival = self.ofertas["enemigo"]
-                cantidad_rival = self.motor.enemigo.tamano_mano
-                personalidad = self.motor.personalidad
-                self.motor.plan_enemigo = ()
-                estrategia = personalidad.estrategia if personalidad else None
-                preferida = self.motor.enemigo.config.arma_preferida
+                notas_reparto = list(self.motor.notas)
                 if seleccion.enemigo is not None:
-                    enemigo = elegir_cartas(oferta_rival, seleccion.enemigo, cantidad_rival)
-                elif estrategia and estrategia.enfoque:
-                    manos = manos_por_enfoque(estrategia, oferta_rival, cantidad_rival)
-                    self.azar.shuffle(manos)
-                    if preferida:
-                        manos.sort(key=lambda mano: sum(c.definicion.grupo_arma == preferida for c in mano), reverse=True)
-                    if estrategia.mejor_estrategia:
-                        enemigo, self.motor.plan_enemigo = proyectar_mano(self.motor, manos)
-                    else:
-                        enemigo = list(manos[0])
-                elif estrategia:
-                    if preferida:
-                        estrategia = estrategia.model_copy(update={"arma_preferida": preferida, "peso_arma": 1})
-                    enemigo = armar_mano(estrategia, oferta_rival, cantidad_rival, self.azar)
-                elif preferida:
-                    disponibles = list(oferta_rival)
-                    enemigo = []
-                    for _ in range(cantidad_rival):
-                        carta = sortear_carta(None, disponibles, self.azar, arma_preferida=preferida)
-                        enemigo.append(carta)
-                        disponibles.remove(carta)
+                    enemigo = elegir_cartas(self.ofertas["enemigo"], seleccion.enemigo, self.motor.enemigo.tamano_mano)
+                elif self.reparto_preparado is not None:
+                    enemigo, notas, azar = self.reparto_preparado
+                    notas_reparto.extend(notas)
+                    self.azar.setstate(azar)
                 else:
-                    enemigo = self.azar.sample(oferta_rival, cantidad_rival)
+                    enemigo = self.elegir_mano_enemiga(notas_reparto)
+                self.reparto_preparado = None
                 self.confirmar_ofertas(jugador, enemigo)
                 self.motor.iniciar_mano(jugador, enemigo)
+                self.registrar_reparto(notas_reparto)
                 self.ofertas = {}
                 self.bloqueada = False
+                continue
             elif self.nodo == "turno":
                 self.resolver_turno()
                 if self.resultado == "esperando_jugadas":
@@ -261,11 +287,13 @@ class Combate:
                 termino = self.resultado in FINALES
                 if cierre and not termino:
                     self.motor.notas, self.motor.eventos = [], []
+                    self.resultado = "mano_finalizada"
                     self.resolver_oferta_items()
-                    self.registrar("No", " · ".join(self.motor.notas), self.motor.eventos)
                     if self.resultado == "esperando_item":
+                        self.registrar("No", " · ".join(self.motor.notas), provisional=True)
                         break
-                    self.numero_mano += 1
+                    self.registrar("No", " · ".join(self.motor.notas), self.motor.eventos)
+                    self.motor.preparar_siguiente_mano()
                 else:
                     self.registrar("Sí" if termino else "No")
                 continue
@@ -279,14 +307,14 @@ class Combate:
 
         if self.turnos_recibidos != len(self.solicitud.jugadas):
             raise ValueError("Hay jugadas fuera de la fase de turno vigente")
-        confirmadas = self.numero_mano - int(self.resultado == "esperando_mano")
+        confirmadas = self.motor.mano - int(self.resultado == "esperando_mano")
         if len(self.solicitud.selecciones_mano) != confirmadas:
             raise ValueError("Hay selecciones fuera de la fase de reparto vigente")
         if self.items_recibidos != len(self.solicitud.selecciones_items):
             raise ValueError("Hay selecciones de ítems fuera de la fase vigente")
         return dict(
-            semilla=self.solicitud.semilla, resultado=self.resultado, numero_mano=self.numero_mano,
-            turnos=self.motor.turno, turnos_resueltos=self.turnos_recibidos, pasos=self.pasos,
+            semilla=self.solicitud.semilla, resultado=self.resultado, numero_mano=self.motor.mano,
+            turnos=self.motor.turno, turno_en_mano=self.motor.turno_en_mano, turnos_resueltos=self.turnos_recibidos, pasos=self.pasos,
             inicial=inicial, final=self.motor.foto(), mano_anterior_bloqueada=self.bloqueada,
             cantidades_mano={lado.nombre: lado.tamano_mano for lado in self.motor.lados},
             ofertas={lado: [c.vista() for c in oferta] for lado, oferta in self.ofertas.items()},

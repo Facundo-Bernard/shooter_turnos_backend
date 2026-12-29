@@ -5,7 +5,8 @@ import hashlib
 import json
 import os
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from starlette.concurrency import run_in_threadpool
+from fastapi import APIRouter, Body, Depends, HTTPException, Query
 from motor.motor_asyncio import AsyncIOMotorDatabase
 from pymongo import ReturnDocument
 from pymongo.errors import PyMongoError
@@ -19,7 +20,8 @@ from .items_acciones import acciones_disponibles
 from .grafo_mano import GRAFO_MANO
 from .combate_simulador import Combate, CombateSimulador
 from .personalidades import obtener_personalidad
-from .simulacion import CARTAS_RETIRADAS, GRAFO, Simulacion, simular_mano
+from . import sesiones
+from .simulacion import CARTAS_RETIRADAS, GRAFO, Motor, Simulacion, simular_mano
 from .simulacion_ejemplo import ejemplo
 from .simulacion_grafo import OPERACIONES, ValidarGrafo, NuevoGrafo, EdicionGrafo
 from .catalogo import ACCIONES, CATEGORIAS, COMPARADORES, DURACIONES
@@ -248,7 +250,35 @@ async def ejecutar_simulador_completo(
     return await resolver_simulador(solicitud, cartas, armas, efectos)
 
 
-async def resolver_simulador(solicitud, cartas, armas, efectos):
+@router.post("/simulador/sesiones")
+async def iniciar_sesion(solicitud: Simulacion | CombateSimulador, admin=Depends(get_current_admin),
+                         cartas=Depends(coleccion), armas=Depends(coleccion_armas), efectos=Depends(coleccion_efectos)):
+    if not solicitud.interactiva or solicitud.jugadas or solicitud.decisiones or (
+        isinstance(solicitud, CombateSimulador) and (solicitud.selecciones_mano or solicitud.selecciones_items)
+    ):
+        raise HTTPException(422, "La sesión requiere una mesa interactiva nueva.")
+    return await resolver_simulador(solicitud, cartas, armas, efectos, admin=admin)
+
+
+@router.post("/simulador/sesiones/{clave}/rival")
+def preparar_rival(clave: str, version: int = Body(embed=True, ge=0), admin=Depends(get_current_admin)):
+    return sesiones.preparar_rival(clave, admin, version)
+
+
+@router.post("/simulador/sesiones/{clave}")
+def avanzar_sesion(clave: str, decision: sesiones.Decision, admin=Depends(get_current_admin)):
+    return sesiones.compactar(sesiones.avanzar(clave, admin, decision))
+
+
+@router.delete("/simulador/sesiones/{clave}")
+def cerrar_sesion(clave: str, admin=Depends(get_current_admin)):
+    sesion = sesiones.buscar(clave, admin)
+    with sesion.bloqueo:
+        sesiones.liberar(clave)
+    return {"cerrada": True}
+
+
+async def resolver_simulador(solicitud, cartas, armas, efectos, *, admin=None):
     ids_items = set(solicitud.jugador.items) | set(solicitud.enemigo.items)
     ofrece_items = isinstance(solicitud, CombateSimulador) and solicitud.modo_juego == "items"
     items_simulacion = {}
@@ -296,11 +326,16 @@ async def resolver_simulador(solicitud, cartas, armas, efectos):
     if solicitud.firma_catalogo and solicitud.firma_catalogo != firma:
         raise HTTPException(409, "El catálogo cambió. Iniciá otra mesa para usar las definiciones actualizadas.")
     try:
-        if isinstance(solicitud, CombateSimulador):
+        if admin is not None:
+            clase = Combate if isinstance(solicitud, CombateSimulador) else Motor
+            partida = clase(solicitud, cartas_mano, armas_mano, efectos_mano, items=items_simulacion, personalidad=personalidad)
+            resultado = sesiones.compactar(await run_in_threadpool(sesiones.crear, partida, admin))
+        elif isinstance(solicitud, CombateSimulador):
             resultado = Combate(solicitud, cartas_mano, armas_mano, efectos_mano, items=items_simulacion, personalidad=personalidad).ejecutar()
         else:
             resultado = simular_mano(solicitud, cartas_mano, armas_mano, efectos_mano, items=items_simulacion, personalidad=personalidad)
         resultado["firma_catalogo"] = firma
+        resultado["personalidad_enemigo"] = personalidad.nombre if personalidad else None
         return resultado
     except ValueError as error:
         raise HTTPException(422, str(error)) from error

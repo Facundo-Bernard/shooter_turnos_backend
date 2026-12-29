@@ -506,7 +506,7 @@ def test_motor_continua_entre_manos_sin_reiniciar_el_combate():
                                            momento="AL_INICIAR_MANO", duracion="combate", recurrente=True)])
     solicitud = config(jugador={"cartas": [], "vida": 50, "pasivas": ["regenerar"]},
                        enemigo={"cartas": []}, interactiva=True)
-    motor = Motor(solicitud, {"mejora": carta("mejora", [mejora, cambio]), "tiro": carta("tiro", [tiros()])},
+    motor = Motor(solicitud, {"mejora": carta("mejora", [mejora, cambio]), "tiro": carta("tiro", [tiros()], grupo_arma="pistola")},
                   {"rifle": arma(), "pistola": arma("pistola", dano=20)}, {"regenerar": pasiva})
     mejora = motor.crear("mejora")
     tiro = motor.crear("tiro")
@@ -528,6 +528,9 @@ def test_motor_continua_entre_manos_sin_reiniciar_el_combate():
     tiro = motor.crear("tiro")
     motor.iniciar_mano([tiro], [])
     assert (motor.mano, motor.turno, motor.turno_en_mano) == (2, 2, 0)
+    assert not motor.jugador.arma_mostrada
+    assert motor.jugador.balas == {"pistola": 5, "rifle": 5}
+    assert not motor.jugador.historial
     assert motor.azar.getstate() == azar
     assert motor.ejecutar_hasta_pausa(por_turno=True) == "esperando_jugadas"
     assert (motor.turno, motor.turno_en_mano) == (3, 1)
@@ -535,7 +538,7 @@ def test_motor_continua_entre_manos_sin_reiniciar_el_combate():
     assert motor.enemigo.vida == 40
     assert motor.jugador.vida == 60
     assert motor.jugador.arma.id == "pistola"
-    assert motor.jugador.municion == 3
+    assert motor.jugador.municion == 4
     assert len(solicitud.jugadas) == 0
 
 
@@ -576,3 +579,31 @@ def test_disparos_gratuitos_salen_aunque_se_agote_el_cargador(municion):
     rafaga, = [r for paso in resultado["pasos"] for r in paso.get("rafagas", [])]
     assert rafaga["solicitados"] == 5
     assert [b["costo"] for b in rafaga["balas"]] == [1] * municion + [0, 0]
+
+
+def test_escopeta_vacia_se_recarga_para_ambos_solo_al_cambiar_de_mano():
+    armas = {"escopeta": arma("escopeta", dano=2, capacidad=3), "rifle": arma(capacidad=10)}
+    cartas = {"vaciar": carta("vaciar", [tiros(3)], grupo_arma="escopeta"),
+              "fuerte": carta("fuerte", [tiros()], grupo_arma="escopeta")}
+    lado = {"cartas": ["vaciar", "fuerte"], "arma_id": None}
+    motor = Motor(config(jugador=lado, enemigo=lado, interactiva=True), cartas, armas, {})
+    motor.ejecutar_hasta_pausa()
+
+    def disparar():
+        return motor.ejecutar_hasta_pausa(JugadaMesa(jugador=motor.jugador.mano[0].instancia,
+            enemigo=motor.enemigo.mano[0].instancia, enemigo_automatico=False))
+
+    assert disparar() == "esperando_jugadas"
+    assert all(l.municion == 0 for l in motor.lados)
+    assert disparar() == "mano_finalizada"
+    assert all(l.municion == 0 and l.vida == 94 for l in motor.lados)
+    motor.ultima_categoria_enemiga = "ataque"
+    motor.repeticiones_categoria_enemiga = 2
+    motor.iniciar_mano([motor.crear("fuerte")], [motor.crear("fuerte")])
+    assert motor.ultima_categoria_enemiga is None and motor.repeticiones_categoria_enemiga == 0
+    for l in motor.lados:
+        assert not l.arma_mostrada and l.arma_previa is None and not l.historial
+        assert l.balas == {"escopeta": 3, "rifle": 10}
+    motor.ejecutar_hasta_pausa()
+    assert disparar() == "mano_finalizada"
+    assert all(l.municion == 2 and l.vida == 92 for l in motor.lados)

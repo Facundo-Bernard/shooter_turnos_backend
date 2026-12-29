@@ -9,10 +9,10 @@ pytestmark = pytest.mark.unit
 
 
 def combate(decisiones=None, jugadas=None, *, municion=20, bloqueo=False, modo="normal",
-            items=None, equipados=(), seleccion_items=(), vida_enemigo=26):
+            items=None, equipados=(), seleccion_items=(), vida_enemigo=26, ejecutar=True):
     requisitos = [{"variable": "arma_activa.municion_actual", "comparador": "mayor", "valor": 0}]
     cartas = {
-        f"c{i}": carta(f"c{i}", [tiros()], requisitos=requisitos if bloqueo else [])
+        f"c{i}": carta(f"c{i}", [tiros()], grupo_arma="rifle", requisitos=requisitos if bloqueo else [])
         for i in range(10)
     }
     solicitud = CombateSimulador.model_validate(dict(
@@ -21,14 +21,15 @@ def combate(decisiones=None, jugadas=None, *, municion=20, bloqueo=False, modo="
         jugador=dict(cartas=[], arma_id="rifle", vida=24, municion=municion, items=list(equipados)),
         enemigo=dict(cartas=[], arma_id="rifle", vida=vida_enemigo, municion=municion),
     ))
-    return Combate(solicitud, cartas, {"rifle": arma(dano=3, capacidad=20)}, {}, items=items).ejecutar()
+    partida = Combate(solicitud, cartas, {"rifle": arma(dano=3, capacidad=20)}, {}, items=items)
+    return partida.ejecutar() if ejecutar else partida
 
 
 def elegir(oferta, lado):
     return [carta["instancia"] for carta in oferta["ofertas"][lado][:5]]
 
 
-def test_dos_manos_preservan_estado_y_resuelven_combate():
+def test_dos_manos_conservan_vida_y_recargan_ambos_lados():
     decisiones, jugadas = [], []
     resultado = combate()
     assert resultado["resultado"] == "esperando_mano"
@@ -44,7 +45,9 @@ def test_dos_manos_preservan_estado_y_resuelven_combate():
         resultado = combate(decisiones, jugadas)
         if resultado["resultado"] == "esperando_mano" and resultado["numero_mano"] == 2:
             assert resultado["final"]["jugador"]["vida"] == 9
-            assert resultado["final"]["jugador"]["municion"] == 15
+            for lado in resultado["final"].values():
+                assert lado["municion"] == 20
+                assert not lado["arma_mostrada"]
             assert len(resultado["ofertas"]["jugador"]) == 10
     assert resultado["resultado"] == "derrota"
     assert resultado["numero_mano"] == 2
@@ -109,11 +112,12 @@ def test_items_ofrece_tres_deterministas_y_ejerce_eleccion_antes_del_nuevo_repar
     assert siguiente["final"]["enemigo"]["vida"] == premio["final"]["enemigo"]["vida"] == 39
 
     decisiones.append({"jugador": [c["instancia"] for c in siguiente["ofertas"]["jugador"][:6]]})
-    segundo_premio = combate(decisiones, **opciones, seleccion_items=["mano"])
+    jugadas = [{"jugador": id} for id in decisiones[-1]["jugador"]]
+    segundo_premio = combate(decisiones, jugadas, **opciones, seleccion_items=["mano"])
     assert {item["id"] for item in segundo_premio["oferta_items"]} == {"cargador", "rareza"}
-    siguiente = combate(decisiones, **opciones, seleccion_items=["mano", "cargador"])
+    siguiente = combate(decisiones, jugadas, **opciones, seleccion_items=["mano", "cargador"])
     assert siguiente["final"]["jugador"]["capacidad"] == 24
-    assert siguiente["final"]["jugador"]["municion"] == 0
+    assert siguiente["final"]["jugador"]["municion"] == 24
 
 
 @pytest.mark.parametrize("modo,cantidad,catalogo_vacio", [
@@ -174,3 +178,32 @@ def test_grafo_aplica_atributos_y_registra_reglas_antes_del_reparto(monkeypatch)
     nodos = [paso["nodo"] for paso in resultado["pasos"]]
     assert nodos.index("atributos_items") < nodos.index("reglas_items") < nodos.index("reparto_enemigo")
     assert resultado["pasos"][nodos.index("reglas_items")]["eventos"] == ["AL_INICIAR_COMBATE"]
+
+
+def test_sesion_reanuda_premio_sin_volver_a_sortear():
+    from app.features.shooter import sesiones
+
+    catalogo = {str(i): item_prueba(str(i), "CARTA_EXTRA") for i in range(5)}
+    opciones = dict(modo="items", items=catalogo, municion=0, bloqueo=True)
+    inicio = sesiones.crear(combate(**opciones, ejecutar=False), {})
+    clave = inicio["sesion"]
+    try:
+        mano = {"jugador": elegir(inicio, "jugador")}
+        premio = sesiones.avanzar(clave, {}, sesiones.Decision(version=0, mano=mano))
+        assert premio["resultado"] == "esperando_item"
+        elegido = premio["oferta_items"][0]["id"]
+        siguiente = sesiones.avanzar(clave, {}, sesiones.Decision(version=1, item=elegido))
+        assert siguiente["resultado"] == "esperando_mano"
+        assert siguiente["cantidades_mano"]["jugador"] == 6
+        mano2 = {"jugador": [c["instancia"] for c in siguiente["ofertas"]["jugador"][:6]]}
+        otro = sesiones.avanzar(clave, {}, sesiones.Decision(version=2, mano=mano2))
+        assert otro["resultado"] == "esperando_jugadas"
+        assert otro["final"]["jugador"]["municion"] == 20
+        esperado = combate([mano, mano2], **opciones, seleccion_items=[elegido])
+        assert otro["oferta_items"] == esperado["oferta_items"]
+        pasos = []
+        for delta in (inicio, premio, siguiente, otro):
+            pasos[delta["desde"]:] = delta["pasos"]
+        assert pasos == esperado["pasos"]
+    finally:
+        sesiones.liberar(clave)
