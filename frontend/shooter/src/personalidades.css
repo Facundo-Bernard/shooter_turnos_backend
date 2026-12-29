@@ -1,0 +1,54 @@
+.personalidad, .personalidad-borrador, .personalidad-fila {
+    min-width: 0;
+}
+.personalidad > label, .personalidad-editor label {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+    font-size: 14px;
+}
+.personalidad details {
+    margin-top: 12px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+}
+.personalidad summary {
+    cursor: pointer;
+    font-weight: 700;
+}
+.personalidad-editor, .personalidad-borrador, .personalidad-fila {
+    display: grid;
+    gap: 10px;
+}
+.personalidad-editor { margin-top: 12px; }
+.personalidad-borrador, .personalidad-fila {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+}
+.personalidad h3 { margin: 8px 0 0; font-size: 16px; }
+.personalidad-selector {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr));
+    gap: 8px;
+}
+.personalidad-acciones, .personalidad-categorias {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+.personalidad-categorias label {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+.personalidad :is(input, select) { min-width: 0; }
+.personalidad > p:empty { display: none; }
+.personalidad-grafo { min-width: 0; }
+.personalidad-grafo .ge-canvas { --ge-altura: 380px; }
+.personalidad-editor label.personalidad-opcion { display: flex; align-items: center; gap: 8px; }
+shooter-panel .personalidad-acciones button[aria-pressed=true] {
+    color: var(--accent);
+    border-color: var(--accent);
+}

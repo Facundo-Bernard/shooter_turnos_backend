@@ -22,6 +22,16 @@ El diseño también propone condiciones enemigas rotativas, como un enemigo que 
 
 **Una mano abarca varios turnos.** Cada participante compromete una carta o pasa. Las decisiones se revelan juntas. El orden técnico de resolución no permite elegir después de conocer la jugada rival (pp. 9–13, 19–24, 38–41).
 
+### Personalidades de enemigos
+
+En **Jugadores**, un perfil de tipo **Enemigo** puede referenciar una personalidad por ID. El simulador la usa al cargar ese perfil como Jugador 2 y dejar activada su elección automática. La mano se reparte con las reglas habituales.
+
+El editor muestra un grafo corto con **sorteo ponderado**, **decisiones Sí/No** y **revisión final**. Cada carta jugable parte de peso 1 y suma los pesos de los selectores coincidentes. La semilla determina el sorteo. En los grafos con sorteo inicial, una decisión puede comprobar también la categoría de la carta propuesta. La primera salida «Sí» reemplaza la propuesta. La revisión comprueba que la carta siga siendo jugable antes de ejecutarla. Sin propuesta válida, el enemigo pasa.
+
+**Ejemplo** empieza con un sorteo que favorece las ofensivas y la carta Combo. Si puede jugar ofensiva, defensiva y Combo, propone Combo. Si puede jugar ofensiva y defensiva pero no Combo, propone la ofensiva. Si las primeras dos decisiones fallaron y salió una defensiva mientras hay una utilidad jugable, propone la utilidad. En los demás casos conserva el sorteo. Podés cambiar pesos y condiciones seleccionando los nodos.
+
+El perfil local **Escopeta balanceada** trae mazo y mano preparada para probar el grafo **Ejemplo · Escopeta balanceada**. El nodo de tendencia aplica el peso de escopeta al extraer opciones del mazo. Al armar una mano balanceada, elige entre las categorías menos representadas que todavía tengan cartas. Con cinco cartas, el mejor equilibrio posible es 2/2/1. El primer turno prioriza un buff jugable. Después sortea entre ataque y defensa si ambos están disponibles. Con exactamente dos cartas, la decisión de cierre prioriza una utilidad o defensa jugable si la otra es un ataque jugable. La revisión final sigue siendo obligatoria.
+
 ### Preparar la mano
 
 - Aplicar pasivas y condiciones. Generar primero la mano enemiga y luego la del jugador. Son públicos el tamaño del mazo, la cantidad robada, el tamaño de la mano y las categorías de los dorsos. El contenido exacto queda oculto hasta la revelación.

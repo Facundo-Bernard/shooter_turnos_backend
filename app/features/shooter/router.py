@@ -18,6 +18,7 @@ from .items import Item, ItemEdicion, ItemResultado, collection as coleccion_ite
 from .items_acciones import acciones_disponibles
 from .grafo_mano import GRAFO_MANO
 from .combate_simulador import Combate, CombateSimulador
+from .personalidades import obtener_personalidad
 from .simulacion import GRAFO, Simulacion, simular_mano
 from .simulacion_ejemplo import ejemplo
 from .simulacion_grafo import OPERACIONES, ValidarGrafo, NuevoGrafo, EdicionGrafo
@@ -272,6 +273,14 @@ async def resolver_simulador(solicitud, cartas, armas, efectos):
             efectos_mano = {d["_id"]: efecto_respuesta(d) async for d in efectos.find()}
         except PyMongoError as error:
             raise HTTPException(503, "Catálogo temporalmente no disponible") from error
+    personalidad = None
+    if solicitud.enemigo.personalidad_id:
+        try:
+            personalidad = await obtener_personalidad(get_database(), solicitud.enemigo.personalidad_id)
+        except PyMongoError as error:
+            raise HTTPException(503, "Personalidades temporalmente no disponibles") from error
+        if personalidad is None:
+            raise HTTPException(422, "La personalidad del enemigo ya no está disponible")
     catalogo_firma = {
         "cartas": {k:v.model_dump() for k,v in cartas_mano.items()},
         "armas": {k:v.model_dump() for k,v in armas_mano.items()},
@@ -279,14 +288,16 @@ async def resolver_simulador(solicitud, cartas, armas, efectos):
     }
     if items_simulacion:
         catalogo_firma["items"] = {k:v.model_dump() for k,v in items_simulacion.items()}
+    if personalidad is not None:
+        catalogo_firma["personalidad"] = personalidad.model_dump()
     firma = hashlib.sha256(json.dumps(catalogo_firma, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
     if solicitud.firma_catalogo and solicitud.firma_catalogo != firma:
         raise HTTPException(409, "El catálogo cambió. Iniciá otra mesa para usar las definiciones actualizadas.")
     try:
         if isinstance(solicitud, CombateSimulador):
-            resultado = Combate(solicitud, cartas_mano, armas_mano, efectos_mano, items=items_simulacion).ejecutar()
+            resultado = Combate(solicitud, cartas_mano, armas_mano, efectos_mano, items=items_simulacion, personalidad=personalidad).ejecutar()
         else:
-            resultado = simular_mano(solicitud, cartas_mano, armas_mano, efectos_mano, items=items_simulacion)
+            resultado = simular_mano(solicitud, cartas_mano, armas_mano, efectos_mano, items=items_simulacion, personalidad=personalidad)
         resultado["firma_catalogo"] = firma
         return resultado
     except ValueError as error:

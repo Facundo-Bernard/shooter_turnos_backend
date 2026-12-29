@@ -23,6 +23,7 @@ from app.features.profile.router import admin_router as profile_admin_router, ro
 from app.features.shooter.router import router as shooter_admin_router
 from app.features.shooter.armas import router as armas_router
 from app.features.shooter.jugadores import router as jugadores_router
+from app.features.shooter.personalidades import router as personalidades_router
 from app.features.shooter.mapas import router as mapas_router
 from app.features.sso.router import router as sso_router
 from app.features.subscriptions.router import admin_router as subscriptions_admin_router, router as subscriptions_router
@@ -122,6 +123,7 @@ for _router in (
     mapas_router,
     armas_router,
     jugadores_router,
+    personalidades_router,
 ):
     app.include_router(_router)
 

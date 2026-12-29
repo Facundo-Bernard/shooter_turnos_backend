@@ -265,7 +265,7 @@ function Mesa({completa, activa}) {
         {destinoModo && createPortal(<SelectorModoJuego modo={modoJuego} ocupado={ocupado} onCambiar={setModoJuego}/>, destinoModo)}
         <div className="mesa-toolbar"><h2>{titulo}</h2><button type="button" className="sim-primary" onClick={iniciar} disabled={ocupado}>{resultado?(completa?'Reiniciar combate':'Reiniciar mesa'):(completa?'Iniciar combate':'Jugar una mano')}</button>
             {historial && <button type="button" onClick={() => descargarHistorial(historial)} disabled={ocupado}>Descargar historial JSON</button>}
-            <label><input type="checkbox" checked={automatico} disabled={ocupado} onChange={e=>{setAutomatico(e.target.checked);setElegidas(prev=>({...prev,enemigo:undefined}));}}/>Jugador 2 automático (al azar)</label>
+            <label><input type="checkbox" checked={automatico} disabled={ocupado} onChange={e=>{setAutomatico(e.target.checked);setElegidas(prev=>({...prev,enemigo:undefined}));}}/>Jugador 2 automático</label>
             <a href="#sim-grafos" className="mesa-grafos-link">Ver grafos</a>
         </div>
         <p className="mesa-message" role="status" aria-live="polite">{mensaje}{resultado?.numero_mano?` · Mano ${resultado.numero_mano}`:''}{esperando?` · Turno ${resultado.turnos}`:''}</p>
@@ -273,7 +273,7 @@ function Mesa({completa, activa}) {
         {premiando && <RecompensaItems items={resultado.oferta_items} ocupado={ocupado} onElegir={confirmarItem}/>}
         {repartiendo && <div className="mesa-reparto" key={resultado.numero_mano}>
             {resultado.mano_anterior_bloqueada && <p role="status">Ninguno tenía jugadas válidas. Se descartaron las manos y se repartieron otras cartas.</p>}
-            {automatico && <p className="ge-hint">El jugador 2 arma su mano al azar.</p>}
+            {automatico && <p className="ge-hint">El jugador 2 arma su mano automáticamente.</p>}
             {!automatico && <SelectorMano titulo="Elegí la mano del jugador 2" cartas={resultado.ofertas.enemigo} cantidad={cantidades.enemigo}
                 elegidas={oferta.enemigo} onElegidas={enemigo=>setOferta(prev=>({...prev,enemigo}))} ocupado={ocupado}/>}
             <SelectorMano titulo="Elegí la mano del jugador 1" cartas={resultado.ofertas.jugador} cantidad={cantidades.jugador}

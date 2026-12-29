@@ -131,3 +131,23 @@ def test_catalogo_modificado_invalida_la_mesa_sin_mutaciones():
     assert client.post('/api/admin/shooter/simulador',json=config).status_code==200
     config['firma_catalogo']='0'*64
     assert client.post('/api/admin/shooter/simulador',json=config).status_code==409
+
+
+def test_personalidad_prioriza_combo_y_ataque_solo_en_automatico():
+    from app.features.shooter.personalidades import PERSONALIDAD_EJEMPLO
+
+    config, catalogos = setup_mesa()
+    cartas, _, _ = catalogos
+    combo_id = PERSONALIDAD_EJEMPLO.reglas[0].elegir.valor
+    cartas[combo_id] = cartas["cura"].model_copy(update={"id": combo_id})
+    config["enemigo"]["cartas"] = ["tiro", "defensa", combo_id]
+
+    def simular():
+        return simular_mano(Simulacion.model_validate(config), *catalogos, personalidad=PERSONALIDAD_EJEMPLO)
+
+    inicial = simular()
+    config["jugadas"] = [{"jugador": None, "enemigo_automatico": True}] * 2
+    assert [c["id"] for c in simular()["final"]["enemigo"]["descarte"]] == [combo_id, "tiro"]
+    config["jugadas"] = [{"jugador": None, "enemigo": instancia(inicial, "enemigo", "defensa"),
+                         "enemigo_automatico": False}]
+    assert [c["id"] for c in simular()["final"]["enemigo"]["descarte"]] == ["defensa"]

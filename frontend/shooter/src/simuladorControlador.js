@@ -6,6 +6,7 @@ export function montar(vista) {
     const sides = ['jugador', 'enemigo'];
     const hand = {jugador: [], enemigo: []};
     const mazos = {jugador: null, enemigo: null};
+    let personalidadEnemigo = null;
     let perfiles = [];
     let catalogs = {cartas: [], armas: [], pasivas: [], items: []};
     let graph = null;
@@ -279,6 +280,7 @@ export function montar(vista) {
         }
         hand[side] = [...(config.cartas ?? [])];
         mazos[side] = config.mazo ?? null;
+        if (side === 'enemigo') personalidadEnemigo = config.personalidad_id ?? null;
         $(`${side}-estado-mazo`).textContent = mazos[side]
             ? `Mazo del perfil para combate completo · ${mazos[side].length} cartas` : '';
         renderHand(side);
@@ -370,6 +372,7 @@ export function montar(vista) {
         for (const side of sides) {
             if ($(`${side}-municion`).dataset.maximo === 'true') config[side].municion = null;
         }
+        if (personalidadEnemigo) config.enemigo.personalidad_id = personalidadEnemigo;
         config.decisiones = [...hand.jugador];
         return config;
     }

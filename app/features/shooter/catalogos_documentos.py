@@ -124,12 +124,15 @@ async def actualizar_cartas_del_glosario(coleccion):
 
 async def asegurar_catalogos(db):
     """Registra las definiciones y actualiza las acciones base conocidas."""
+    from .jugadores import asegurar_enemigo_ejemplo
+
     coleccion = db[COLECCION_CATALOGOS]
     for catalogo_id in CATALOGOS:
         await asegurar_catalogo(coleccion, catalogo_id)
     await corregir_alcance_de_cartas_base(db["shooter_cartas"])
     await corregir_recarga_rapida(db["shooter_cartas"])
     await actualizar_cartas_del_glosario(db["shooter_cartas"])
+    await asegurar_enemigo_ejemplo(db)
 
 
 def leer_catalogo_actual():

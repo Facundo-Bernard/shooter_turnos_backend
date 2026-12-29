@@ -10,6 +10,7 @@ from pymongo import ReturnDocument
 from app.core.database import get_database
 from app.core.dependencies import get_current_admin
 
+from .personalidades import obtener_personalidad
 from .schemas import Modelo, Texto
 from .simulacion import CARTAS_RETIRADAS, Configuracion
 
@@ -56,6 +57,8 @@ async def validar_cartas(cartas, db):
 
 
 async def validar_catalogos(config, db):
+    if config.personalidad_id and await obtener_personalidad(db, config.personalidad_id) is None:
+        raise HTTPException(422, "La personalidad seleccionada ya no está disponible")
     arma = await db.shooter_armas.find_one({"_id": config.arma_id}, {"balas_base": 1})
     if arma is None:
         raise HTTPException(422, "El arma inicial ya no está en el catálogo")
@@ -108,3 +111,24 @@ async def editar(jugador_id: str, perfil: EdicionJugador, db=Depends(get_databas
     if await db.shooter_jugadores.find_one({"_id": jugador_id}, {"_id": 1}) is None:
         raise HTTPException(404, "Perfil no encontrado")
     raise HTTPException(409, "El perfil cambió. Volvé a cargarlo antes de editar")
+
+
+async def asegurar_enemigo_ejemplo(db):
+    """Publica el ejemplo local cuando ya está disponible su catálogo."""
+    prefijo = "shooter_pdf_v1_principal_"
+    mazo = [prefijo + id for id in (
+        "escopeta_desesperado", "escopeta_frenetico", "escopeta_fuerte", "escopeta_rafaga",
+        "rifle_basico", "pistola_basico", "defender", "elimina_bala", "escudo_gambito",
+        "mitigacion", "combo", "carga_plus", "magia_blanca", "recarga_rapida", "recargar",
+    )]
+    arma_id = "shooter_pdf_v1_arma_escopeta"
+    if await db.shooter_armas.find_one({"_id": arma_id}, {"_id": 1}) is None:
+        return
+    if await db.shooter_cartas.count_documents({"_id": {"$in": mazo}}) != len(mazo):
+        return
+    enemigo = PerfilJugador(nombre="Escopeta balanceada", tipo="enemigo",
+        configuracion=Configuracion(arma_id=arma_id, vida_maxima=180, mazo=mazo,
+            cartas=[prefijo + id for id in ("combo", "escopeta_fuerte", "defender", "recarga_rapida", "escopeta_rafaga")],
+            personalidad_id="ejemplo-escopeta"))
+    await db.shooter_jugadores.update_one({"_id": "ejemplo-enemigo-escopeta"},
+        {"$setOnInsert": {"version": 1, **enemigo.model_dump()}}, upsert=True)

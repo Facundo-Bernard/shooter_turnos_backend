@@ -2,6 +2,7 @@ import React, {useEffect, useState} from 'react';
 import {request} from './api';
 import {AyudaAtributo} from './DescripcionGlosario';
 import PresetsMazo from './PresetsMazo';
+import Personalidades from './Personalidades';
 import {Boton, Panel} from './Panel';
 import {cargarPaginas} from './catalogo';
 import './jugadores.css';
@@ -93,7 +94,8 @@ export default function Jugadores() {
         setMensaje('Guardando perfil…');
         try {
             const guardado = await request(id ? `/jugadores/${id}` : '/jugadores', {
-                ...cuerpo, configuracion: {...config, mazo: config.mazo?.length ? config.mazo : null},
+                ...cuerpo, configuracion: {...config, mazo: config.mazo?.length ? config.mazo : null,
+                        personalidad_id: cuerpo.tipo === 'enemigo' ? config.personalidad_id ?? null : null},
             }, id ? 'PUT' : 'POST');
             setDatos(anterior => ({...anterior, perfiles: [...anterior.perfiles.filter(item => item.id !== guardado.id), guardado]
                 .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))}));
@@ -141,6 +143,9 @@ export default function Jugadores() {
                         </select></label>
                     </div>
                 </fieldset>
+                {perfil.tipo === 'enemigo' && <Personalidades cartas={datos.cartas}
+                    valor={config.personalidad_id ?? null}
+                    cambiar={personalidad_id => cambiarConfig({personalidad_id})} ocupado={guardando}/>}
                 <fieldset className="perfil-campo" disabled={guardando}>
                     <legend>Estadísticas y equipo inicial</legend>
                     <div className="perfil-campos">

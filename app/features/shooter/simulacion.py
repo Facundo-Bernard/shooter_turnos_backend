@@ -17,6 +17,8 @@ from .simulacion_grafo import GRAFO, GRAFO_BASE, Grafo
 
 Proporcion = Annotated[Numero, Field(ge=0, le=1)]
 DIRECTOS = {"AL_REVELAR_CARTAS", "ANTES_DE_EJECUTAR_CARTA", "AL_EJECUTAR_CARTA"}
+from .personalidades import elegir_con_personalidad
+
 CARTAS_RETIRADAS = {"shooter_pdf_v1_principal_cambio_calculado"}
 LIMITES = {"turnos": 64, "pasos": 4096, "eventos": 4096, "repeticiones": 32, "disparos": 512,
            "estados": 1024, "cartas": 80}
@@ -26,6 +28,7 @@ class Configuracion(Modelo):
     cartas: list[Texto] = Field(max_length=20)
     mazo: list[Texto] | None = Field(default=None, min_length=10, max_length=80)
     arma_id: Texto
+    personalidad_id: Texto | None = None
     vida_maxima: Numero = Field(default=100, gt=0)
     vida: Numero | None = Field(default=None, gt=0)
     municion: int | None = Field(default=None, strict=True, ge=0)
@@ -267,7 +270,7 @@ class Combatiente:
 
 
 class Motor:
-    def __init__(self, solicitud, cartas, armas, efectos, *, items=None):
+    def __init__(self, solicitud, cartas, armas, efectos, *, items=None, personalidad=None):
         self.solicitud = solicitud
         self.cartas, self.armas, self.efectos = cartas, armas, efectos
         self.azar = Random(solicitud.semilla)
@@ -275,6 +278,7 @@ class Motor:
         self.mano = 1
         self.turno = 0
         self.turno_en_mano = 0
+        self.personalidad = personalidad
         self.grafo = solicitud.grafo or GRAFO_BASE
         self.nodo = self.grafo.inicio
         self.resultado = None
@@ -477,13 +481,14 @@ class Motor:
 
     def elegir(self, lado):
         validas = self.cartas_validas(lado)
-        if self.solicitud.interactiva:
-            jugada = self.jugadas[self.turno]
-            if lado is self.enemigo and jugada.enemigo_automatico:
-                return self.azar.choice(validas) if validas else None
-            return self.elegir_instancia(lado, getattr(jugada, lado.nombre), validas)
-        if lado is self.enemigo:
+        jugada = self.jugadas[self.turno] if self.solicitud.interactiva else None
+        if lado is self.enemigo and (jugada is None or jugada.enemigo_automatico):
+            if self.personalidad is not None:
+                return elegir_con_personalidad(self.personalidad, validas, self.azar,
+                                                cartas_en_mano=len(lado.mano), primer_turno=self.turno_en_mano == 1)
             return self.azar.choice(validas) if validas else None
+        if jugada is not None:
+            return self.elegir_instancia(lado, getattr(jugada, lado.nombre), validas)
         if self.turno > len(self.solicitud.decisiones):
             return validas[0] if validas else None
         id = self.solicitud.decisiones[self.turno - 1]
@@ -1298,5 +1303,5 @@ def es_tiro(estado):
 
 
 def simular_mano(solicitud: Simulacion, cartas: dict[str, CartaResultado], armas: dict[str, ArmaResultado],
-                 efectos: dict[str, EfectoResultado], *, items=None) -> dict:
-    return Motor(solicitud, cartas, armas, efectos, items=items).ejecutar()
+                 efectos: dict[str, EfectoResultado], *, items=None, personalidad=None) -> dict:
+    return Motor(solicitud, cartas, armas, efectos, items=items, personalidad=personalidad).ejecutar()

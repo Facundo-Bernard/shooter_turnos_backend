@@ -8,6 +8,7 @@ from pydantic import Field
 from .terminos import contar_terminos
 from .grafo_mano import INICIO_MANO, NODOS_MANO
 from .schemas import Modelo, Texto
+from .personalidades import armar_mano, peso_arma
 from .simulacion import CARTAS_RETIRADAS, LIMITES, Instancia, Motor, Simulacion
 
 TAMANO_MANO = 5
@@ -36,7 +37,7 @@ def elegir_cartas(oferta, ids, cantidad=TAMANO_MANO):
 
 
 class Combate:
-    def __init__(self, solicitud, cartas, armas, efectos, *, items=None):
+    def __init__(self, solicitud, cartas, armas, efectos, *, items=None, personalidad=None):
         self.solicitud = solicitud
         opciones = {"interactiva": True, "jugadas": []}
         if solicitud.modo_juego == "cambio":
@@ -48,7 +49,7 @@ class Combate:
             lado: getattr(solicitud, lado).model_copy(update={"cartas": []})
             for lado in ("jugador", "enemigo")
         } | opciones)
-        self.motor = Motor(config, cartas, armas, efectos, items=items)
+        self.motor = Motor(config, cartas, armas, efectos, items=items, personalidad=personalidad)
         self.azar = Random(solicitud.semilla)
         self.azar_items = Random(solicitud.semilla)
         self.items = items or {}
@@ -91,7 +92,10 @@ class Combate:
                 cambio = self.azar.choice(cambios)
                 oferta.append(cambio)
                 disponibles.remove(cambio)
-        if not reglas:
+        estrategia = self.motor.personalidad.estrategia if lado is self.motor.enemigo and self.motor.personalidad else None
+        if estrategia and not reglas and self.solicitud.modo_juego != "cambio":
+            return armar_mano(estrategia, disponibles, TAMANO_OFERTA, self.azar)
+        if not reglas and not (estrategia and estrategia.peso_arma and estrategia.arma_preferida):
             oferta.extend(self.azar.sample(disponibles, TAMANO_OFERTA - len(oferta)))
             if self.solicitud.modo_juego == "cambio":
                 self.azar.shuffle(oferta)
@@ -102,7 +106,8 @@ class Combate:
             faltan = cantidad - sum(cumple(c) for c in oferta)
             candidatas = [c for c in disponibles if cumple(c)]
             for _ in range(min(faltan, len(candidatas), TAMANO_OFERTA - len(oferta))):
-                pesos_cartas = [pesos.get(c.definicion.grupo_arma, 100) for c in candidatas]
+                pesos_cartas = [pesos.get(c.definicion.grupo_arma, 100) * (1 + peso_arma(estrategia, c) if estrategia else 1)
+                                for c in candidatas]
                 elegida = self.azar.choices(candidatas, weights=pesos_cartas)[0]
                 oferta.append(elegida)
                 disponibles.remove(elegida)
@@ -203,9 +208,15 @@ class Combate:
                     break
                 seleccion = self.solicitud.selecciones_mano[self.numero_mano - 1]
                 jugador = elegir_cartas(self.ofertas["jugador"], seleccion.jugador, self.motor.jugador.tamano_mano)
-                enemigo = (elegir_cartas(self.ofertas["enemigo"], seleccion.enemigo, self.motor.enemigo.tamano_mano)
-                           if seleccion.enemigo is not None
-                           else self.azar.sample(self.ofertas["enemigo"], self.motor.enemigo.tamano_mano))
+                oferta_rival = self.ofertas["enemigo"]
+                cantidad_rival = self.motor.enemigo.tamano_mano
+                personalidad = self.motor.personalidad
+                if seleccion.enemigo is not None:
+                    enemigo = elegir_cartas(oferta_rival, seleccion.enemigo, cantidad_rival)
+                elif personalidad and personalidad.estrategia:
+                    enemigo = armar_mano(personalidad.estrategia, oferta_rival, cantidad_rival, self.azar)
+                else:
+                    enemigo = self.azar.sample(oferta_rival, cantidad_rival)
                 self.confirmar_ofertas(jugador, enemigo)
                 self.motor.iniciar_mano(jugador, enemigo)
                 self.ofertas = {}
