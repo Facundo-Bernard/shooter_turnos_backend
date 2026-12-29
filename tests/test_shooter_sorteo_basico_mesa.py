@@ -1,0 +1,75 @@
+"""El sorteo usa la racha del combate y respeta bloques y jugadas planeadas."""
+
+import pytest
+
+from app.features.shooter.personalidades import NuevaPersonalidad, tipo_basico
+from app.features.shooter.simulacion import Instancia, JugadaMesa, Motor
+from test_shooter_simulacion import accion, arma, carta, config, tiros
+
+pytestmark = pytest.mark.unit
+
+
+def mesa(*, bloques=(), vida=100):
+    ataque = carta("ataque", [tiros()])
+    buff = carta("buff", [accion("AFECTAR_DANO", {
+        "objetivo": "propio", "tipo": "base", "seleccion": "actual", "operacion": "multiplicar",
+        "valor": {"tipo": "fijo", "valor": 2},
+    }, duracion="mano")]).model_copy(update={"categoria": "utilidad"})
+    personalidad = NuevaPersonalidad.model_validate({
+        "nombre": "Prueba", "estrategia": {"enfoque": "balanceado", "bloques": list(bloques),
+            "pesos_basicos": {"buff": 100, "ataque": 0, "defensa": 0, "descuento_buff": 100}},
+    })
+    solicitud = config(jugador={"cartas": []}, enemigo={"cartas": [], "vida": vida}, interactiva=True)
+    motor = Motor(solicitud, {"ataque": ataque, "buff": buff}, {"rifle": arma()}, {}, personalidad=personalidad)
+    mano = [Instancia(definicion, f"{definicion.id}{n}") for n in (1, 2) for definicion in (ataque, buff)]
+    motor.iniciar_mano([], mano)
+    motor.ejecutar_hasta_pausa()
+    return motor
+
+
+def turno(motor):
+    antes = set(c.instancia for c in motor.enemigo.descarte)
+    motor.ejecutar_hasta_pausa(JugadaMesa(jugador=None))
+    jugada, = [c for c in motor.enemigo.descarte if c.instancia not in antes]
+    return tipo_basico(jugada)
+
+
+def test_el_sorteo_penaliza_y_reinicia_con_la_categoria_que_se_jugo():
+    motor = mesa()
+    assert [turno(motor) for _ in range(3)] == ["buff", "ataque", "buff"]
+    assert (motor.ultima_categoria_enemiga, motor.repeticiones_categoria_enemiga) == ("buff", 1)
+
+
+def test_bloque_tiene_prioridad_sobre_el_plan_y_el_sorteo():
+    motor = mesa(bloques=["vida_critica"], vida=20)
+    motor.plan_enemigo = ("buff1",)
+    assert turno(motor) == "ataque"
+    assert motor.ultima_categoria_enemiga == "ataque"
+
+
+def test_plan_tiene_prioridad_sobre_el_sorteo():
+    motor = mesa()
+    motor.plan_enemigo = ("ataque1",)
+    assert turno(motor) == "ataque"
+
+@pytest.mark.parametrize(("cartas_jugador", "tiene_defensa", "esperada"), [
+    (["ofensiva"], True, "defensa"),
+    (["ofensiva"], False, None),
+    (["ofensiva", "utilidad"], True, "ataque"),
+    (["utilidad"], True, "ataque"),
+])
+def test_defensa_obligatoria_contra_un_ultimo_ataque(cartas_jugador, tiene_defensa, esperada):
+    motor = mesa(bloques=["defender_ultimo_ataque", "vida_critica"], vida=20)
+    motor.plan_enemigo = ("ataque1",)
+    motor.jugador.mano = [
+        Instancia(carta(f"rival{i}").model_copy(update={"categoria": categoria}), f"rival{i}")
+        for i, categoria in enumerate(cartas_jugador)
+    ]
+    if tiene_defensa:
+        defensa = carta("defensa", [accion("AFECTAR_DANO", {
+            "objetivo": "propio", "tipo": "recibido", "seleccion": "actual", "operacion": "multiplicar",
+            "valor": {"tipo": "fijo", "valor": .5},
+        })]).model_copy(update={"categoria": "defensiva"})
+        motor.enemigo.mano.append(Instancia(defensa, "d1"))
+    motor.ejecutar_hasta_pausa(JugadaMesa(jugador=None))
+    assert [tipo_basico(c) for c in motor.enemigo.descarte] == ([esperada] if esperada else [])

@@ -48,6 +48,8 @@
 .personalidad-grafo { min-width: 0; }
 .personalidad-grafo .ge-canvas { --ge-altura: 380px; }
 .personalidad-editor label.personalidad-opcion { display: flex; align-items: center; gap: 8px; }
+.personalidad-opcion-ayuda { display: flex; align-items: center; gap: 6px; }
+.personalidad legend .perfil-ayuda { margin-inline-start: 4px; }
 shooter-panel .personalidad-acciones button[aria-pressed=true] {
     color: var(--accent);
     border-color: var(--accent);

@@ -70,3 +70,18 @@ shooter-panel .shooter-view h2 { font-size: 18px; line-height: 1.35; font-weight
 .shooter-direcciones button:first-child { grid-column: 2; }
 .shooter-direcciones button:nth-child(2) { grid-column: 1; }
 @media (max-width: 640px) { .shooter-exploracion { grid-template-columns: 1fr; } }
+
+.shooter-header-catalogos {
+    order: -1;
+    flex-shrink: 0;
+    padding: 6px 10px;
+    border: 1px solid #52647b;
+    border-radius: 9px;
+    color: #f3f6fa;
+    background: #2a394c;
+    font: 700 12px/1.4 "Nunito Sans", system-ui, sans-serif;
+    cursor: pointer;
+}
+.shooter-header-catalogos:hover:not(:disabled) { background: #2e3c50; }
+.shooter-header-catalogos:focus-visible { outline: 2px solid #ecd098; outline-offset: 2px; }
+.shooter-header-catalogos:disabled { opacity: .5; cursor: default; }

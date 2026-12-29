@@ -3,6 +3,7 @@ import {createRoot} from 'react-dom/client';
 import {createPortal} from 'react-dom';
 import {Editor, GrafoMano} from './EditorGrafo';
 import Mesa from './Mesa';
+import {request} from './api';
 import ArmasContenido from './ArmasContenido';
 import ItemsContenido from './ItemsContenido';
 import MapasContenido from './MapasContenido';
@@ -80,6 +81,40 @@ function Simulador({visible}) {
     </section>;
 }
 
+function CargarCatalogos() {
+    const [cargando, setCargando] = useState(false);
+    const [error, setError] = useState('');
+    const perfil = document.querySelector('#root header > div > div:last-child');
+
+    async function cargar() {
+        if (cargando) return;
+        if (window.shooterSimulator?.ocupado()) {
+            setError('Esperá a que termine la operación del simulador.');
+            return;
+        }
+        const local = ['127.0.0.1', 'localhost', '[::1]'].includes(window.location.hostname);
+        if (local && !window.confirm('¿Restaurar la copia del Shooter? Esto reemplaza cartas, armas, efectos, grafos, catálogos y mapas locales.')) return;
+        setError('');
+        setCargando(true);
+        try {
+            await request(local ? '/catalogo/cargar?restaurar=true' : '/catalogo/cargar', {});
+            if (local) window.localStorage.removeItem('shooter.glosario.visibilidad');
+            window.location.reload();
+        } catch (error) {
+            setError(error.message);
+            setCargando(false);
+        }
+    }
+
+    const boton = <button type="button" className="shooter-header-catalogos" onClick={cargar} disabled={cargando}>
+        {cargando ? 'Cargando catálogos…' : 'Usar mis catálogos'}
+    </button>;
+    return <>
+        {perfil ? createPortal(boton, perfil) : boton}
+        {error && <p role="alert">{error}</p>}
+    </>;
+}
+
 function Cabecera({activa, explorando, elegir, titulo}) {
     return <>
         <h1 className="shooter-page-title" tabIndex={-1} ref={titulo}>
@@ -143,6 +178,7 @@ function PanelShooter() {
     }
 
     return <>
+        <CargarCatalogos/>
         <Cabecera activa={activa} explorando={!!mapa} elegir={elegir} titulo={titulo}/>
         {catalogoActivo && <Vista id="catalogos" visible={catalogos.has(activa)}>
             <ViewShooter seccion={catalogoActivo} cargarCartas={montadas.has('cartas')}/>

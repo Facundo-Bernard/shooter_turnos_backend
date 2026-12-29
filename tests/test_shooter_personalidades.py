@@ -202,10 +202,60 @@ def test_escopeta_buff_al_inicio_y_ataque_despues_de_la_penultima_carta():
     ataque = ficha_estrategia("escopeta", "ofensiva", "escopeta")
     defensa = ficha_estrategia("cubrir", "defensiva")
     buff = ficha_estrategia("combo", "utilidad", buff=True)
-    elegir = elegir_con_personalidad
-    assert elegir(PERSONALIDAD_ESCOPETA, [ataque, defensa, buff], Random(4),
-                  cartas_en_mano=3, primer_turno=True) is buff
-    for previa in (buff, defensa):
-        assert elegir(PERSONALIDAD_ESCOPETA, [ataque, previa], Random(4), cartas_en_mano=2) is previa
-    assert elegir(PERSONALIDAD_ESCOPETA, [ataque], Random(4), cartas_en_mano=1) is ataque
-    assert elegir(PERSONALIDAD_ESCOPETA, [ataque], Random(4), cartas_en_mano=2) is ataque
+    from app.features.shooter.personalidades import aplicar_bloques
+
+    def candidatas(validas, mano, turno=2):
+        return aplicar_bloques(PERSONALIDAD_ESCOPETA.estrategia, validas,
+                               mano=mano, turno=turno, vida=1, buffs_rival=0)
+
+    assert candidatas([ataque, defensa, buff], [ataque, defensa, buff], turno=1) == [buff]
+    assert candidatas([ataque, buff], [ataque, buff]) == [buff]
+    assert candidatas([ataque, defensa], [ataque, defensa]) == [ataque, defensa]
+
+
+@pytest.mark.parametrize(("enfoque", "cuotas"), [
+    ("defensivo", {"ataque": 1, "buff": 2, "escudo": 3}),
+    ("ofensivo", {"ataque": 3, "buff": 3}),
+])
+def test_enfoques_con_cuota(enfoque, cuotas):
+    from collections import Counter
+
+    from app.features.shooter.personalidades import EstrategiaPersonalidad, manos_por_enfoque, tipo_de_carta
+
+    oferta = [ficha_estrategia(f"{tipo}-{i}", tipo, buff=tipo == "utilidad")
+              for tipo in ("ofensiva", "defensiva", "utilidad") for i in range(3)]
+    manos = manos_por_enfoque(EstrategiaPersonalidad(enfoque=enfoque), oferta, 6)
+    assert manos and all(Counter(map(tipo_de_carta, mano)) == cuotas for mano in manos)
+
+
+def test_bloques_de_vida_y_buffs_del_rival():
+    from app.features.shooter.personalidades import EstrategiaPersonalidad, aplicar_bloques
+
+    ataque = ficha_estrategia("ataque", "ofensiva")
+    defensa = ficha_estrategia("escudo", "defensiva")
+    buff = ficha_estrategia("buff", "utilidad", buff=True)
+    mano = [ataque, defensa, buff]
+    estrategia = EstrategiaPersonalidad(enfoque="balanceado",
+        bloques=["vida_baja", "vida_critica", "rival_con_buffs"])
+    assert aplicar_bloques(estrategia, mano, turno=2, mano=mano, vida=.2, buffs_rival=3) == [ataque]
+    assert aplicar_bloques(estrategia, mano, turno=2, mano=mano, vida=.49, buffs_rival=0) == [defensa]
+    assert aplicar_bloques(estrategia, mano, turno=2, mano=mano, vida=.5, buffs_rival=3) == [defensa]
+    assert aplicar_bloques(estrategia, mano, turno=2, mano=mano, vida=.5, buffs_rival=2) == mano
+
+
+def test_backtracking_prueba_buff_antes_del_ataque_con_el_grafo():
+    from app.features.shooter.plan_enemigo import proyectar_mano
+    from app.features.shooter.simulacion import Instancia, Motor
+    from test_shooter_simulacion import accion, arma, carta, config, tiros
+
+    ataque = Instancia(carta("ataque", [tiros()]), "a")
+    buff = Instancia(carta("buff", [accion("AFECTAR_DANO", {
+        "objetivo": "propio", "tipo": "base", "seleccion": "actual", "operacion": "multiplicar",
+        "valor": {"tipo": "fijo", "valor": 2},
+    }, duracion="mano")]).model_copy(update={"categoria": "utilidad"}), "b")
+    motor = Motor(config(jugador={"cartas": []}, enemigo={"cartas": []}, interactiva=True),
+                  {}, {"rifle": arma()}, {})
+    mano, orden = proyectar_mano(motor, [(ataque, buff)])
+    assert mano == [ataque, buff]
+    assert orden == ("b", "a")
+    assert not motor.enemigo.mano and motor.jugador.vida == 100

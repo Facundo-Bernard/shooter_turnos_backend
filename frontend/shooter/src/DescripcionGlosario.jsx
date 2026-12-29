@@ -47,7 +47,7 @@ function Tooltip({activo, id, alEntrar, alSalir, cerrar, definicion = glosario[a
     );
 }
 
-export function AyudaAtributo({nombre, descripcion}) {
+export function AyudaAtributo({nombre, descripcion, icono = '?'}) {
     const id = useId();
     const [ancla, setAncla] = useState(null);
     const abrir = e => setAncla(e.currentTarget);
@@ -55,7 +55,7 @@ export function AyudaAtributo({nombre, descripcion}) {
     return <span className="perfil-ayuda">
         <button type="button" aria-label={`Ayuda sobre ${nombre}`} aria-describedby={id}
             onFocus={abrir} onBlur={cerrar} onPointerEnter={abrir} onClick={abrir}
-            onPointerLeave={e => { if (e.currentTarget !== document.activeElement) cerrar(); }}>?</button>
+            onPointerLeave={e => { if (e.currentTarget !== document.activeElement) cerrar(); }}>{icono}</button>
         {ancla ? <Tooltip activo={{ancla}} id={id} cerrar={cerrar}
             definicion={{etiqueta: nombre, significado: descripcion, color: '#ecd098'}}/>
             : <span id={id} hidden>{descripcion}</span>}

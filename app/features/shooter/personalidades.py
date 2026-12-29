@@ -1,10 +1,12 @@
 """Personalidades de selección de cartas y su administración."""
 
+from collections import Counter
+from itertools import combinations
 from typing import Annotated, Literal
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, ConfigDict, Field, FiniteFloat, StringConstraints, field_validator
+from pydantic import BaseModel, ConfigDict, Field, FiniteFloat, StringConstraints, field_validator, model_validator
 from pymongo import ReturnDocument
 from pymongo.errors import DuplicateKeyError
 
@@ -16,6 +18,13 @@ from .catalogo import CATEGORIAS
 COLECCION_PERSONALIDADES = "shooter_personalidades"
 Texto = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=160)]
 Categoria = Literal["ofensiva", "defensiva", "utilidad"]
+TipoBasico = Literal["buff", "ataque", "defensa"]
+PorcentajeEntero = Annotated[int, Field(strict=True, ge=0, le=100)]
+Bloque = Literal[
+    "defender_ultimo_ataque", "buff_inicial", "vida_baja", "vida_critica", "buff_antes_ataque", "rival_con_buffs",
+]
+CUOTAS = {"defensivo": {"ataque": 1, "buff": 2, "escudo": 3},
+          "ofensivo": {"ataque": 3, "buff": 3, "escudo": 0}}
 
 
 class ModeloPersonalidad(BaseModel):
@@ -45,8 +54,27 @@ class PesoPersonalidad(ModeloPersonalidad):
     peso: Annotated[FiniteFloat, Field(strict=True, ge=0, le=100)]
 
 
+class PesosBasicos(ModeloPersonalidad):
+    buff: PorcentajeEntero = 70
+    ataque: PorcentajeEntero = 20
+    defensa: PorcentajeEntero = 10
+    descuento_buff: PorcentajeEntero = 20
+    descuento_ataque: PorcentajeEntero = 10
+    descuento_defensa: PorcentajeEntero = 10
+
+    @model_validator(mode="after")
+    def validar_total(self):
+        if self.buff + self.ataque + self.defensa != 100:
+            raise ValueError("Los pesos básicos deben sumar 100")
+        return self
+
+
 class EstrategiaPersonalidad(ModeloPersonalidad):
     tendencia: Literal["balanceada", "defensiva", "agresiva"] = "balanceada"
+    enfoque: Literal["balanceado", "defensivo", "ofensivo"] | None = None
+    mejor_estrategia: bool = False
+    bloques: list[Bloque] = Field(default_factory=list, max_length=6)
+    pesos_basicos: PesosBasicos = Field(default_factory=PesosBasicos)
     arma_preferida: Literal["rifle", "pistola", "escopeta"] | None = None
     peso_arma: Annotated[FiniteFloat, Field(strict=True, ge=0, le=100)] = 0
     buff_primero: bool = True
@@ -99,7 +127,8 @@ PERSONALIDAD_EJEMPLO = Personalidad(
 PERSONALIDAD_ESCOPETA = Personalidad(
     id="ejemplo-escopeta", version=1, nombre="Ejemplo · Escopeta balanceada",
     sortear_al_inicio=True,
-    estrategia=EstrategiaPersonalidad(arma_preferida="escopeta", peso_arma=8),
+    estrategia=EstrategiaPersonalidad(enfoque="balanceado", arma_preferida="escopeta", peso_arma=8,
+                                     bloques=["buff_inicial", "buff_antes_ataque"]),
 )
 EJEMPLOS = {p.id: p for p in (PERSONALIDAD_EJEMPLO, PERSONALIDAD_ESCOPETA)}
 
@@ -151,6 +180,105 @@ def candidatas_estrategia(estrategia, validas, azar, *, primer_turno):
     return favoritas or ataque_y_defensa or validas
 
 
+def tipo_basico(carta) -> TipoBasico | None:
+    categoria = carta.definicion.categoria
+    if categoria == "ofensiva":
+        return "ataque"
+    if categoria == "defensiva":
+        return "defensa"
+    return "buff" if es_buff(carta) else None
+
+
+def sortear_basica(estrategia, validas, azar, *, ultima: TipoBasico | None, repeticiones: int):
+    """Sortea una categoría jugable según la racha recibida y elige una carta de ella."""
+    grupos = {"buff": [], "ataque": [], "defensa": []}
+    for carta in validas:
+        tipo = tipo_basico(carta)
+        if tipo is not None:
+            grupos[tipo].append(carta)
+    tipos = [tipo for tipo, cartas in grupos.items() if cartas]
+    if not tipos:
+        return None
+    if len(tipos) == 1:
+        return azar.choice(grupos[tipos[0]])
+
+    configuracion = estrategia.pesos_basicos
+    pesos = {tipo: getattr(configuracion, tipo) for tipo in tipos}
+    if ultima is not None and repeticiones > 0:
+        descuento = min(getattr(configuracion, ultima), repeticiones * getattr(configuracion, f"descuento_{ultima}"))
+        restantes = [tipo for tipo in tipos if tipo != ultima]
+        if ultima in pesos:
+            pesos[ultima] -= descuento
+        for tipo in restantes:
+            pesos[tipo] += descuento / len(restantes)
+    valores = list(pesos.values())
+    tipo = azar.choices(tipos, weights=valores, k=1)[0] if any(valores) else azar.choice(tipos)
+    return azar.choice(grupos[tipo])
+
+
+def tipo_de_carta(carta):
+    tipo = tipo_basico(carta)
+    return "escudo" if tipo == "defensa" else tipo or "otra"
+
+
+def cuotas_enfoque(estrategia, cantidad):
+    if estrategia.enfoque == "balanceado":
+        return {categoria: cantidad / 3 for categoria in CATEGORIAS}
+    return {tipo: cantidad * parte / 6 for tipo, parte in CUOTAS[estrategia.enfoque].items()}
+
+
+def clave_enfoque(estrategia):
+    return (lambda carta: carta.definicion.categoria) if estrategia.enfoque == "balanceado" else tipo_de_carta
+
+
+def manos_por_enfoque(estrategia, oferta, cantidad):
+    """Entrega todas las manos de la oferta con el menor desvío posible de la cuota."""
+    clasificar = clave_enfoque(estrategia)
+    cuotas = cuotas_enfoque(estrategia, cantidad)
+    mejor, candidatas = float("inf"), []
+    for mano in combinations(oferta, cantidad):
+        cuenta = Counter(map(clasificar, mano))
+        desvio = sum(abs(cuenta[tipo] - cuota) for tipo, cuota in cuotas.items()) + cuenta["otra"]
+        if desvio < mejor - 1e-9:
+            mejor, candidatas = desvio, []
+        if abs(desvio - mejor) < 1e-9:
+            candidatas.append(mano)
+    return candidatas
+
+
+def es_cura(carta):
+    return any(a.accion_id == "AFECTAR_VIDA" and a.parametros["objetivo"] == "propio"
+               and a.parametros["operacion"] == "sumar" for a in carta.definicion.acciones)
+
+
+def aplicar_bloques(estrategia, validas, *, turno, mano, vida, buffs_rival, mano_rival=()):
+    """La primera regla aplicable limita la selección a cartas jugables."""
+    bloques = estrategia.bloques
+    if "defender_ultimo_ataque" in bloques and len(mano_rival) == 1 and tipo_basico(mano_rival[0]) == "ataque":
+        return [c for c in validas if tipo_basico(c) == "defensa"]
+    if "vida_critica" in bloques and vida <= .2:
+        candidatas = [c for c in validas if tipo_de_carta(c) == "ataque"]
+        if candidatas:
+            return candidatas
+    if "rival_con_buffs" in bloques and buffs_rival > 2:
+        candidatas = [c for c in validas if tipo_de_carta(c) == "escudo"]
+        if candidatas:
+            return candidatas
+    if "vida_baja" in bloques and vida < .5:
+        candidatas = [c for c in validas if es_cura(c) or tipo_de_carta(c) == "escudo"]
+        if candidatas:
+            return candidatas
+    if "buff_inicial" in bloques and turno == 1:
+        candidatas = [c for c in validas if es_buff(c)]
+        if candidatas:
+            return candidatas
+    if "buff_antes_ataque" in bloques and len(mano) == 2 and any(tipo_de_carta(c) == "ataque" for c in mano):
+        candidatas = [c for c in validas if es_buff(c)]
+        if candidatas:
+            return candidatas
+    return validas
+
+
 def coincide(selector, instancia):
     definicion = instancia.definicion
     return (definicion.id if selector.tipo == "carta" else definicion.categoria) == selector.valor
@@ -167,7 +295,9 @@ def sortear_carta(personalidad, validas, azar):
     return azar.choices(validas, weights=pesos, k=1)[0]
 
 
-def elegir_con_personalidad(personalidad, validas, azar, *, cartas_en_mano=None, primer_turno=False):
+def elegir_con_personalidad(
+    personalidad, validas, azar, *, cartas_en_mano=None, primer_turno=False, ultima=None, repeticiones=0,
+):
     """Sorteo inicial opcional, decisiones Sí/No y revisión final obligatoria."""
     if personalidad is None:
         return azar.choice(validas) if validas else None
@@ -177,9 +307,16 @@ def elegir_con_personalidad(personalidad, validas, azar, *, cartas_en_mano=None,
 
     estrategia = personalidad.estrategia
     candidatas = validas
-    if estrategia:
+    if estrategia and not estrategia.enfoque:
         candidatas = candidatas_estrategia(estrategia, validas, azar, primer_turno=primer_turno)
-    propuesta = sortear_carta(personalidad, candidatas, azar) if personalidad.sortear_al_inicio else None
+    def proponer():
+        if estrategia and estrategia.enfoque:
+            basica = sortear_basica(estrategia, candidatas, azar, ultima=ultima, repeticiones=repeticiones)
+            if basica is not None:
+                return basica
+        return sortear_carta(personalidad, candidatas, azar)
+
+    propuesta = proponer() if personalidad.sortear_al_inicio else None
     categorias = {c.definicion.categoria for c in validas}
     for regla in personalidad.reglas:
         if regla.categoria_propuesta and (
@@ -192,8 +329,8 @@ def elegir_con_personalidad(personalidad, validas, azar, *, cartas_en_mano=None,
                 propuesta = candidata
                 break
     if propuesta is None and not personalidad.sortear_al_inicio:
-        propuesta = sortear_carta(personalidad, candidatas, azar)
-    if estrategia and estrategia.cierre_ataque_ultimo and cartas_en_mano == 2 and "ofensiva" in categorias:
+        propuesta = proponer()
+    if estrategia and not estrategia.enfoque and estrategia.cierre_ataque_ultimo and cartas_en_mano == 2 and "ofensiva" in categorias:
         preparacion = [c for c in validas if c.definicion.categoria != "ofensiva"]
         if preparacion:
             propuesta = preparacion[0]

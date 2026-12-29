@@ -8,7 +8,8 @@ from pydantic import Field
 from .terminos import contar_terminos
 from .grafo_mano import INICIO_MANO, NODOS_MANO
 from .schemas import Modelo, Texto
-from .personalidades import armar_mano, peso_arma
+from .personalidades import armar_mano, clave_enfoque, cuotas_enfoque, manos_por_enfoque, peso_arma
+from .plan_enemigo import proyectar_mano
 from .simulacion import CARTAS_RETIRADAS, LIMITES, Instancia, Motor, Simulacion
 
 TAMANO_MANO = 5
@@ -50,6 +51,8 @@ class Combate:
             for lado in ("jugador", "enemigo")
         } | opciones)
         self.motor = Motor(config, cartas, armas, efectos, items=items, personalidad=personalidad)
+        if personalidad and personalidad.estrategia and personalidad.estrategia.enfoque in {"defensivo", "ofensivo"}:
+            self.motor.enemigo.tamano_mano = 6
         self.azar = Random(solicitud.semilla)
         self.azar_items = Random(solicitud.semilla)
         self.items = items or {}
@@ -93,9 +96,9 @@ class Combate:
                 oferta.append(cambio)
                 disponibles.remove(cambio)
         estrategia = self.motor.personalidad.estrategia if lado is self.motor.enemigo and self.motor.personalidad else None
-        if estrategia and not reglas and self.solicitud.modo_juego != "cambio":
+        if estrategia and not estrategia.enfoque and not reglas and self.solicitud.modo_juego != "cambio":
             return armar_mano(estrategia, disponibles, TAMANO_OFERTA, self.azar)
-        if not reglas and not (estrategia and estrategia.peso_arma and estrategia.arma_preferida):
+        if not reglas and not (estrategia and (estrategia.enfoque or estrategia.peso_arma and estrategia.arma_preferida)):
             oferta.extend(self.azar.sample(disponibles, TAMANO_OFERTA - len(oferta)))
             if self.solicitud.modo_juego == "cambio":
                 self.azar.shuffle(oferta)
@@ -119,6 +122,11 @@ class Combate:
             colores = {c.instancia: contar_terminos(c.definicion.descripcion) for c in mazo}
             for cantidad, minimo in sorted(reglas["color"], key=lambda r: -r[1]):
                 completar(cantidad, lambda c: colores[c.instancia] >= minimo)
+        if estrategia and estrategia.enfoque:
+            clasificar = clave_enfoque(estrategia)
+            cuotas = cuotas_enfoque(estrategia, lado.tamano_mano)
+            for grupo, cuota in cuotas.items():
+                completar(int(cuota), lambda c: clasificar(c) == grupo)
         completar(TAMANO_OFERTA, lambda c: True)
         self.azar.shuffle(oferta)
         return oferta
@@ -211,10 +219,19 @@ class Combate:
                 oferta_rival = self.ofertas["enemigo"]
                 cantidad_rival = self.motor.enemigo.tamano_mano
                 personalidad = self.motor.personalidad
+                self.motor.plan_enemigo = ()
+                estrategia = personalidad.estrategia if personalidad else None
                 if seleccion.enemigo is not None:
                     enemigo = elegir_cartas(oferta_rival, seleccion.enemigo, cantidad_rival)
-                elif personalidad and personalidad.estrategia:
-                    enemigo = armar_mano(personalidad.estrategia, oferta_rival, cantidad_rival, self.azar)
+                elif estrategia and estrategia.enfoque:
+                    manos = manos_por_enfoque(estrategia, oferta_rival, cantidad_rival)
+                    self.azar.shuffle(manos)
+                    if estrategia.mejor_estrategia:
+                        enemigo, self.motor.plan_enemigo = proyectar_mano(self.motor, manos)
+                    else:
+                        enemigo = list(manos[0])
+                elif estrategia:
+                    enemigo = armar_mano(estrategia, oferta_rival, cantidad_rival, self.azar)
                 else:
                     enemigo = self.azar.sample(oferta_rival, cantidad_rival)
                 self.confirmar_ofertas(jugador, enemigo)

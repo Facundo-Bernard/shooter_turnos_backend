@@ -17,7 +17,7 @@ from .simulacion_grafo import GRAFO, GRAFO_BASE, Grafo
 
 Proporcion = Annotated[Numero, Field(ge=0, le=1)]
 DIRECTOS = {"AL_REVELAR_CARTAS", "ANTES_DE_EJECUTAR_CARTA", "AL_EJECUTAR_CARTA"}
-from .personalidades import elegir_con_personalidad
+from .personalidades import aplicar_bloques, elegir_con_personalidad, sortear_carta, tipo_basico
 
 CARTAS_RETIRADAS = {"shooter_pdf_v1_principal_cambio_calculado"}
 LIMITES = {"turnos": 64, "pasos": 4096, "eventos": 4096, "repeticiones": 32, "disparos": 512,
@@ -279,6 +279,10 @@ class Motor:
         self.turno = 0
         self.turno_en_mano = 0
         self.personalidad = personalidad
+        self.plan_enemigo = ()
+        self.ultima_categoria_enemiga = None
+        self.repeticiones_categoria_enemiga = 0
+        self.dano_proyectado = None
         self.grafo = solicitud.grafo or GRAFO_BASE
         self.nodo = self.grafo.inicio
         self.resultado = None
@@ -479,13 +483,35 @@ class Motor:
                 validas.append(carta)
         return validas
 
+    def candidatas_enemigo(self, validas):
+        estrategia = self.personalidad.estrategia if self.personalidad else None
+        if not estrategia or not estrategia.enfoque or not estrategia.bloques:
+            return validas
+        lado = self.enemigo
+        buffs_rival = {buff.grupo if buff.grupo is not None else buff
+                       for buff in self.buffs.de("jugador")
+                       if buff.portador == "jugador" and buff.atributo is not None}
+        return aplicar_bloques(estrategia, validas, turno=self.turno_en_mano, mano=lado.mano,
+                               vida=lado.vida / lado.config.vida_maxima, buffs_rival=len(buffs_rival),
+                               mano_rival=self.jugador.mano)
+
     def elegir(self, lado):
         validas = self.cartas_validas(lado)
         jugada = self.jugadas[self.turno] if self.solicitud.interactiva else None
         if lado is self.enemigo and (jugada is None or jugada.enemigo_automatico):
+            candidatas = self.candidatas_enemigo(validas)
+            por_id = {c.instancia: c for c in candidatas}
+            for id in self.plan_enemigo:
+                if id in por_id:
+                    return por_id[id]
+            if candidatas is not validas:
+                return sortear_carta(self.personalidad, candidatas, self.azar)
             if self.personalidad is not None:
-                return elegir_con_personalidad(self.personalidad, validas, self.azar,
-                                                cartas_en_mano=len(lado.mano), primer_turno=self.turno_en_mano == 1)
+                return elegir_con_personalidad(
+                    self.personalidad, validas, self.azar,
+                    cartas_en_mano=len(lado.mano), primer_turno=self.turno_en_mano == 1,
+                    ultima=self.ultima_categoria_enemiga, repeticiones=self.repeticiones_categoria_enemiga,
+                )
             return self.azar.choice(validas) if validas else None
         if jugada is not None:
             return self.elegir_instancia(lado, getattr(jugada, lado.nombre), validas)
@@ -1045,6 +1071,16 @@ class Motor:
             # No se publica ninguna decisión hasta que ambas se hayan comprometido.
             jugadas = [self.elegir(lado) for lado in self.lados]
             self.hubo_jugada = any(jugadas)
+            carta_enemiga = jugadas[1]
+            if carta_enemiga is not None:
+                categoria = tipo_basico(carta_enemiga)
+                if categoria is None:
+                    self.repeticiones_categoria_enemiga = 0
+                elif categoria == self.ultima_categoria_enemiga:
+                    self.repeticiones_categoria_enemiga += 1
+                else:
+                    self.repeticiones_categoria_enemiga = 1
+                self.ultima_categoria_enemiga = categoria
             for lado, carta in zip(self.lados, jugadas):
                 lado.seleccionada = carta
                 if carta:
@@ -1204,6 +1240,11 @@ class Motor:
             raise ValueError(f"El nodo {nodo.etiqueta} ({nodo.id}) requiere un paso previo de preparación del combate") from error
         if isinstance(rama, bool):
             rama = "Sí" if rama else "No"
+        if self.dano_proyectado is not None:
+            self.dano_proyectado += self.dano_infligido.get("enemigo", 0)
+            self.pasos[:] = [{"eventos": self.eventos}]
+            self.nodo = self.grafo.siguiente(self.nodo, rama) if self.resultado is None else None
+            return
         detalle_combate = {}
         if self.rafagas:
             detalle_combate["rafagas"] = self.rafagas

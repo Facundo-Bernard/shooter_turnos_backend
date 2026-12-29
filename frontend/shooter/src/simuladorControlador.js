@@ -64,7 +64,6 @@ export function montar(vista) {
         busy = value;
         $('run-simulation').disabled = value || !catalogs.armas.length || !graph;
         $('load-example').disabled = value;
-        $('reload-catalogs').disabled = value;
         $('participants').inert = value;
         $('shooter-graph-editor').inert = value;
         $('shooter-table').inert = value;
@@ -557,6 +556,7 @@ export function montar(vista) {
             mostrarEvolucion();
         },
         tableBusy: false,
+        ocupado: () => busy || window.shooterSimulator.tableBusy,
     };
     function cambiarModo(nuevo) {
         if (nuevo === modo || busy || window.shooterSimulator.tableBusy) return;
@@ -607,25 +607,6 @@ export function montar(vista) {
         await cargarPerfiles();
     });
     window.addEventListener('shooter-jugadores-change', cargarPerfiles, {signal: ciclo.signal});
-    $('reload-catalogs').addEventListener('click', async () => {
-        const local = ['127.0.0.1', 'localhost', '[::1]'].includes(window.location.hostname);
-        if (local && !window.confirm('¿Restaurar la copia del Shooter? Esto reemplaza cartas, armas, efectos, grafos, catálogos y mapas locales.')) return;
-        setBusy(true);
-        $('catalog-status').textContent = 'Insertando el catálogo incluido…';
-        try {
-            await request(local ? '/catalogo/cargar?restaurar=true' : '/catalogo/cargar', {method:'POST'});
-            if (local) {
-                window.localStorage.removeItem('shooter.glosario.visibilidad');
-                window.location.reload();
-                return;
-            }
-            await loadCatalogs();
-        } catch (error) {
-            $('catalog-status').textContent = error.message;
-        } finally {
-            setBusy(false);
-        }
-    });
     opciones($('variable-field'), variables.map(([nombre], i) => [i, nombre]));
     for (const id of ['trace-hand', 'trace-turn']) {
         $(id).addEventListener('change', () => {
