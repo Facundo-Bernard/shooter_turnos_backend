@@ -1,0 +1,78 @@
+.perfiles-guardados ul:empty { display: none; }
+.perfil-panel p {
+    color: var(--muted);
+    font-size: 14px;
+}
+.perfil-campo legend { padding: 0; margin-bottom: 8px; font-size: 1rem; font-weight: 800; }
+.perfil-campo p, .perfil-guardar p { margin: 0; }
+.perfil-campo > p + .perfil-agregar { margin-top: 10px; }
+.perfil-campos {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 155px), 1fr));
+    gap: 12px;
+}
+.perfil-campos label, .perfil-agregar label { display: grid; min-width: 0; gap: 4px; font-size: 14px; }
+.perfil-campos input[type=number], .perfil-mazo-cabecera > span { font-variant-numeric: tabular-nums; }
+.perfil-mazo { container: editor-mazo / inline-size; }
+.perfil-mazo-cabecera > span { font-size: 14px; font-weight: 700; }
+.perfil-mazo-catalogo {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    max-height: 22rem;
+    padding: 2px;
+}
+.perfil-mazo-carta { min-width: 0; }
+.perfil-mazo-carta:is(:hover, :focus-within) { background: var(--panel2); }
+.perfil-mazo-carta:has(input:checked) {
+    --bs-border-color: var(--accent);
+    background: var(--panel2);
+}
+.perfil-mazo-carta:has(input:disabled) label { color: var(--muted); cursor: default; }
+.perfil-mazo-carta label {
+    display: flex;
+    align-items: center;
+    flex: 1;
+    min-width: 0;
+    min-height: 44px;
+    gap: 8px;
+    padding: 6px 8px;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+}
+.perfil-mazo-carta input { flex: none; margin: 0; }
+.perfil-mazo-carta small { color: var(--muted); }
+.perfil-mazo-carta .perfil-mazo-info {
+    flex-basis: 32px;
+    min-height: 36px;
+    margin-inline-end: 4px;
+    padding: 0;
+    background: transparent;
+    border-color: transparent;
+    color: var(--muted);
+    cursor: help;
+}
+.perfil-mazo-carta .perfil-mazo-info:is(:hover, :focus-visible) { color: var(--accent); }
+@container editor-mazo (max-width: 650px) {
+    .perfil-mazo-catalogo { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container editor-mazo (max-width: 430px) {
+    .perfil-mazo-catalogo { grid-template-columns: minmax(0, 1fr); }
+}
+.perfil-lista-cartas:not(:empty) { margin-top: 8px; }
+.perfil-nombre-carta { min-width: 0; overflow-wrap: anywhere; font-size: 14px; }
+.perfil-pasivas label { display: inline-flex; align-items: center; gap: 6px; padding: 6px 0; margin-right: 10px; }
+.perfil-pasivas input { margin: 0; flex-shrink: 0; }
+.perfil-guardar p:empty { display: none; }
+.perfil-control { position: relative; min-width: 0; }
+.perfil-control > .perfil-ayuda { position: absolute; inset-block-start: 0; inset-inline-end: 0; }
+.perfil-control:has(.perfil-ayuda) label > span { padding-inline-end: 24px; }
+shooter-panel .shooter-view .perfil-ayuda button {
+    min-height: 22px;
+    min-width: 22px;
+    padding: 0;
+    border-radius: 50%;
+    color: var(--accent);
+    cursor: help;
+}

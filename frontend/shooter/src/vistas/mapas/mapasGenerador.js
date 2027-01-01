@@ -1,0 +1,381 @@
+export const indice = (point, size) => point.y * size + point.x;
+export const coordenadas = (index, size) => ({x: index % size, y: Math.floor(index / size)});
+
+export function generarMapa({size, mask, chance, parametros, entry, exit, pinnedSize}, roll = false, azar = Math.random) {
+    const {whitePaths: requested, separation: minSeparation, gap, spread, turns: turnProbability,
+        variation, branches: desired, branchLength, reconnect, autoPoints, relocate} = parametros;
+    let grid, allowed, generatedPaths, branchCount, reconnectCount, spreadInfo, turnInfo;
+    const index = p => indice(p, size);
+    const point = i => coordenadas(i, size);
+    const can = p => inside(p) && !!allowed[index(p)];
+    const key = p => `${p.x},${p.y}`;
+    const same = (a, b) => a.x === b.x && a.y === b.y;
+    const inside = p => p.x >= 0 && p.y >= 0 && p.x < size && p.y < size;
+    const neighbors = p => [{x:p.x+1,y:p.y},{x:p.x-1,y:p.y},{x:p.x,y:p.y+1},{x:p.x,y:p.y-1}].filter(inside);
+    const shuffle = array => {
+        const a = array.slice();
+        for (let i = a.length - 1; i > 0; i--) {
+            const j = Math.floor(azar() * (i + 1));
+            [a[i], a[j]] = [a[j], a[i]];
+        }
+        return a;
+    };
+
+    // En cada diagonal x+y=t, las rutas avanzan en paralelo.
+    // Al tocar los bordes comparten un tronco de entrada o salida.
+    function createWhitePaths(requested, separation, variation) {
+        const w = Math.abs(exit.x-entry.x), h = Math.abs(exit.y-entry.y);
+        const sx = Math.sign(exit.x-entry.x), sy = Math.sign(exit.y-entry.y);
+        const capacity = Math.min(w,h);
+        const count = Math.min(requested, 1 + Math.floor(capacity / separation));
+        const gaps = Array(count-1).fill(separation);
+        let spare = capacity - separation*gaps.length;
+        for (const i of shuffle(gaps.map((_,i)=>i))) {
+            if (spare && azar()*100 < spread) {
+                gaps[i]++;
+                spare--;
+            }
+        }
+        const offsets = [0];
+        for (const gap of gaps) offsets.push(offsets[offsets.length-1]+gap);
+        spreadInfo = gaps.length
+            ? `Separaciones extra aplicadas en ${gaps.filter(g=>g>separation).length} de ${gaps.length} pares.`
+            : "Se necesitan al menos dos caminos.";
+        const first = Math.round(spare * (0.5 + (azar() - 0.5) * variation / 100));
+        const paths = Array.from({length:count}, () => []);
+        const turnChance = turnProbability / 100;
+        const columns = Array(count).fill(0);
+        const horizontal = Array(count).fill(null);
+        const turns = Array(count).fill(0);
+        const span = offsets[count-1];
+        for (let t = 0; t <= w+h; t++) {
+            const remaining = (t <= h ? h : w+h) - t + 1;
+            // En la segunda mitad, el borde de salida reÃºne las rutas.
+            const goal = t <= h ? first : w-span;
+            paths.forEach((path,i) => {
+                const previous = path[t-1];
+                if (previous) {
+                    const needed = goal-columns[i];
+                    const mustAdvance = needed === remaining || (i>0 && columns[i]<columns[i-1]);
+                    let moveX = horizontal[i];
+                    if (mustAdvance) moveX = true;
+                    else if (!needed) moveX = false;
+                    else if (moveX === null) moveX = azar() < needed/remaining;
+                    else if (azar() < turnChance) moveX = !moveX;
+                    if (moveX) columns[i]++;
+                }
+                const col = Math.max(0,t-h,Math.min(w,t,columns[i]+offsets[i]));
+                const point = {x:entry.x+sx*col,y:entry.y+sy*(t-col)};
+                if (previous) {
+                    const movedX = point.x !== previous.x;
+                    if (horizontal[i] !== null && horizontal[i] !== movedX) turns[i]++;
+                    horizontal[i] = movedX;
+                }
+                path.push(point);
+            });
+        }
+        turnInfo = "Giros por camino: " + turns.join(" Â· ");
+        return paths;
+    }
+
+    // SÃ³lo hay paso entre celdas unidas explÃ­citamente.
+    let links;
+    const passages = p => links[p.y*size+p.x];
+    function connect(a,b) {
+        if (passages(a).some(p => same(p,b))) return;
+        passages(a).push(b);
+        passages(b).push(a);
+    }
+
+    // Dos barridos sobre una componente dan extremos alejados y conectados.
+    function flood(start,seen=new Uint8Array(size*size)){
+        if(!can(start))return [];
+        const queue=[start];
+        seen[index(start)]=1;
+        for(let i=0;i<queue.length;i++){
+            for(const p of neighbors(queue[i])){
+                if(can(p)&&!seen[index(p)]){seen[index(p)]=1;queue.push(p)}
+            }
+        }
+        return queue;
+    }
+    function pickConnected(randomize){
+        const seen=new Uint8Array(size*size);
+        let largest=[];
+        for(let i=0;i<allowed.length;i++){
+            if(!allowed[i]||seen[i])continue;
+            const group=flood(point(i),seen);
+            if(group.length>largest.length)largest=group;
+        }
+        if(largest.length<2){if(!inside(entry)||!inside(exit)){entry={x:0,y:0};exit={x:size-1,y:size-1}}return false;}
+        const sample=a=>a[Math.floor(azar()*a.length)];
+        if(randomize){
+            let best=-1;
+            for(let i=0;i<32;i++){
+                const a=sample(largest),b=sample(largest);
+                const dx=Math.abs(a.x-b.x),dy=Math.abs(a.y-b.y);
+                const score=dx+dy+Math.min(dx,dy)*2;
+                if(score>best&&!same(a,b)){entry=a;exit=b;best=score}
+            }
+            if(best>0)return true;
+        }
+        entry=flood(largest[0]).at(-1);
+        exit=flood(entry).at(-1);
+        return true;
+    }
+
+    function initializeGrid() {
+        links = Array.from({length:size*size}, () => []);
+        grid = Array.from({length:size}, () => Array(size).fill("empty"));
+        if (roll || autoPoints || (pinnedSize && pinnedSize !== size)) {
+            pickConnected(true);
+            pinnedSize=size;
+        } else if (!pinnedSize) {
+            entry = {x:0,y:0};
+            exit = {x:size-1,y:size-1};
+        }
+    }
+    function markWhitePaths(paths) {
+        for (const path of paths) {
+            for (let i=1; i<path.length; i++) connect(path[i-1],path[i]);
+            for (const p of path) grid[p.y][p.x] = "white";
+        }
+        grid[entry.y][entry.x] = "start";
+        grid[exit.y][exit.x] = "end";
+    }
+
+    function generateBranches(amount, maxLength, reconnectChance) {
+        const empty = p => can(p) && grid[p.y][p.x] === "empty";
+        const cells = grid.flatMap((row,y) => row.map((_,x) => ({x,y})));
+        let free = cells.filter(empty).length;
+        branchCount = reconnectCount = 0;
+        const origins = new Set();
+        function refresh(p) {
+            const id = p.y*size+p.x;
+            if (passages(p).length === 2 && !same(p,entry) && !same(p,exit)
+                && neighbors(p).some(empty)) origins.add(id);
+            else origins.delete(id);
+        }
+        cells.forEach(refresh);
+
+        // Identificar las rutas que pasan por cada celda, incluidos los tramos comunes.
+        const owners = new Uint16Array(size*size);
+        const owner = p => owners[p.y*size+p.x];
+        generatedPaths.forEach((path,i) => path.forEach(p => owners[p.y*size+p.x] |= 1<<i));
+
+        // Priorizar puentes cortos entre rutas distintas.
+        function bridge(ids,limit) {
+            if (generatedPaths.length < 2) return null;
+            for (const id of ids) {
+                const origin = cells[id];
+                if (!owner(origin)) continue;
+                for (const first of shuffle(neighbors(origin))) {
+                    const dx = first.x-origin.x, dy = first.y-origin.y;
+                    const trail = [];
+                    let q = first;
+                    while (inside(q) && empty(q) && trail.length < limit) {
+                        trail.push(q);
+                        q = {x:q.x+dx,y:q.y+dy};
+                    }
+                    if (trail.length && inside(q) && owner(q) && !(owner(q)&owner(origin)))
+                        return {origin,trail,end:q};
+                }
+            }
+            return null;
+        }
+        while (branchCount < amount && origins.size) {
+            const pending = amount-branchCount;
+            // Reservar espacio para las siguientes ramas y crear nuevos cruces.
+            const budget = Math.min(maxLength,Math.max(1,free-pending+1));
+            const limit = Math.min(budget,Math.ceil(1.55*free/pending));
+            const target = Math.min(limit, Math.max(pending > origins.size*0.75 ? 2 : 1,
+                1+Math.floor(azar()*limit)));
+            const wantsLoop = azar()*100 < reconnectChance;
+            const ids = shuffle([...origins]);
+            let best = wantsLoop ? bridge(ids,budget) : null;
+            for (const id of ids) {
+                if (best?.end) break;
+                const origin = cells[id];
+                const trail = [];
+                let current = origin;
+                while (trail.length < (wantsLoop ? limit : target)) {
+                    const options = neighbors(current).filter(p => empty(p) && !trail.some(q=>same(p,q)));
+                    if (!options.length) break;
+                    current = options[Math.floor(azar()*options.length)];
+                    trail.push(current);
+                    if (wantsLoop) {
+                        const end = shuffle(neighbors(current)).find(p =>
+                            !empty(p) && !same(p,origin) && !same(p,entry) && !same(p,exit)
+                            && passages(p).length >= 2 && !passages(origin).some(q=>same(q,p)));
+                        if (end) {
+                            best = {origin,trail,end};
+                            break;
+                        }
+                    }
+                }
+                if (best?.end) break;
+                if (!best || trail.length > best.trail.length) best = {origin,trail};
+                if (!wantsLoop && trail.length >= target) break;
+            }
+            if (!best?.trail.length) break;
+            const {origin,trail,end} = best;
+            let prev = origin;
+            for (const p of trail) {
+                grid[p.y][p.x] = "gray";
+                connect(prev,p);
+                prev = p;
+            }
+            if (end) {
+                connect(prev,end);
+                reconnectCount++;
+                refresh(end);
+            }
+            free -= trail.length;
+            branchCount++;
+            refresh(origin);
+            for (const p of trail) {
+                refresh(p);
+                neighbors(p).forEach(refresh);
+            }
+        }
+    }
+
+    function countGrayDeadEnds() {
+        let count = 0;
+        for (let y=0; y<size; y++) for (let x=0; x<size; x++) {
+            if (grid[y][x] !== "gray") continue;
+            const degree = passages({x,y}).length;
+            if (degree <= 1) count++;
+        }
+        return count;
+    }
+
+    function countCompleteRoutes(limit=1000, nodeLimit=200000) {
+        const start = entry, goal = exit;
+        const visited = new Set([key(start)]);
+        let count = 0, nodes = 0, exceeded = false;
+        function dfs(p) {
+            if (exceeded) return;
+            if (same(p, goal)) { count++; if (count >= limit) exceeded = true; return; }
+            for (const n of passages(p)) {
+                nodes++;
+                if (nodes > nodeLimit) { exceeded = true; return; }
+                const type = grid[n.y][n.x];
+                if (!["white","gray","start","end"].includes(type) || visited.has(key(n))) continue;
+                visited.add(key(n));
+                dfs(n);
+                visited.delete(key(n));
+                if (exceeded) return;
+            }
+        }
+        dfs(start);
+        return exceeded ? Math.max(count,generatedPaths.length) + "+" : String(count);
+    }
+
+    function routes(requested,sep){
+        if(!can(entry)||!can(exit)||same(entry,exit))return [];
+        const candidates=createWhitePaths(requested,sep,variation);
+        if(candidates.length===requested&&candidates.every(path=>path.every(can)))return candidates;
+        let best=candidates.filter(path=>path.every(can)),bestExtras=0;
+        for(let trial=0;trial<(size<=25?40:12)&&best.length<requested;trial++){
+
+        // Con obstÃ¡culos, medir la distancia desde la salida y buscar pasos libres.
+        const result=[], blocked=new Uint8Array(size*size);
+        let extras=0;
+        function detour(){
+            const distance=new Int32Array(size*size).fill(-1),queue=[exit];
+            distance[index(exit)]=0;
+            for(let i=0;i<queue.length;i++){
+                const p=queue[i];
+                for(const q of neighbors(p)){
+                    const j=index(q);
+                    if(!can(q)||blocked[j]||distance[j]>=0)continue;
+                    distance[j]=distance[index(p)]+1;queue.push(q);
+                }
+            }
+            if(distance[index(entry)]<0)return null;
+            const path=[entry];let dx=0,dy=0;
+            while(!same(path.at(-1),exit)){
+                const p=path.at(-1),turn=azar()*100<turnProbability;
+                const options=neighbors(p).filter(q=>distance[index(q)]===distance[index(p)]-1);
+                const straight=q=>q.x-p.x===dx&&q.y-p.y===dy;
+                const preferred=options.filter(q=>straight(q)!==turn);
+                const pool=preferred.length?preferred:options;
+                const q=azar()*100<variation?shuffle(pool)[0]:pool[0];
+                dx=q.x-p.x;dy=q.y-p.y;path.push(q);
+            }
+            return path;
+        }
+        while(result.length<requested){
+            const previous=blocked.slice();
+            const extra=result.length>0&&azar()*100<spread;
+            function reserve(gap){
+                const last=result.at(-1);
+                if(!last)return;
+                for(const p of last.slice(1,-1)){
+                    for(let y=Math.max(0,p.y-gap+1);y<=Math.min(size-1,p.y+gap-1);y++)
+                    for(let x=Math.max(0,p.x-gap+1);x<=Math.min(size-1,p.x+gap-1);x++){
+                        // Compartir los tramos prÃ³ximos a los extremos para poder bifurcar.
+                        const trunk=Math.min(Math.floor((last.length-2)/2),gap*(requested-1)+trial%3);
+                        const near=q=>Math.abs(x-q.x)+Math.abs(y-q.y)<=trunk;
+                        if(!near(entry)&&!near(exit))blocked[y*size+x]=1;
+                    }
+                }
+                if(last.length>2)blocked[index(last[Math.floor(last.length/2)])]=1;
+            }
+            reserve(sep+Number(extra));
+            let path=detour();
+            if(extra&&!path){blocked.set(previous);reserve(sep);path=detour()}
+            else if(extra&&path)extras++;
+            if(!path||result.some(old=>old.length===path.length&&old.every((p,i)=>same(p,path[i]))))break;
+            result.push(path);
+        }
+        if(result.length>best.length){best=result;bestExtras=extras}
+        }
+        const result=best;
+        spreadInfo="Separaciones extra en desvÃ­os: "+bestExtras;
+        turnInfo="Giros por camino: "+result.map(path=>path.filter((p,i)=>i>1&&p.x!==path[i-2].x&&p.y!==path[i-2].y).length).join(" Â· ");
+        return result;
+    }
+
+    const sampleMask=()=>mask.map(p=>Number(azar()*100<chance[p]));
+    allowed=sampleMask();
+    const separation = Math.max(minSeparation, 1 + gap);
+    initializeGrid();
+
+    const connected=()=>can(entry)&&can(exit)&&!same(entry,exit)&&flood(entry).some(p=>same(p,exit));
+    let success=connected(),moved=false,tries=1;
+    if(!success){
+        const first=allowed;
+        allowed=mask.map(p=>chance[p]);
+        const possible=connected();
+        allowed=first;
+        while(possible&&!success&&tries<64){
+            allowed=sampleMask();tries++;success=connected();
+        }
+        if(!success&&(relocate||roll||autoPoints)){
+            while(!(success=pickConnected(false))&&tries<64){allowed=sampleMask();tries++}
+            if(success){moved=true;pinnedSize=size}
+        }
+    }
+    generatedPaths=success?routes(requested,separation):[];
+    if (!generatedPaths.length) return {entry, exit, pinnedSize, grid, links, stats: undefined, spreadInfo: "", turnInfo: ""};
+    markWhitePaths(generatedPaths);
+    const base = grid.map(row => row.slice());
+    const baseLinks = links.map(list => list.slice());
+    let bestMap;
+    for (let attempt=0; attempt<6; attempt++) {
+        grid = base.map(row => row.slice());
+        links = baseLinks.map(list => list.slice());
+        generateBranches(desired, branchLength, reconnect);
+        if (!bestMap || branchCount > bestMap.branchCount)
+            bestMap = {grid,links,branchCount,reconnectCount};
+        if (branchCount === desired || !grid.some(row=>row.includes("empty"))) break;
+    }
+    ({grid,links,branchCount,reconnectCount} = bestMap);
+    const stats = [
+        generatedPaths.length, branchCount, reconnectCount, countGrayDeadEnds(),
+        generatedPaths.reduce((sum, path) => sum + path.length, 0), countCompleteRoutes(),
+    ];
+    return {entry, exit, pinnedSize, grid, links, stats, spreadInfo, turnInfo, moved, tries};
+}

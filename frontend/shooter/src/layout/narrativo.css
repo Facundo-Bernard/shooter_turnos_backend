@@ -1,0 +1,42 @@
+.narrative-bootstrap {
+    --bg: #14100e;
+    --panel: #1f1814;
+    --panel2: #2a201a;
+    --border: #4a3826;
+    --gold: #d9a441;
+    --gold-dim: #8a6a2a;
+    --text: #e8dcc4;
+    --muted: #a5906b;
+    --green: #7bb661;
+    --red: #d06050;
+    --blue: #6ea8c9;
+    --bs-body-color: var(--text);
+    --bs-emphasis-color: var(--gold);
+    --bs-border-color: var(--border);
+    --bs-body-bg: var(--bg);
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 14px "Segoe UI", system-ui, sans-serif;
+}
+.narrative-bootstrap *, .narrative-bootstrap *::before, .narrative-bootstrap *::after { box-sizing: border-box; }
+.narrative-bootstrap header { background: var(--panel); border-bottom: 1px solid var(--border); }
+.narrative-bootstrap .btn-secondary {
+    --button-bg: var(--panel2);
+    --button-hover: #33261a;
+    --bs-btn-border-color: var(--border);
+    --bs-btn-hover-border-color: var(--gold);
+}
+.narrative-bootstrap .opt { --button-bg: var(--panel); }
+.narrative-bootstrap .opt:hover:not(:disabled) { border-color: var(--gold); }
+.narrative-bootstrap label { color: var(--muted); font-size: 12px; }
+.narrative-bootstrap .card { --bs-card-bg: var(--panel); }
+.narrative-bootstrap .panel h2 { margin: 0 0 10px; font-size: 14px; color: var(--gold); border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+.narrative-bootstrap .pill { border: 1px solid var(--gold-dim); border-radius: 12px; color: var(--gold); }
+.narrative-bootstrap .pill.v2 { border-color: var(--blue); color: var(--blue); }
+.narrative-bootstrap .stage, .narrative-bootstrap .cards .card { background: var(--panel2); }
+.narrative-bootstrap .speaker { color: var(--gold); font-size: 12px; text-transform: uppercase; letter-spacing: .5px; }
+.narrative-bootstrap .node-img { max-width: 100%; max-height: 240px; border-radius: 6px; border: 1px solid var(--border); margin: 8px 0; display: block; }
+.narrative-bootstrap .selitem { background: var(--panel2); cursor: pointer; }
+.narrative-bootstrap :is(.selitem, .cards .card).selected { border-color: var(--gold); background: #3a2c18; }
+.narrative-bootstrap .rank { font-size: 30px; font-weight: 800; color: var(--gold); }

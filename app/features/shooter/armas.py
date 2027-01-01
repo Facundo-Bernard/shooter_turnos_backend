@@ -55,6 +55,14 @@ async def crear(arma: Arma, armas=Depends(collection)):
     return resultado(doc)
 
 
+@router.get("/{arma_id}", response_model=ArmaResultado)
+async def obtener(arma_id: str, armas=Depends(collection)):
+    doc = await armas.find_one({"_id": arma_id})
+    if not doc:
+        raise HTTPException(404, "Arma inexistente")
+    return resultado(doc)
+
+
 @router.put("/{arma_id}", response_model=ArmaResultado)
 async def editar(arma_id: str, arma: ArmaEdicion, armas=Depends(collection)):
     from pymongo import ReturnDocument

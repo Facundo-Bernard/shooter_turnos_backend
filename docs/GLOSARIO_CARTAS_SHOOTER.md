@@ -32,7 +32,7 @@ Las cartas usan una línea por acción. La primera línea se resuelve primero. C
 
 Cada entrada incluye el booleano `mostrar`. Con `true` se resaltan sus coincidencias y aparece la definición al pasar el cursor o enfocar. Con `false` el texto permanece visible sin resaltado. El selector **Glosario** está en la barra superior del Shooter y guarda la selección en el navegador. La selección inicial activa Disparos gratuitos, Stackeable, Temporal, Multiplicar, Resto de la mano, Bloquear y Llenar el cargador. Las descripciones se centran y cada oración ocupa una línea.
 
-La colección [glosario.js](../frontend/shooter/src/glosario.js) define el identificador, el color, los sinónimos y la explicación de cada término. En el simulador se usa la misma colección para las cartas en mano, las ofertas, el historial, los buffs y las descripciones del editor de grafos.
+La colección [glosario.js](../frontend/shooter/src/compartido/glosario/glosario.js) define el identificador, el color, los sinónimos y la explicación de cada término. En el simulador se usa la misma colección para las cartas en mano, las ofertas, el historial, los buffs y las descripciones del editor de grafos.
 
 | Sintaxis | Qué se muestra |
 | --- | --- |

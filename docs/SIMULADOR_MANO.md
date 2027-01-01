@@ -23,7 +23,7 @@ Para disparar se usa `AFECTAR_DISPAROS` propio con selección actual y operació
 
 ## Editor de nodos (React y SVG)
 
-El editor utiliza React 19 y SVG, como el diagrama de Kings Court: posición automática por recorrido BFS, tarjetas de nodo seleccionables y conexiones curvas. El componente adaptado está en `frontend/shooter/src/DiagramaNodos.jsx`; el formulario de autoría está en `main.jsx`. El modelo de datos es específico del combate y no reutiliza hablantes, afinidades ni decisiones narrativas.
+El editor usa React 19 y SVG, con posición automática por recorrido BFS, tarjetas de nodo seleccionables y conexiones curvas. El [diagrama compartido](../frontend/shooter/src/compartido/grafos/DiagramaNodos.jsx) muestra el grafo. El [editor de combate](../frontend/shooter/src/vistas/simulador/grafo/EditorGrafo.jsx) compone el formulario de autoría.
 
 Se pueden crear grafos, agregar o eliminar nodos, editar IDs y etiquetas, cambiar la raíz, elegir operaciones, configurar condiciones y acciones del catálogo y conectar las salidas. Deshacer y rehacer conservan hasta 40 ediciones. Las coordenadas son opcionales. El panel guarda los grafos en `shooter_grafos`, con versión y conflicto HTTP 409. Cargar un grafo actualizado permite recuperar una edición concurrente; nunca se reintenta una escritura automáticamente.
 
@@ -40,7 +40,7 @@ npm run build
 npm run lint
 ```
 
-Los assets compilados se guardan en `app/static/admin/grafo-editor`; Docker no necesita Node ni las dependencias de desarrollo para servirlos. El dashboard de administración monta `<shooter-panel>` cuando se elige Shooter. El componente vive en `frontend/shooter/src/main.jsx` y administra sus pestañas. Si se vuelve a generar el dashboard desde el repositorio del frontend, conservar ese punto de montaje y las referencias al CSS, JavaScript y sesión del Shooter en el HTML de entrada.
+Los archivos compilados se guardan en `app/static/admin/grafo-editor` y Docker los sirve directamente. El dashboard de administración monta `<shooter-panel>` cuando se elige Shooter. El [punto de entrada](../frontend/shooter/src/main.jsx) monta React y el [router](../frontend/shooter/src/router/rutas.js) define las pestañas. Si se regenera el dashboard, conservar el punto de montaje y las referencias al CSS, JavaScript y sesión de Shooter en el HTML de entrada.
 
 ## Mesa visual por turnos
 

@@ -1,0 +1,66 @@
+.shooter-tooltip {
+    width: max-content;
+    padding: 8px 10px;
+    border: 1px solid var(--tooltip-color, #ecd098);
+    border-radius: 7px;
+    background: #192838;
+    color: #e9f0f7;
+    box-shadow: 0 5px 16px #0006;
+    font: 400 13px/1.45 "Nunito Sans", system-ui, sans-serif;
+}
+
+.descripcion-glosario { display: block; white-space: pre-line; text-align: center; }
+.shooter-simulator .descripcion-glosario .termino-glosario {
+    color: var(--glosario-color);
+    font: inherit;
+    font-weight: 700;
+    text-decoration-line: underline;
+    text-decoration-style: dotted;
+    text-underline-offset: 3px;
+    cursor: help;
+}
+.termino-glosario:focus-visible {
+    outline: 2px solid var(--glosario-color);
+    outline-offset: 2px;
+    border-radius: 2px;
+}
+.glosario-flotante {
+    position: fixed;
+    z-index: 1000;
+    display: grid;
+    gap: 4px;
+    max-width: min(300px, calc(100vw - 20px));
+}
+.glosario-flotante strong { color: var(--tooltip-color); font-weight: 800; }
+
+.shooter-tabs:has(> .selector-glosario) { position: relative; }
+
+.selector-glosario > summary:hover { background: #ffffff1a; }
+.selector-glosario > summary span { color: var(--muted); }
+.selector-glosario[open] > summary { border-color: var(--accent); }
+.selector-glosario-opciones {
+    position: absolute;
+    z-index: 5;
+    inset-inline-end: 0;
+    width: min(100%, 530px);
+    max-height: min(55vh, 350px);
+    overflow-y: auto;
+    box-sizing: border-box;
+    margin: 8px 0 0;
+    padding: 10px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+    gap: 4px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--panel);
+    box-shadow: 0 6px 20px #0006;
+}
+.selector-glosario-opciones legend {
+    padding: 4px 8px;
+    border-radius: 5px;
+    background: var(--panel);
+    font-size: 14px;
+}
+.selector-glosario-opciones label { cursor: pointer; }
+.selector-glosario-opciones .form-check-input { flex: none; width: 17px; height: 17px; }

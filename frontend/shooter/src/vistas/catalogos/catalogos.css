@@ -1,0 +1,1 @@
+.shooter-catalog .shooter-surface :is(p, small):not([role=alert]) { color: var(--muted); }

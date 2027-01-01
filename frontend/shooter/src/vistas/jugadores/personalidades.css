@@ -1,0 +1,18 @@
+.personalidad, .personalidad-borrador, .personalidad-fila { min-width: 0; }
+.personalidad > label, .personalidad-editor label:not(.form-check) {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+    font-size: 14px;
+}
+.personalidad h3 { margin: 8px 0 0; font-size: 16px; }
+.personalidad-selector {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr));
+    gap: 8px;
+}
+.personalidad > p:empty { display: none; }
+.personalidad-grafo { min-width: 0; }
+.personalidad-grafo .ge-canvas { --ge-altura: 380px; }
+.enfoque-ayuda { display: inline-flex; }
+.personalidad legend .perfil-ayuda { margin-inline-start: 4px; }

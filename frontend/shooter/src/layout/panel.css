@@ -1,0 +1,81 @@
+:where(.shooter-bootstrap)[data-bs-theme="dark"] {
+    --bs-body-bg: #151e2b;
+    --bs-body-color: #f3f6fa;
+    --bs-emphasis-color: #f3f6fa;
+    --bs-secondary-color: #f3f6fabf;
+    --bs-secondary-bg: #29384d;
+    --bs-tertiary-bg: #1b2838;
+    --bs-border-color: #3b4b60;
+}
+.shooter-bootstrap :is(.btn-primary, .btn-secondary) {
+    --bs-btn-bg: var(--button-bg);
+    --bs-btn-border-color: var(--button-bg);
+    --bs-btn-hover-bg: var(--button-hover);
+    --bs-btn-hover-border-color: var(--button-hover);
+    --bs-btn-active-bg: var(--button-hover);
+    --bs-btn-active-border-color: var(--button-hover);
+    --bs-btn-disabled-bg: var(--button-bg);
+    --bs-btn-disabled-border-color: var(--button-bg);
+}
+.shooter-bootstrap .btn-primary {
+    --button-bg: #ecd098;
+    --button-hover: #efd7a7;
+    --bs-btn-color: #000;
+    --bs-btn-hover-color: #000;
+    --bs-btn-active-color: #000;
+    --bs-btn-disabled-color: #000;
+}
+.shooter-bootstrap .btn-secondary { --button-bg: #29384d; --button-hover: #233041; }
+.shooter-bootstrap :is(.form-control, .form-select, .form-check-input):focus {
+    border-color: #ecd098;
+    box-shadow: 0 0 0 .25rem #ecd09840;
+}
+.shooter-bootstrap .form-check-input:checked { background-color: #ecd098; border-color: #ecd098; }
+.shooter-bootstrap .form-range::-webkit-slider-thumb { background-color: #ecd098; }
+.shooter-bootstrap .form-range::-moz-range-thumb { background-color: #ecd098; }
+
+shooter-panel {
+    --bg: var(--bs-body-bg);
+    --panel: var(--bs-tertiary-bg);
+    --panel2: var(--bs-secondary-bg);
+    --text: var(--bs-body-color);
+    --muted: #bec9d5;
+    --accent: #ecd098;
+    --border: var(--bs-border-color);
+    display: block;
+    min-width: 0;
+    color: var(--text);
+}
+
+.shooter-page-title { font-size: 24px; font-weight: 800; line-height: 1.25; }
+.shooter-tabs {
+    --bs-nav-link-color: var(--text);
+    --bs-nav-link-hover-color: var(--accent);
+    --bs-nav-pills-link-active-color: var(--accent);
+    --bs-nav-pills-link-active-bg: var(--panel2);
+    font-weight: 700;
+}
+.shooter-tabs .nav-link { border: 1px solid var(--border); }
+shooter-panel :is(.perfiles-guardados, .personalidad-acciones, .sim-modes, .ge-navigation) .btn[aria-pressed=true] {
+    color: var(--accent);
+    border-color: var(--accent);
+    background: var(--panel2);
+}
+.shooter-bootstrap :is(a, button, summary, input, select, textarea, .shooter-table):focus-visible {
+    outline: 2px solid #ecd098;
+    outline-offset: 2px;
+}
+.shooter-bootstrap :is([hidden], .estado-vacio:empty) { display: none !important; }
+shooter-panel :is(.shooter-view, fieldset) { min-width: 0; }
+shooter-panel summary { cursor: pointer; }
+.shooter-view h2 { font-size: 18px; line-height: 1.35; font-weight: 800; }
+shooter-panel .card {
+    --bs-card-bg: var(--panel);
+    --bs-card-border-color: var(--border);
+    --bs-card-border-radius: 0.75rem;
+}
+.shooter-table .table { --bs-table-bg: var(--panel); font-size: 14px; }
+.shooter-table thead { --bs-table-bg: var(--panel2); }
+.shooter-header-catalogos { order: -1; flex-shrink: 0; font-weight: 700; }
+.shooter-weapons label { font-weight: 700; }
+.shooter-weapons img { max-width: min(180px, 100%); max-height: 130px; object-fit: contain; }
