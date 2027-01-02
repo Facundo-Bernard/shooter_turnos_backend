@@ -1,7 +1,13 @@
 import React, {useEffect, useState} from 'react';
 import {Boton, Panel, Tabla} from '../../compartido/ui/Panel';
-import CampoCatalogo from '../../compartido/ui/CampoCatalogo';
+import CampoCatalogo, {CamposCatalogo} from '../../compartido/ui/CampoCatalogo';
 import {cambiosArma, camposArma} from './armasApi';
+
+const campos = [
+    ['nombre', 'Nombre', {className: 'col-12', required: true, maxLength: 160}],
+    ['dano_base', 'Daño base', {id: 'arma-dano', required: true, type: 'number', min: '0.01', step: 'any'}],
+    ['balas_base', 'Balas base', {id: 'arma-balas', required: true, type: 'number', min: 1, step: 1}],
+];
 
 function CompararArma({original, vigente, borrador}) {
     const cambios = cambiosArma(borrador, original);
@@ -39,13 +45,8 @@ export default function ArmaFormulario({borrador, editando, errores, guardando, 
     const vista = archivo && vistaLocal?.archivo === archivo ? vistaLocal.url : imagen;
     return <Panel as="form" onSubmit={onSubmit}>
         <fieldset disabled={guardando} className="row g-3">
-            <CampoCatalogo className="col-12" id="arma-nombre" titulo="Nombre" ref={nombreRef}
-                required maxLength={160} value={borrador.nombre} error={errores.nombre}
-                onChange={event => onChange('nombre', event.target.value)}/>
-            <CampoCatalogo className="col-sm-6" id="arma-dano" titulo="Daño base" required type="number" min="0.01" step="any"
-                value={borrador.dano_base} error={errores.dano_base} onChange={event => onChange('dano_base', event.target.value)}/>
-            <CampoCatalogo className="col-sm-6" id="arma-balas" titulo="Balas base" required type="number" min="1" step="1"
-                value={borrador.balas_base} error={errores.balas_base} onChange={event => onChange('balas_base', event.target.value)}/>
+            <CamposCatalogo campos={campos} prefijo="arma" valores={borrador} errores={errores} onCambiar={onChange}
+                nombreRef={nombreRef} className="col-sm-6"/>
             <CampoCatalogo key={selectorArchivo} className="col-12" id="arma-archivo" titulo="Imagen" type="file" accept="image/png,image/jpeg,image/webp"
                 error={errores.file || errores.imagen} onChange={event => onArchivo(event.target.files[0] ?? null)}/>
             {vista && <div className="col-12 preview-arma"><img src={vista} alt="Vista previa"/></div>}

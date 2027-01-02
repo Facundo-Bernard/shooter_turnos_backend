@@ -1,5 +1,6 @@
 import React from 'react';
-import {Boton} from '../../compartido/ui/Panel';
+import {Boton, Panel, Tabla} from '../../compartido/ui/Panel';
+import {CampoSelector} from '../../compartido/autoria/CamposShooter';
 import ParticipanteSimulador from './ParticipanteSimulador';
 import {lados} from './simuladorPreparacion';
 import {variables} from './simuladorTraza';
@@ -42,18 +43,13 @@ function Recorrido({traza, acciones}) {
     const {pasos = [], cambios = [], manos = [], turnos = [], mano = '', turno = '', ladoVariable = 'jugador',
         campoVariable = 0, posicion = 0, total = 0, etiqueta = 'Sin simulación', eventos,
         descripcion = 'Jugá un turno en la mesa o cargá el ejemplo desde Preparación de la simulación.'} = traza;
-    return <div className="sim-trace-panel card p-3 p-md-4">
-        <h2>Recorrido de la mano</h2>
+    return <Panel as="div" className="sim-trace-panel p-md-4" titulo="Recorrido de la mano">
         <div id="trace-filters" className="sim-trace-filters d-flex flex-wrap gap-3 my-3" hidden={!traza.resumen}>
-            <label>Mano<select className="form-select" id="trace-hand" value={mano}
-                onChange={event => acciones?.filtrarTraza(event.target.value, '')}>
-                {manos.map(numero => <option key={numero} value={numero}>Mano {numero}</option>)}
-            </select></label>
-            <label>Turno<select className="form-select" id="trace-turn" value={turno}
-                onChange={event => acciones?.filtrarTraza(mano, event.target.value)}>
-                <option value="">Mano entera</option>
-                {turnos.map(numero => <option key={numero} value={numero}>Turno {numero}</option>)}
-            </select></label>
+            <CampoSelector titulo="Mano" claseCampo="" id="trace-hand" value={mano}
+                opciones={manos.map(numero => [numero, `Mano ${numero}`])} onChange={valor => acciones?.filtrarTraza(valor, '')}/>
+            <CampoSelector titulo="Turno" claseCampo="" id="trace-turn" value={turno}
+                opciones={[['', 'Mano entera'], ...turnos.map(numero => [numero, `Turno ${numero}`])]}
+                onChange={valor => acciones?.filtrarTraza(mano, valor)}/>
         </div>
         <div className="sim-playback d-flex flex-wrap gap-2">
             <Boton className="btn-sm" id="previous-step" disabled={posicion <= 0} onClick={() => acciones?.avanzarPaso(-1)}>Anterior</Boton>
@@ -74,17 +70,13 @@ function Recorrido({traza, acciones}) {
         <details id="variable-history" className="sim-variable-history" hidden={!traza.resumen}>
             <summary>Evolución de variables</summary>
             <div className="sim-trace-filters d-flex flex-wrap gap-3 my-3">
-                <label>Participante<select className="form-select" id="variable-side" value={ladoVariable}
-                    onChange={event => acciones?.cambiarVariable(event.target.value, campoVariable)}>
-                    <option value="jugador">Jugador</option><option value="enemigo">Rival</option>
-                </select></label>
-                <label>Variable<select className="form-select" id="variable-field" value={campoVariable}
-                    onChange={event => acciones?.cambiarVariable(ladoVariable, event.target.value)}>
-                    {variables.map(([nombre], indice) => <option key={nombre} value={indice}>{nombre}</option>)}
-                </select></label>
+                <CampoSelector titulo="Participante" claseCampo="" id="variable-side" value={ladoVariable}
+                    opciones={[['jugador', 'Jugador'], ['enemigo', 'Rival']]}
+                    onChange={lado => acciones?.cambiarVariable(lado, campoVariable)}/>
+                <CampoSelector titulo="Variable" claseCampo="" id="variable-field" value={campoVariable}
+                    opciones={variables.map(([nombre], i) => [i, nombre])} onChange={campo => acciones?.cambiarVariable(ladoVariable, campo)}/>
             </div>
-            <div className="sim-variable-values overflow-auto" role="region" aria-label="Cambios de la variable" tabIndex="0">
-                <table className="table table-sm text-start align-top mb-0">
+            <Tabla nombre="Cambios de la variable" className="sim-variable-values" claseTabla="align-top">
                     <thead><tr><th scope="col">Paso</th><th scope="col">Valor</th></tr></thead>
                     <tbody id="variable-values">
                         {cambios.map(({indice, nombre, texto}) => <tr key={indice}>
@@ -92,17 +84,15 @@ function Recorrido({traza, acciones}) {
                             <td><pre>{texto}</pre></td>
                         </tr>)}
                     </tbody>
-                </table>
-            </div>
+            </Tabla>
         </details>
-    </div>;
+    </Panel>;
 }
 
 function PanelGrafo({id, titulo, contenidoId, inactivo, children}) {
-    return <section className="sim-graph-panel card p-3 p-md-4" aria-labelledby={id} inert={inactivo}>
-        <h2 id={id}>{titulo}</h2>
+    return <Panel className="sim-graph-panel p-md-4" titulo={titulo} tituloId={id} aria-labelledby={id} inert={inactivo}>
         <div id={contenidoId}>{children}</div>
-    </section>;
+    </Panel>;
 }
 
 function EstadoParticipante({titulo, estado}) {
@@ -123,8 +113,7 @@ function EstadoParticipante({titulo, estado}) {
 }
 
 function Comparacion({antes, despues}) {
-    return <section id="state-inspector" className="sim-state-panel card mt-3 p-3 p-md-4" aria-label="Estado del combate">
-        <h2>Estado en este paso</h2>
+    return <Panel id="state-inspector" className="sim-state-panel mt-3 p-md-4" aria-label="Estado del combate" titulo="Estado en este paso">
         <div id="state-summary" className="sim-state-summary">
             <EstadoParticipante titulo="Jugador" estado={despues.jugador}/>
             <EstadoParticipante titulo="Rival" estado={despues.enemigo}/>
@@ -136,17 +125,17 @@ function Comparacion({antes, despues}) {
                 <div><h3>Después</h3><pre id="state-after">{JSON.stringify(despues, null, 2)}</pre></div>
             </div>
         </details>
-    </section>;
+    </Panel>;
 }
 
 export default function SimuladorContenido({mesa, grafoMano, grafoTurno, selectorModo, traza, preparacion, acciones, formulario, ajustes, ocupado}) {
     const completo = preparacion.modo === 'completo';
     return <>
         <div className="sim-modes d-flex flex-wrap gap-2" role="group" aria-label="Modo de simulación">
-            <button className="btn btn-secondary" type="button" id="mode-hand" aria-pressed={!completo} disabled={ocupado}
-                onClick={() => acciones?.cambiarModo('mano')}>Simulador de mano</button>
-            <button className="btn btn-secondary" type="button" id="mode-complete" aria-pressed={completo} disabled={ocupado}
-                onClick={() => acciones?.cambiarModo('completo')}>Simulador completo</button>
+            <Boton id="mode-hand" seleccionado={!completo} disabled={ocupado}
+                onClick={() => acciones?.cambiarModo('mano')}>Simulador de mano</Boton>
+            <Boton id="mode-complete" seleccionado={completo} disabled={ocupado}
+                onClick={() => acciones?.cambiarModo('completo')}>Simulador completo</Boton>
             {selectorModo}
         </div>
         <p id="mode-description" className="sim-intro">{completo
@@ -157,10 +146,10 @@ export default function SimuladorContenido({mesa, grafoMano, grafoTurno, selecto
         <button className="btn btn-secondary" type="button" id="download-auto-history" hidden={completo || !preparacion.historialAutomatico}
             onClick={acciones?.descargarHistorial}>Descargar historial de la última simulación automática</button>
         <div id="shooter-table" inert={preparacion.ocupado}>{mesa}</div>
-        <section id="sim-result" className="sim-result card my-4 p-3" hidden={!traza.resumen} aria-label="Resultado de la simulación">
-            <h2 id="result-title">{traza.resumen?.titulo}</h2>
+        <Panel id="sim-result" className="sim-result my-4" hidden={!traza.resumen} aria-label="Resultado de la simulación"
+            titulo={traza.resumen?.titulo ?? ''} tituloId="result-title">
             <p id="result-description">{traza.resumen?.descripcion}</p>
-        </section>
+        </Panel>
         <section id="sim-grafos" className="sim-workspace d-grid gap-3 mt-4" aria-label="Grafos y recorrido">
             <Recorrido traza={traza} acciones={acciones}/>
             <PanelGrafo id="sim-hand-graph-title" titulo="Grafo de mano" contenidoId="shooter-graph-hand">{grafoMano}</PanelGrafo>

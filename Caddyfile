@@ -6,56 +6,24 @@
 	}
 }
 
-# ==============================================================================
-# Caddyfile — CogniJuegos (https://cognijuegos.asistodo.com.ar — Puerto :8087)
-# Capa 2 (SPA + Allowlist API) detras de Nginx (Capa 1 - 10.16.1.15)
-# ==============================================================================
-
 :8087 {
 	encode zstd gzip
-
-	# Capa 2 (Caddy): headers especificos de la aplicacion y ocultamiento de firma.
-	# Headers de perimetro/transporte, rate-limit, sondas y limite de body quedan en Nginx (Capa 1).
 	header {
 		-Server
 		-X-Powered-By
 		Permissions-Policy "camera=(), microphone=(), geolocation=()"
 	}
 
-	# Defensa pasiva minima ante acceso directo
 	@hidden path */.* .*
 	respond @hidden 404
 
-	# Redirects de negocio propios de CogniJuegos (/menu -> /)
-	@menu_query {
-		path /menu /menu/
+	@entrada_con_query {
+		path / /menu /menu/
 		not query ""
 	}
-	redir @menu_query /?{query} 301
+	redir @entrada_con_query /admin?{query} 302
+	@entrada path / /menu /menu/
+	redir @entrada /admin 302
 
-	@menu_plain {
-		path /menu /menu/
-		query ""
-	}
-	redir @menu_plain / 301
-
-	# Allowlist estricta hacia FastAPI (incluye media dinamica /assets/narrative*)
-	@backend path /api/* /usuario* /progreso* /admin* /assets/narrative* /health* /actuator*
-	handle @backend {
-		reverse_proxy backend:8087
-	}
-
-	# Frontend SPA (React/Vite) — cache acotada a estaticos para no afectar /assets/narrative*
-	handle {
-		root * /srv/dist
-
-		@assets path /assets/*
-		header @assets Cache-Control "public, max-age=31536000, immutable"
-
-		@no_cache path / /index.html /sw.js /service-worker.js /manifest.json /manifest.webmanifest
-		header @no_cache Cache-Control "no-store, no-cache, must-revalidate, max-age=0"
-
-		try_files {path} /index.html
-		file_server
-	}
+	reverse_proxy backend:8087
 }

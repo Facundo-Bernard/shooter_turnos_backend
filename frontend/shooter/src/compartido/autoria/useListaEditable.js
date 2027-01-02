@@ -1,31 +1,10 @@
-import {useEffect, useState} from 'react';
+import {useCarga} from '../datos/useCarga';
 
+const vacia = [];
 export function useListaEditable(cargar) {
-    const [lista, setLista] = useState([]);
-    const [revision, setRevision] = useState(0);
-    const [cargando, setCargando] = useState(true);
-    const [errorCarga, setErrorCarga] = useState('');
-
-    useEffect(() => {
-        const ciclo = new AbortController();
-        cargar(ciclo.signal)
-            .then(items => { if (!ciclo.signal.aborted) setLista(items); })
-            .catch(error => { if (!ciclo.signal.aborted) setErrorCarga(error.message); })
-            .finally(() => { if (!ciclo.signal.aborted) setCargando(false); });
-        return () => ciclo.abort();
-    }, [cargar, revision]);
-
-    function recargar() {
-        setCargando(true);
-        setErrorCarga('');
-        setRevision(actual => actual + 1);
-    }
-
-    function incorporar(item) {
-        setLista(actual => incorporarPorNombre(actual, item));
-    }
-
-    return {lista, cargando, errorCarga, recargar, incorporar};
+    const {datos, setDatos, cargando, error: errorCarga, recargar} = useCarga(cargar);
+    const incorporar = item => setDatos(actual => incorporarPorNombre(actual ?? vacia, item));
+    return {lista: datos ?? vacia, cargando, errorCarga, recargar, incorporar};
 }
 
 export function incorporarPorNombre(lista, item) {

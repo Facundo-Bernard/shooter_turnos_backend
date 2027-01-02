@@ -61,7 +61,7 @@ docker compose -f D:\GH\shooter_turnos_backend\compose.local.yml logs --tail 50 
 
 Abrir en el navegador la URL completa que aparece después de `Panel local:`. La URL inicia una sesión local de administrador, redirige a `/admin/juegos` y cambia al reiniciar el backend. La sesión dura ocho horas. Mantener privado el enlace de acceso y no copiarlo a documentación persistente.
 
-El panel está en `http://127.0.0.1:8098`; desde `/admin/juegos`, elegir **Shooter por turnos**.
+El panel de **Shooter por turnos** abre directamente en `http://127.0.0.1:8098/admin` y `/admin/juegos`.
 
 ## Verificación y diagnóstico
 

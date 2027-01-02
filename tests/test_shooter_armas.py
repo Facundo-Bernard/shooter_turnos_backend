@@ -1,5 +1,4 @@
 import io
-from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock
 
 from fastapi import FastAPI
@@ -8,9 +7,11 @@ from PIL import Image
 
 from app.core.dependencies import get_current_admin
 from app.features.shooter.armas import collection, router
+from app.features.shooter.imagenes_armas import directorio_imagenes_armas
+from app.main import app as api
 
 
-def test_armas_admin_and_upload(monkeypatch, tmp_path):
+def test_armas_admin_and_upload():
     app = FastAPI()
     app.include_router(router)
     store = MagicMock()
@@ -43,9 +44,15 @@ def test_armas_admin_and_upload(monkeypatch, tmp_path):
     response = client.post(url + "/upload-imagen", files={"file": ("rifle.png", buffer.getvalue(), "image/png")})
     assert response.status_code == 200
     image = response.json()
-    path = Path(__file__).resolve().parents[1] / "app/static/narrative/armas" / image["filename"]
+    path = directorio_imagenes_armas / image["filename"]
     try:
         assert image["dimensions"] == "600x300"
+        assert image["url"] == f"/assets/shooter/armas/{path.name}"
+        static = TestClient(api)
+        for url_imagen in (image["url"], f"/assets/narrative/armas/{path.name}"):
+            servido = static.get(url_imagen)
+            assert servido.status_code == 200
+            assert servido.content == path.read_bytes()
         with Image.open(path) as saved:
             assert saved.format == "WEBP"
     finally:

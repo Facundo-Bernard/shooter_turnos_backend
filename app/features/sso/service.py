@@ -3,14 +3,14 @@ from typing import Dict, Any
 from fastapi import HTTPException, status
 from app.core.config import settings
 from app.features.auth.central_client import post_to_auth_service
-from app.features.auth.service import sync_local_user_from_auth_service, format_user_response
+from app.features.auth.user_sync import sync_local_user_from_auth_service, format_user_response
 
 
 async def canjear_ticket_en_autenticador(ticket: str) -> Dict[str, Any]:
     """
     Canjea el ticket efímero de acceso contra el microservicio central de Autenticación.
     Al validarse, el Autenticador quema el ticket en el mismo instante y emite el JWT oficial.
-    SIPI-BACK sincroniza de inmediato el perfil local del administrador.
+    La API sincroniza de inmediato el perfil local del administrador.
     """
     if not ticket or not ticket.strip():
         raise HTTPException(

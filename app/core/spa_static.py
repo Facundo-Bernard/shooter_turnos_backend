@@ -1,6 +1,5 @@
 """Servicio estático para SPA del panel de administración con fallback a index.html."""
 
-import os
 from urllib.parse import parse_qsl, urlencode
 
 from fastapi.responses import RedirectResponse
@@ -19,6 +18,9 @@ SHOOTER_ALIASES = {
 }
 
 
+SHOOTER_ROUTES = {"juegos", "login"}
+
+
 class SPAStaticFiles(StaticFiles):
     """Sirve el build del panel y delega las rutas del cliente a index.html."""
 
@@ -30,8 +32,8 @@ class SPAStaticFiles(StaticFiles):
         try:
             return await super().get_response(path, scope)
         except StarletteHTTPException as exc:
-            # Un asset faltante es un 404 real; solo las rutas del cliente caen al index.
-            if exc.status_code != 404 or os.path.splitext(path)[1]:
+            # Solo las rutas del panel caen al index.
+            if exc.status_code != 404 or path not in SHOOTER_ROUTES:
                 raise
             return await self._index(scope)
 

@@ -23,7 +23,7 @@ export default function HistorialMesa({lados, completa, turnosJugados, turnoVisi
         <div className="mesa-historial-lados">{lados.map(([lado, nombre]) => <div className="mesa-historial-lado" key={lado}>
             <h4>{nombre}</h4>
             <div className="mesa-jugada-revelada d-flex flex-wrap align-items-start gap-3">
-                {turnoSeleccionado[lado] ? <div className="mesa-played d-flex flex-column gap-2 w-100"><FichaCarta carta={turnoSeleccionado[lado]}/></div> : <p>Pasó.</p>}
+                {turnoSeleccionado[lado] ? <FichaCarta carta={turnoSeleccionado[lado]}/> : <p>Pasó.</p>}
                 {lado === 'enemigo' && <div className="mesa-motivo-rival">
                     <h5>¿Por qué eligió esa jugada?</h5>
                     {personalidad && <p><strong>{personalidad}</strong></p>}

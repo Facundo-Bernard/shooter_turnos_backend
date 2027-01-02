@@ -28,12 +28,8 @@ def set_auth_cookie(response: Response, request: Request, token: str) -> None:
 
 def clear_auth_cookie(response: Response) -> None:
     """Elimina la cookie de sesión protegida al cerrar sesión."""
-    response.delete_cookie(
-        key="access_token",
-        path="/",
-        httponly=True,
-        samesite="lax"
-    )
+    for cookie in ("access_token", "admin_session_token"):
+        response.delete_cookie(key=cookie, path="/", httponly=True, samesite="lax")
 
 async def get_current_user(
     request: Request,
@@ -43,8 +39,7 @@ async def get_current_user(
     Extrae y valida el token JWT del encabezado Authorization Bearer o de la cookie HttpOnly 'access_token'.
     Verifica firma con JWT_SECRET compartido con el Autenticador Central,
     valida expiración y permisos de servicio para 'mayoresactualizaciones' / 'cognijuegos'.
-    Garantiza que el perfil local exista en MongoDB para asegurar la persistencia
-    de progresos y partidas de juegos.
+    Carga la identidad local en MongoDB para validar el estado y el rol del operador.
     """
     token = None
     if credentials and credentials.credentials:
@@ -108,7 +103,7 @@ async def get_current_user(
 
     user = await db["usuarios"].find_one(query)
     if not user:
-        # Sincronización automática de perfil local para compatibilidad de juegos y progreso
+        # Sincronización de identidades autenticadas que aún no existen localmente
         try:
             user_id_int = int(user_id)
         except (ValueError, TypeError):
@@ -118,7 +113,6 @@ async def get_current_user(
             "id": user_id_int,
             "name": payload.get("name") or payload.get("nombre") or "",
             "email": email or "",
-            "codigo_acceso": payload.get("codigoAcceso") or "",
             "tipo_usuario": tipo_usuario,
             "black": bool(payload.get("black", False)),
             "activo": bool(payload.get("activo", True)),
@@ -156,7 +150,7 @@ async def get_optional_user(
     except HTTPException as exc:
         if exc.status_code != status.HTTP_401_UNAUTHORIZED:
             raise
-        if request and request.cookies.get("access_token"):
+        if request and ("access_token" in request.cookies or "admin_session_token" in request.cookies):
             clear_auth_cookie(response)
         return None
 

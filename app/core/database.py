@@ -98,130 +98,14 @@ async def connect_to_mongo():
         logger.warning(f"Aviso al inicializar índices en el arranque: {e}")
 
 async def close_mongo_connection():
-    if db_instance.client:
+    if db_instance.client is not None:
         db_instance.client.close()
+        db_instance.client = None
+        db_instance.db = None
         logger.info("Conexión a MongoDB cerrada.")
 
-async def set_sequence_value(sequence_name: str, value: int):
-    """Establece el contador a un valor específico (útil tras migración)."""
-    db = get_database()
-    await db["counters"].update_one(
-        {"_id": sequence_name},
-        {"$set": {"seq": value}},
-        upsert=True
-    )
-
 async def init_indexes():
-    """Crea los índices únicos y de búsqueda para las colecciones."""
-    db = get_database()
-    try:
-        # Índices de Usuarios
-        usuarios = db["usuarios"]
-        await usuarios.create_index([("email", ASCENDING)], unique=True)
-        await usuarios.create_index([("codigo_acceso", ASCENDING)])
-        await usuarios.create_index([("id", ASCENDING)], unique=True)
-        await usuarios.create_index([("name", ASCENDING)])
-        await usuarios.create_index([("date_start", ASCENDING)])
-        await usuarios.create_index([("mercado_pago.referencia", ASCENDING)], unique=True, sparse=True)
-        await usuarios.create_index([("mercado_pago.preapproval_id", ASCENDING)], unique=True, sparse=True)
-        await usuarios.create_index([("mercado_pago.pago_id", ASCENDING)], sparse=True)
-
-        # Índices de Desafíos Diarios (daily_challenges)
-        daily_challenges = db["daily_challenges"]
-        await daily_challenges.create_index(
-            [("game_id", ASCENDING), ("date", ASCENDING), ("difficulty", ASCENDING)],
-            unique=True
-        )
-        await daily_challenges.create_index([("date", ASCENDING)])
-
-        # Índices de Intentos / Partidas (user_attempts)
-        user_attempts = db["user_attempts"]
-        await user_attempts.create_index(
-            [("user_id", ASCENDING), ("game_id", ASCENDING), ("date", ASCENDING)],
-            unique=True
-        )
-        await user_attempts.create_index([("user_id", ASCENDING), ("date", -1)])
-        # Racha: fechas de desafíos diarios completados, en orden descendente.
-        await user_attempts.create_index(
-            [("user_id", ASCENDING), ("mode", ASCENDING), ("status", ASCENDING), ("date", -1)]
-        )
-
-        # Presencia diaria: un documento por usuario y día, base de la racha por ingreso.
-        user_presence = db["user_presence"]
-        await user_presence.create_index(
-            [("user_id", ASCENDING), ("date", ASCENDING)], unique=True
-        )
-        await user_presence.create_index([("date", ASCENDING)])
-
-        # Ledger de puntos: una acreditación por clave de negocio
-        await db["economy_ledger"].create_index(
-            [("idempotency_key", ASCENDING)], unique=True
-        )
-        await db["economy_ledger"].create_index(
-            [("status", ASCENDING), ("created_at", ASCENDING)]
-        )
-
-        # Planes de suscripción: el código es el identificador estable del catálogo
-        await db["planes_suscripcion"].create_index([("codigo", ASCENDING)], unique=True)
-
-        # Pistas entregadas: una sola entrega/cobro por usuario, juego, fecha, dificultad y pista
-        await db["user_hints"].create_index(
-            [("user_id", ASCENDING), ("game_id", ASCENDING), ("date", ASCENDING),
-             ("difficulty", ASCENDING), ("hint_key", ASCENDING)],
-            unique=True
-        )
-
-        # Índices de Estados de Usuario (estados_usuario)
-        estados_usuario = db["estados_usuario"]
-        await estados_usuario.create_index([("id", ASCENDING)], unique=True)
-        await estados_usuario.create_index([("codigo", ASCENDING)], unique=True)
-
-        # Índices de Juego Narrativo
-        narrative_runs = db["narrative_runs"]
-        await narrative_runs.create_index(
-            [("user_id", ASCENDING), ("date", ASCENDING), ("game_id", ASCENDING)],
-            unique=True
-        )
-        await narrative_runs.create_index([("user_id", ASCENDING), ("date", -1)])
-
-        narrative_endings = db["narrative_endings"]
-        await narrative_endings.create_index([("universo_id", ASCENDING), ("recurso_clave", ASCENDING)])
-
-        for col_name in ["narrative_characters", "narrative_cards", "narrative_events", "narrative_results", "narrative_conversations"]:
-            await db[col_name].create_index([("universo_id", ASCENDING)])
-
-        # Motor V2 de grafos: búsquedas por universo y eventos especiales por personaje/dirección
-        for col_name in ["narrative_v2_events", "narrative_v2_conversations", "narrative_v2_eventos_especiales"]:
-            await db[col_name].create_index([("universo_id", ASCENDING)])
-        await db["narrative_v2_eventos_especiales"].create_index(
-            [("universo_id", ASCENDING), ("personaje_id", ASCENDING), ("direccion", ASCENDING)]
-        )
-
-        # Índices de Plantillas de Crucigrama (diseñador administrativo)
-        crucigrama_templates = db["crucigrama_templates"]
-        await crucigrama_templates.create_index([("id", ASCENDING)], unique=True)
-        await crucigrama_templates.create_index(
-            [("status", ASCENDING), ("scheduled_date", ASCENDING), ("difficulty", ASCENDING)]
-        )
-        await crucigrama_templates.create_index(
-            [("scheduled_date", ASCENDING), ("difficulty", ASCENDING)],
-            unique=True,
-            partialFilterExpression={
-                "status": "published",
-                "scheduled_date": {"$type": "string"},
-            },
-            name="uniq_published_schedule",
-        )
-        await crucigrama_templates.create_index(
-            [("monthly_day", ASCENDING), ("difficulty", ASCENDING)],
-            unique=True,
-            partialFilterExpression={
-                "status": "published",
-                "monthly_day": {"$type": "number"},
-            },
-            name="uniq_published_monthly_day",
-        )
-
-        logger.info("Índices de MongoDB inicializados correctamente.")
-    except Exception as e:
-        logger.warning(f"Aviso al inicializar índices: {e}")
+    """Asegura las claves de identidad de los operadores."""
+    usuarios = get_database()["usuarios"]
+    await usuarios.create_index([("email", ASCENDING)], unique=True)
+    await usuarios.create_index([("id", ASCENDING)], unique=True)

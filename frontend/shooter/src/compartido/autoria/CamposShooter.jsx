@@ -1,12 +1,13 @@
 import React from 'react';
+import {Casilla} from '../ui/Panel';
 
 export function etiqueta(valor) {
   return valor.toLowerCase().replaceAll('_', ' ');
 }
 
-export function Campo({ titulo, children }) {
+export function Campo({ titulo, children, className = 'd-flex flex-column gap-1 small fw-medium text-body-secondary' }) {
   return (
-    <label className="d-flex flex-column gap-1 small fw-medium text-body-secondary">
+    <label className={className}>
       <span>{titulo}</span>
       {children}
     </label>
@@ -22,11 +23,16 @@ export function Selector({ opciones, value, onChange, optional = false, ...props
     <select className="form-select" value={value ?? ''} onChange={(event) => onChange(event.target.value)} {...props}>
       {optional && <option value="">Sin asignar</option>}
       {opciones.map((item) => {
-        const opcion = typeof item === 'string' ? { value: item, label: etiqueta(item) } : item;
+        const opcion = typeof item === 'string' ? { value: item, label: etiqueta(item) }
+          : Array.isArray(item) ? {value: item[0], label: item[1]} : item;
         return <option key={opcion.value} value={opcion.value} disabled={opcion.disabled}>{opcion.label}</option>;
       })}
     </select>
   );
+}
+
+export function CampoSelector({titulo, claseCampo, ...props}) {
+  return <Campo titulo={titulo} className={claseCampo}><Selector aria-label={typeof titulo === 'string' ? titulo : undefined} {...props}/></Campo>;
 }
 
 export const condicionesIgualdad = ['igual', 'distinto'];
@@ -37,107 +43,92 @@ function opcionesVariables(catalogo, claves) {
     .map(({ id, etiqueta, grupo }) => ({ value: id, label: grupo + ' · ' + etiqueta }));
 }
 
-export function EditorCondicion({ condicion, catalogo, onChange }) {
-  const tipo = catalogo.variables_condicion[condicion.variable];
+const comparadoresNumericos = [...condicionesIgualdad, 'mayor', 'mayor_o_igual', 'menor', 'menor_o_igual'];
+export const tiposNumericos = ['numero', 'entero', 'decimal'];
 
-  function cambiarVariable(variable) {
-    const nuevoTipo = catalogo.variables_condicion[variable];
-    const valoresIniciales = { numero: 0, texto: '', booleano: false };
-    const valor = variable.endsWith('.categoria') ? catalogo.categorias[0] : valoresIniciales[nuevoTipo];
-    onChange({ ...condicion, variable, comparador: 'igual', valor });
-  }
+export function EditorCondicion({condicion, catalogo, onChange, enGrafo = false}) {
+  const {variable, comparador, valor} = condicion;
+  const tipos = enGrafo ? Object.fromEntries(catalogo.variables.map(({id, tipo}) => [id, tipo])) : catalogo.variables_condicion;
+  const numeros = tiposNumericos.includes(tipos[variable]);
+  const opcionesVariable = enGrafo ? catalogo.variables.map(v => [v.id, `${v.etiqueta} · ${v.id}`])
+    : opcionesVariables(catalogo, Object.keys(tipos));
+  const opcionesComparador = numeros ? (enGrafo ? comparadoresNumericos : catalogo.comparadores) : condicionesIgualdad;
+  const esCategoria = id => !enGrafo && id.endsWith('.categoria');
+  const opcionesValor = tipos[variable] === 'booleano' ? [['true', enGrafo ? 'Verdadero' : 'Sí'], ['false', enGrafo ? 'Falso' : 'No']]
+    : esCategoria(variable) ? catalogo.categorias : null;
+  const claseCampo = enGrafo ? '' : undefined;
+  const cambiar = (campo, dato) => onChange({...condicion, [campo]: dato});
 
-  return (
-    <div className="row g-3 row-cols-1 row-cols-md-3">
-      <Campo titulo="Variable de comparación">
-        <Selector value={condicion.variable} onChange={cambiarVariable} opciones={opcionesVariables(catalogo, Object.keys(catalogo.variables_condicion))} />
-      </Campo>
-      <Campo titulo="Comparador">
-        <Selector value={condicion.comparador} onChange={(comparador) => onChange({ ...condicion, comparador })}
-          opciones={tipo === 'numero' ? catalogo.comparadores : condicionesIgualdad} />
-      </Campo>
-      <Campo titulo="Valor de comparación">
-        {tipo === 'booleano' ? (
-          <Selector value={condicion.valor ? 'si' : 'no'} onChange={(valor) => onChange({ ...condicion, valor: valor === 'si' })}
-            opciones={[{ value: 'si', label: 'Sí' }, { value: 'no', label: 'No' }]} />
-        ) : condicion.variable.endsWith('.categoria') ? (
-          <Selector value={condicion.valor} opciones={catalogo.categorias}
-            onChange={(valor) => onChange({ ...condicion, valor })} />
-        ) : (
-          <Entrada required type={tipo === 'numero' ? 'number' : 'text'} step="any" maxLength={160}
-            value={condicion.valor} onChange={(event) => onChange({
-              ...condicion,
-              valor: tipo === 'numero' && event.target.value !== '' ? event.target.valueAsNumber : event.target.value,
-            })} />
-        )}
-      </Campo>
-    </div>
-  );
+  return <div className={enGrafo ? undefined : 'row g-3 row-cols-1 row-cols-md-3'}>
+    <CampoSelector titulo={enGrafo ? 'Variable' : 'Variable de comparación'} claseCampo={claseCampo} value={variable}
+      opciones={opcionesVariable} onChange={id => onChange({...condicion, variable: id, comparador: 'igual',
+        valor: esCategoria(id) ? catalogo.categorias[0] : tiposNumericos.includes(tipos[id]) ? 0 : tipos[id] === 'booleano' ? enGrafo : ''})}/>
+    <CampoSelector titulo={enGrafo ? 'Comparación' : 'Comparador'} claseCampo={claseCampo} value={comparador}
+      opciones={opcionesComparador} onChange={dato => cambiar('comparador', dato)}/>
+    {opcionesValor ? <CampoSelector titulo={enGrafo ? 'Valor' : 'Valor de comparación'} claseCampo={claseCampo}
+      value={tipos[variable] === 'booleano' ? String(Boolean(valor)) : valor} opciones={opcionesValor}
+      onChange={dato => cambiar('valor', tipos[variable] === 'booleano' ? dato === 'true' : dato)}/>
+      : <Campo titulo={enGrafo ? 'Valor' : 'Valor de comparación'} className={claseCampo}>
+        <Entrada type={numeros ? 'number' : 'text'} step="any" required={!enGrafo} maxLength={enGrafo ? undefined : 160}
+          value={valor} onChange={e => cambiar('valor', numeros ? (enGrafo ? Number(e.target.value) : leerNumero(e)) : e.target.value)}/>
+      </Campo>}
+  </div>;
 }
 
-function EditorValor({ campo, valor, catalogo, onChange }) {
-  const opciones = opcionesVariables(catalogo, catalogo.variables_numericas);
-  if (valor?.tipo === 'variable' && !catalogo.variables_numericas.includes(valor.variable)) {
-    const [anterior] = opcionesVariables(catalogo, [valor.variable]);
-    if (anterior) opciones.unshift({ ...anterior, label: anterior.label + ' (referencia guardada)', disabled: true });
+function EditorValor({campo, valor, onChange, opciones, enGrafo}) {
+  const modo = valor?.tipo ?? (enGrafo ? 'fijo' : '');
+  const fijo = modo === 'fijo';
+  function cambiarOrigen(tipo) {
+    onChange(tipo === 'fijo' ? {tipo, valor: enGrafo ? 1 : 0}
+      : tipo === 'variable' ? {tipo, variable: opciones.find(opcion => !opcion.disabled)?.value, factor: 1} : undefined);
   }
-
-  return (
-    <div className="d-flex flex-column gap-2 mb-0">
-      <Campo titulo={campo.etiqueta}>
-        <Selector value={valor?.tipo} optional={!campo.requerido}
-          opciones={[{ value: 'fijo', label: 'Valor fijo' }, { value: 'variable', label: 'Variable del combate' }]}
-          onChange={(tipo) => {
-            if (tipo === '') onChange(undefined);
-            if (tipo === 'fijo') onChange({ tipo, valor: 0 });
-            if (tipo === 'variable') onChange({ tipo, variable: catalogo.variables_numericas[0], factor: 1 });
-          }} />
+  const titulo = fijo ? (enGrafo ? 'Número' : 'Importe fijo') : (enGrafo ? 'Factor' : 'Multiplicador de la variable');
+  const clave = fijo ? 'valor' : 'factor';
+  const claseCampo = enGrafo ? '' : undefined;
+  return <div className="d-flex flex-column gap-2 mb-0">
+    <CampoSelector titulo={campo.etiqueta} claseCampo={claseCampo} value={modo} optional={!enGrafo && !campo.requerido}
+      opciones={[['fijo', enGrafo ? 'Número fijo' : 'Valor fijo'], ['variable', 'Variable del combate']]} onChange={cambiarOrigen}/>
+    {modo && <>
+      {!enGrafo && <p className="small text-body-secondary mb-0">{fijo
+        ? 'Guarda el número en la carta. Por ejemplo, sumar 20.'
+        : 'Usa un valor de la partida. Elegí capacidad efectiva para recargar o vida máxima con multiplicador 0,5 para usar el 50 %.'}</p>}
+      {!fijo && <CampoSelector titulo={enGrafo ? 'Variable numérica' : 'Variable del combate'} claseCampo={claseCampo}
+        opciones={opciones} value={valor.variable} onChange={variable => onChange({...valor, variable})}/>}
+      <Campo titulo={titulo} className={claseCampo}>
+        <Entrada type="number" step="any" required={!enGrafo} value={valor?.[clave] ?? (fijo && enGrafo ? 1 : '')}
+          onChange={e => onChange({...valor, tipo: modo, [clave]: enGrafo ? Number(e.target.value) : leerNumero(e)})}/>
       </Campo>
-      {valor?.tipo === 'fijo' && <p className="small text-body-secondary mb-0">Guarda el número en la carta. Por ejemplo, sumar 20.</p>}
-      {valor?.tipo === 'fijo' && (
-        <Campo titulo="Importe fijo">
-          <Entrada type="number" step="any" required value={valor.valor} onChange={(event) => onChange({
-            ...valor, valor: event.target.value === '' ? '' : event.target.valueAsNumber,
-          })} />
-        </Campo>
-      )}
-      {valor?.tipo === 'variable' && (
-        <>
-          <p className="small text-body-secondary mb-0">Usa un valor de la partida. Elegí capacidad efectiva para recargar o vida máxima con multiplicador 0,5 para usar el 50 %.</p>
-          <Campo titulo="Variable del combate">
-            <Selector opciones={opciones} value={valor.variable}
-              onChange={(variable) => onChange({ ...valor, variable })} />
-          </Campo>
-          <Campo titulo="Multiplicador de la variable">
-            <Entrada type="number" step="any" required value={valor.factor} onChange={(event) => onChange({
-              ...valor, factor: event.target.value === '' ? '' : event.target.valueAsNumber,
-            })} />
-          </Campo>
-        </>
-      )}
-    </div>
-  );
+    </>}
+  </div>;
 }
 
-export function CampoParametro({ campo, valor, onChange, catalogo }) {
-  if (campo.tipo === 'valor') return <EditorValor {...{ campo, valor, onChange, catalogo }} />;
+const leerNumero = e => e.target.value === '' ? '' : e.target.valueAsNumber;
 
-  return (
-    <Campo titulo={campo.etiqueta}>
-      {campo.tipo === 'seleccion' ? (
-        <Selector value={valor} opciones={campo.opciones} optional={!campo.requerido}
-          onChange={(nuevo) => onChange(nuevo || undefined)} />
-      ) : campo.tipo === 'booleano' ? (
-        <Selector value={valor ? 'si' : 'no'} onChange={(nuevo) => onChange(nuevo === 'si')}
-          opciones={[{ value: 'si', label: 'Sí' }, { value: 'no', label: 'No' }]} />
-      ) : (
-        <Entrada value={valor ?? ''} required={campo.requerido} maxLength={160}
-          type={campo.tipo === 'entero' ? 'number' : 'text'} min={1} max={1000}
-          onChange={(event) => {
-            const nuevo = event.target.value;
-            onChange(campo.tipo === 'entero' && nuevo !== '' ? event.target.valueAsNumber : nuevo || undefined);
-          }} />
-      )}
-    </Campo>
-  );
+export function CampoParametro({campo, valor, onChange, catalogo, enGrafo = false}) {
+  const claseCampo = enGrafo ? '' : undefined;
+  if (campo.tipo === 'valor') {
+    const claves = catalogo.variables_numericas;
+    const opciones = enGrafo ? claves.map(id => ({value: id, label: id})) : opcionesVariables(catalogo, claves);
+    if (!enGrafo && valor?.tipo === 'variable' && !claves.includes(valor.variable)) {
+      const [anterior] = opcionesVariables(catalogo, [valor.variable]);
+      if (anterior) opciones.unshift({...anterior, label: anterior.label + ' (referencia guardada)', disabled: true});
+    }
+    return <EditorValor {...{campo, valor, onChange, opciones, enGrafo}}/>;
+  }
+
+  if (campo.tipo === 'seleccion') return <CampoSelector titulo={campo.etiqueta} claseCampo={claseCampo}
+    value={valor} opciones={enGrafo ? campo.opciones.map(opcion => [opcion, opcion]) : campo.opciones}
+    optional={!enGrafo && !campo.requerido} onChange={nuevo => onChange(enGrafo ? nuevo : nuevo || undefined)}/>;
+  if (campo.tipo === 'booleano') return enGrafo
+    ? <Casilla marcada={Boolean(valor)} onCambiar={onChange}>{campo.etiqueta}</Casilla>
+    : <CampoSelector titulo={campo.etiqueta} value={valor ? 'si' : 'no'}
+        opciones={[['si', 'Sí'], ['no', 'No']]} onChange={nuevo => onChange(nuevo === 'si')}/>;
+
+  const entero = campo.tipo === 'entero';
+  return <Campo titulo={campo.etiqueta} className={claseCampo}>
+    <Entrada value={valor ?? ''} type={entero ? 'number' : 'text'} required={!enGrafo && campo.requerido}
+      maxLength={enGrafo ? undefined : 160} min={enGrafo ? undefined : 1} max={enGrafo ? undefined : 1000}
+      onChange={e => onChange(enGrafo ? (entero ? Number(e.target.value) : e.target.value)
+        : (!e.target.value ? undefined : entero ? leerNumero(e) : e.target.value))}/>
+  </Campo>;
 }

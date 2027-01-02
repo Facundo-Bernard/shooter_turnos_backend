@@ -1,24 +1,23 @@
 import React from 'react';
 import { etiqueta } from '../../compartido/autoria/CamposShooter';
-import { Panel, Tabla } from '../../compartido/ui/Panel';
+import { Tabla } from '../../compartido/ui/Panel';
+import TarjetaCatalogo from '../../compartido/ui/TarjetaCatalogo';
 
 const tipos = {
   entero: 'Entero', numero: 'Número', decimal: 'Decimal', texto: 'Texto',
   enumeracion: 'Enumeración', booleano: 'Booleano', lista: 'Lista', objeto: 'Objeto',
 };
 
-export function ListaMomentos({ definiciones }) {
-  return (
-    <ul className="row g-3 row-cols-1 row-cols-md-2 list-unstyled mb-0">
-      {definiciones.map((momento) => (
-        <li key={momento.id}><Panel className="h-100 d-flex flex-column gap-1">
-          <h3 className="fw-bold mb-0">{momento.etiqueta}</h3>
-          <code className="text-break small text-warning">{momento.id}</code>
-          <p className="small text-body-secondary mb-0">{momento.descripcion}</p>
-        </Panel></li>
-      ))}
-    </ul>
-  );
+export function TarjetasReferencia({definiciones, mostrarCodigo = false, resumir}) {
+  return <ul className="row g-3 row-cols-1 row-cols-md-2 list-unstyled mb-0">
+    {definiciones.map(({id, etiqueta, descripcion, campos}) => <li key={id}>
+      <TarjetaCatalogo formato="referencia" titulo={etiqueta}>
+        {mostrarCodigo && <code className="text-break small text-warning">{id}</code>}
+        <p className="small text-body-secondary mb-0">{descripcion}</p>
+        {resumir && <p className="mt-1 small text-body-secondary mb-0">{resumir(campos)}</p>}
+      </TarjetaCatalogo>
+    </li>)}
+  </ul>;
 }
 
 export function ListaVariables({ definiciones }) {

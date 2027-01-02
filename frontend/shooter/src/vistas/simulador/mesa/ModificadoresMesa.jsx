@@ -1,4 +1,6 @@
-import React, {useId, useState} from 'react';
+import React from 'react';
+import {AyudaContextual} from '../../../compartido/ui/AyudaContextual';
+import {Boton} from '../../../compartido/ui/Panel';
 import DescripcionGlosario from '../../../compartido/glosario/DescripcionGlosario';
 
 const atributos = {
@@ -28,9 +30,8 @@ function atributoBuff(mod) {
     return mod.atributo ?? mod.atributo_pendiente ?? (mod.accion === 'AFECTAR_DISPAROS' ? 'disparos' : undefined);
 }
 
-function IconoModificador({grupo, estado, abierto, abrir, cerrar}) {
+function IconoModificador({grupo, estado}) {
     const mod = grupo[0];
-    const descripcionId = useId();
     const tipo = atributoBuff(mod);
     const [icono, atributo] = atributos[tipo] ?? ['dano', tipo];
     const momento = momentosBuff[mod.disparador] ?? mod.disparador?.replaceAll('_', ' ').toLowerCase();
@@ -51,15 +52,9 @@ function IconoModificador({grupo, estado, abierto, abrir, cerrar}) {
     if (arma) detalles.push(['Arma', arma]);
     if (carta) detalles.push(['Carta', carta]);
 
-    return <li onMouseEnter={abrir} onMouseLeave={cerrar}>
-        <button type="button" className="btn btn-secondary mesa-buff" aria-label={[mod.nombre, atributo, vigencia].filter(Boolean).join(' · ')}
-            aria-describedby={descripcionId} onFocus={abrir} onBlur={cerrar}
-            onClick={abrir} onKeyDown={evento => {
-                if (evento.key === 'Escape') cerrar();
-            }}>
-            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round"><path d={iconos[icono]}/></svg>
-        </button>
-        <div className="mesa-buff-info" id={descripcionId} role="tooltip" hidden={!abierto}>
+    const descripcion = [mod.descripcion, ...detalles.map(detalle => detalle.filter(valor => valor != null).join(' '))]
+        .filter(Boolean).join('. ');
+    const contenido = <>
             <div className="mesa-buff-cabecera d-flex flex-wrap align-items-baseline justify-content-between gap-2">
                 <strong>{mod.nombre}</strong>
                 {mostrarClase && <span>{clase}</span>}
@@ -71,12 +66,21 @@ function IconoModificador({grupo, estado, abierto, abrir, cerrar}) {
                     <span>{etiqueta}</span>{valor !== null && <strong>{valor}</strong>}
                 </li>)}
             </ul>}
-        </div>
+    </>;
+    return <li>
+        <AyudaContextual descripcion={descripcion} contenido={contenido} claseFlotante="mesa-buff-info">
+            {(disparador, ayuda) => <>
+                <Boton className="mesa-buff" aria-label={[mod.nombre, atributo, vigencia].filter(Boolean).join(' · ')} {...disparador}>
+                    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor"
+                        strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round"><path d={iconos[icono]}/></svg>
+                </Boton>
+                {ayuda}
+            </>}
+        </AyudaContextual>
     </li>;
 }
 
 export default function Modificadores({estado}) {
-    const [abierto, setAbierto] = useState(null);
     const activos = estado.buffs ?? estado.modificadores ?? [];
     if (!activos.length) return null;
     const grupos = new Map();
@@ -89,9 +93,8 @@ export default function Modificadores({estado}) {
 
     return <div className="mesa-buffs d-flex flex-wrap align-items-center gap-2">
         <span>Buffos</span>
-        <ul className="list-unstyled d-flex flex-wrap gap-1 m-0" aria-label="Buffos pendientes y activos">{[...grupos].map(([clave, grupo]) => {
-            return <IconoModificador key={clave} grupo={grupo} estado={estado} abierto={abierto === clave}
-                abrir={() => setAbierto(clave)} cerrar={() => setAbierto(actual => actual === clave ? null : actual)}/>;
-        })}</ul>
+        <ul className="list-unstyled d-flex flex-wrap gap-1 m-0" aria-label="Buffos pendientes y activos">{[...grupos].map(([clave, grupo]) =>
+            <IconoModificador key={clave} grupo={grupo} estado={estado}/>)}
+        </ul>
     </div>;
 }

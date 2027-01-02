@@ -33,7 +33,15 @@
     }
 
     window.shooterSession = {
-        read: session,
+        clear() {
+            for (const storage of ['localStorage', 'sessionStorage']) {
+                try {
+                    window[storage].removeItem(key);
+                } catch {
+                    // El navegador puede bloquear el almacenamiento.
+                }
+            }
+        },
         headers() {
             const token = session()?.token;
             return token ? {Authorization: 'Bearer ' + token} : {};

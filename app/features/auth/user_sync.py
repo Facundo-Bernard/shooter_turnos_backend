@@ -40,7 +40,7 @@ def _normalize_role(remote_user: Mapping[str, Any], default: int = 1) -> int:
         return default
 
 
-def format_user_response(user: dict, include_access_code: bool = True) -> dict:
+def format_user_response(user: dict) -> dict:
     """Formatea el documento de MongoDB al contrato JSON esperado por el frontend."""
     date_start = user.get("date_start")
     if isinstance(date_start, datetime):
@@ -58,7 +58,7 @@ def format_user_response(user: dict, include_access_code: bool = True) -> dict:
     estado_id = user.get("estado_id", 2 if user.get("activo", True) else 3)
     estado_codigo = user.get("estado_codigo") or _ESTADO_CODIGOS.get(estado_id, "SUSPENDIDO")
 
-    payload: Dict[str, Any] = {
+    return {
         "id": user.get("id"),
         "name": user.get("name", ""),
         "email": user.get("email", ""),
@@ -70,9 +70,6 @@ def format_user_response(user: dict, include_access_code: bool = True) -> dict:
         "dateStart": date_start_str,
         "dateEnd": date_end_str,
     }
-    if include_access_code:
-        payload["codigoAcceso"] = user.get("codigo_acceso", "")
-    return payload
 
 
 async def sync_local_user_from_auth_service(remote_user: dict) -> dict:
@@ -88,7 +85,6 @@ async def sync_local_user_from_auth_service(remote_user: dict) -> dict:
         "id": user_id,
         "name": _extract_first(remote_user, "name", "nombre", default=""),
         "email": email,
-        "codigo_acceso": _extract_first(remote_user, "codigoAcceso", "codigo_acceso", default=""),
         "tipo_usuario": _normalize_role(remote_user),
         "black": _to_bool(remote_user.get("black"), default=False),
         "activo": _to_bool(remote_user.get("activo"), default=True),
@@ -105,7 +101,7 @@ async def sync_local_user_from_auth_service(remote_user: dict) -> dict:
         {"id": user_id},
         {
             "$set": update_fields,
-            "$setOnInsert": {"date_start": datetime.now(timezone.utc), "date_end": None, "puntos": 0},
+            "$setOnInsert": {"date_start": datetime.now(timezone.utc), "date_end": None},
         },
         upsert=True,
     )

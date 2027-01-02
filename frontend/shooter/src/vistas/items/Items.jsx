@@ -1,9 +1,11 @@
-import React, {useEffect, useMemo, useRef, useState} from 'react';
-import {erroresPorCampo} from '../../compartido/datos/api';
-import {Boton, EstadoVista, Panel} from '../../compartido/ui/Panel';
+import {useCarga} from '../../compartido/datos/useCarga';
+import React, {useMemo} from 'react';
+import {EstadoVista} from '../../compartido/ui/Panel';
+import ListadoCatalogo from '../../compartido/ui/ListadoCatalogo';
+import TarjetaCatalogo from '../../compartido/ui/TarjetaCatalogo';
 import ItemFormulario from './ItemFormulario';
 import {cargarAccionesItems, guardarItem, indexarAccionesItems, rutaItems} from './itemsApi';
-import {useCatalogoPaginado} from '../../compartido/datos/useCatalogoPaginado';
+import {useEditorCatalogo} from '../../compartido/datos/useEditorCatalogo';
 import './items.css';
 
 function borradorItem(item) {
@@ -20,47 +22,23 @@ function detalleAccion(item, id, accion) {
 
 function TarjetaItem({item, conocidas, guardando, onEditar}) {
     const ids = item.idacciones ?? [];
-    return <div><Panel as="article" className="h-100 d-flex flex-column align-items-start gap-2 text-break">
-        <h3 className="mb-0 fw-bold">{item.nombre}</h3>
-        {item.imagen && <img className="order-first" width={44} height={44} loading="lazy" referrerPolicy="no-referrer" src={item.imagen} alt={item.nombre}/>}
+    return <div><TarjetaCatalogo titulo={item.nombre} className="h-100 text-break" claseBoton="mt-auto"
+        ocupado={guardando} onEditar={() => onEditar(item)}
+        media={item.imagen && <img width={44} height={44} loading="lazy" referrerPolicy="no-referrer" src={item.imagen} alt={item.nombre}/>}>
         <p className="mb-0">{item.descripcion}</p>
         {item.rareza && <p className="mb-0">Rareza · {item.rareza}</p>}
         {ids.length ? ids.map(id => <p className="mb-0" key={id}>{detalleAccion(item, id, conocidas.get(id))}</p>)
             : <p className="mb-0">Por definir · Sin acciones</p>}
-        <Boton className="mt-auto" disabled={guardando} onClick={() => onEditar(item)}>Editar</Boton>
-    </Panel></div>;
+    </TarjetaCatalogo></div>;
 }
 
 export default function Items() {
-    const [form, setForm] = useState(borradorItem);
-    const [editando, setEditando] = useState(null);
-    const [acciones, setAcciones] = useState(null);
-    const [errorAcciones, setErrorAcciones] = useState('');
-    const [reintento, setReintento] = useState(0);
-    const [guardando, setGuardando] = useState(false);
-    const [estado, setEstado] = useState(null);
-    const [errores, setErrores] = useState({});
-    const nombre = useRef(null);
-    const escritura = useRef(null);
-    const lista = useCatalogoPaginado(rutaItems);
+    const {datos: acciones, error: errorAcciones, recargar: reintentarAcciones} = useCarga(cargarAccionesItems);
+    const {borrador: form, setBorrador: setForm, editando, guardando, estado, errores, nombreRef: nombre, lista,
+        cambiar, limpiarErrores, restablecer, guardar} = useEditorCatalogo({
+        ruta: rutaItems, crearBorrador: borradorItem, mensajeGuardado: 'Ítem guardado.',
+    });
     const conocidas = useMemo(() => indexarAccionesItems(acciones), [acciones]);
-
-    useEffect(() => {
-        const ciclo = new AbortController();
-        cargarAccionesItems(ciclo.signal).then(catalogo => {
-            if (!ciclo.signal.aborted) setAcciones(catalogo);
-        }).catch(error => {
-            if (!ciclo.signal.aborted) setErrorAcciones(error.message);
-        });
-        return () => ciclo.abort();
-    }, [reintento]);
-
-    useEffect(() => () => escritura.current?.abort(), []);
-
-    function cambiar(campo, valor) {
-        setForm(prev => ({...prev, [campo]: valor}));
-        if (errores[campo]) setErrores(actual => ({...actual, [campo]: undefined}));
-    }
 
     function marcar(id) {
         setForm(prev => {
@@ -69,63 +47,26 @@ export default function Items() {
             return {...prev, parametros, idacciones: prev.idacciones.includes(id)
                 ? prev.idacciones.filter(valor => valor !== id) : [...prev.idacciones, id]};
         });
-        setErrores(actual => ({...actual, idacciones: undefined}));
+        limpiarErrores('idacciones');
     }
 
     function ajustar(id, clave, valor) {
         setForm(prev => ({...prev, parametros: {...prev.parametros, [id]: {...prev.parametros[id], [clave]: valor}}}));
-        setErrores(actual => ({...actual, [`parametros.${id}.${clave}`]: undefined}));
+        limpiarErrores(`parametros.${id}.${clave}`);
     }
 
-    function restablecer(item = null) {
-        setEditando(item);
-        setForm(borradorItem(item));
-        setEstado(null);
-        setErrores({});
-        if (item) nombre.current?.focus();
-    }
-
-    async function guardar(event) {
+    function enviar(event) {
         event.preventDefault();
-        if (escritura.current || !acciones) return;
-        const ciclo = new AbortController();
-        escritura.current = ciclo;
-        setGuardando(true);
-        setEstado(null);
-        setErrores({});
-        try {
-            await guardarItem(form, editando, conocidas, ciclo.signal);
-            if (ciclo.signal.aborted) return;
-            restablecer();
-            setEstado({estado: 'exito', mensaje: 'Ítem guardado.'});
-            await lista.recargar();
-        } catch (error) {
-            if (ciclo.signal.aborted) return;
-            setEstado({estado: 'error', mensaje: error.message});
-            setErrores(erroresPorCampo(error));
-        } finally {
-            if (escritura.current === ciclo) escritura.current = null;
-            if (!ciclo.signal.aborted) setGuardando(false);
-        }
-    }
-
-    function reintentarAcciones() {
-        setErrorAcciones('');
-        setReintento(actual => actual + 1);
+        if (acciones) return guardar(signal => guardarItem(form, editando, conocidas, signal));
     }
 
     return <>
         <ItemFormulario {...{form, editando, acciones, conocidas, guardando, errores, errorAcciones, nombre}}
-            onCambiar={cambiar} onMarcar={marcar} onAjustar={ajustar} onSubmit={guardar}
+            onCambiar={cambiar} onMarcar={marcar} onAjustar={ajustar} onSubmit={enviar}
             onLimpiar={() => restablecer()} onReintentar={reintentarAcciones}/>
         {estado && <EstadoVista {...estado} className="mt-2 mb-0"/>}
-        <h2 className="mt-4 mb-3">Ítems guardados</h2>
-        {lista.errorLista ? <EstadoVista estado="error" mensaje={lista.errorLista} onReintentar={() => lista.recargar()}/>
-            : lista.cargando ? <EstadoVista estado="cargando" mensaje="Cargando ítems…"/>
-                : !lista.registros.length && <EstadoVista estado="vacio" mensaje="No hay ítems guardados."/>}
-        <div className="item-lista row g-3 row-cols-1 row-cols-lg-2">
-            {lista.registros.map(item => <TarjetaItem key={item.id} {...{item, conocidas, guardando}} onEditar={restablecer}/>)}
-        </div>
-        {lista.hayMas && <Boton className="mt-3" disabled={lista.cargando || guardando} onClick={lista.cargarMas}>Ver más</Boton>}
+        <ListadoCatalogo {...lista} as="div" titulo="Ítems guardados" mensajeCarga="Cargando ítems…"
+            mensajeVacio="No hay ítems guardados." ocupado={guardando} className="item-lista row g-3 row-cols-1 row-cols-lg-2"
+            renderRegistro={item => <TarjetaItem key={item.id} {...{item, conocidas, guardando}} onEditar={restablecer}/>}/>
     </>;
 }

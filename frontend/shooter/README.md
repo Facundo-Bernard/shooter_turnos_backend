@@ -1,6 +1,6 @@
 # Panel de Shooter
 
-El administrador general monta `<shooter-panel>` cuando se abre Shooter. Vite compila su JavaScript y CSS para que FastAPI los sirva desde `app/static/admin/grafo-editor`.
+`/admin` abre directamente el panel de Shooter por Turnos. Vite compila su JavaScript y CSS para que FastAPI los sirva desde `app/static/admin/grafo-editor`. El panel usa la sesión local de Docker o permite ingresar como operador, también por SSO.
 
 | Carpeta | Qué contiene |
 | --- | --- |

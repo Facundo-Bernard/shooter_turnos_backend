@@ -1,27 +1,12 @@
-"""Rate limiting en memoria para las rutas sensibles de la plataforma.
-
-Dos usos sobre el mismo almacén de ventana deslizante:
-- ``RateLimitMiddleware``: cupo por identidad (token o IP) en economía,
-  intentos y narrativo.
-- ``rate_limit(...)``: dependencia por IP y endpoint para el login anti-fuerza
-  bruta, con bypass para administradores autenticados.
-"""
+"""Límite de intentos por IP para el ingreso de operadores."""
 
 import asyncio
-import hashlib
-import logging
 import time
 from typing import Dict, List, Optional, Tuple
 
 from fastapi import HTTPException, Request, status
-from starlette.middleware.base import BaseHTTPMiddleware
-from starlette.responses import JSONResponse, Response
 
-from app.core.config import settings
 from app.core.security import decode_access_token
-
-logger = logging.getLogger("RateLimit")
-
 
 class RateLimiter:
     """Ventana deslizante con reloj inyectable para pruebas deterministas."""
@@ -100,55 +85,3 @@ def rate_limit(max_requests: int = 5, window_seconds: int = 60):
             )
 
     return dependency
-
-
-def _scope_para(path: str) -> Optional[Tuple[str, int]]:
-    if path.startswith("/api/economy"):
-        return "/api/economy", settings.RATE_LIMIT_ECONOMY_PER_MINUTE
-    if path.startswith("/api/games/attempts"):
-        return "/api/games/attempts", settings.RATE_LIMIT_ATTEMPTS_PER_MINUTE
-    if path.startswith("/api/narrative"):
-        return "/api/narrative", settings.RATE_LIMIT_NARRATIVE_PER_MINUTE
-    return None
-
-
-def _clave(request: Request, scope: str) -> str:
-    token = request.headers.get("authorization") or ""
-    if token:
-        identidad = hashlib.sha256(token.encode("utf-8")).hexdigest()[:32]
-    else:
-        identidad = _ip_cliente(request)
-    return f"{scope}:{identidad}"
-
-
-class RateLimitMiddleware(BaseHTTPMiddleware):
-    async def dispatch(self, request: Request, call_next) -> Response:
-        if not settings.RATE_LIMIT_ENABLED or request.method == "OPTIONS":
-            return await call_next(request)
-
-        scope = _scope_para(request.url.path)
-        if scope is None:
-            return await call_next(request)
-        scope_path, limite = scope
-
-        permitido, reintento = await rate_limiter.allow(
-            _clave(request, scope_path),
-            limit=limite,
-            window=settings.RATE_LIMIT_WINDOW_SECONDS,
-        )
-        if not permitido:
-            logger.warning(
-                f"[RATE LIMIT] {request.method} {request.url.path} excedió {limite} solicitudes."
-            )
-            return JSONResponse(
-                status_code=429,
-                headers={"Retry-After": str(reintento)},
-                content={
-                    "success": False,
-                    "detail": "Demasiadas solicitudes. Esperá unos segundos y reintentá.",
-                },
-            )
-
-        response = await call_next(request)
-        response.headers["X-RateLimit-Limit"] = str(limite)
-        return response

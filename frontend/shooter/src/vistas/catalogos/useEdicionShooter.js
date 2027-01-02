@@ -1,5 +1,6 @@
+import {useCarga} from '../../compartido/datos/useCarga';
 import {cargarDefiniciones} from '../../compartido/autoria/cargarDefiniciones';
-import { useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { request } from '../../compartido/datos/api';
 import { cuerpoDefinicion, editarDefinicion, nuevaDefinicion } from '../../compartido/autoria/definicion';
 
@@ -10,40 +11,19 @@ export function solicitar(ruta, { body, method, signal } = {}) {
 }
 
 export function useEdicionShooter({ seccion, cargarCartas }) {
-  const [catalogo, setCatalogo] = useState(null);
-  const [cartas, setCartas] = useState(null);
+  const {datos: catalogo, error: errorCatalogo, recargar: reintentarCatalogo} = useCarga(cargarDefiniciones);
   const [borradores, setBorradores] = useState({});
   const editor = borradores[seccion];
   const setEditor = datos => setBorradores(prev => ({...prev, [seccion]: datos}));
   const [guardando, setGuardando] = useState(false);
-  const [errorCatalogo, setErrorCatalogo] = useState('');
-  const [errorCartas, setErrorCartas] = useState('');
   const [errorGuardado, setErrorGuardado] = useState('');
   const [aviso, setAviso] = useState('');
   const [pagina, setPagina] = useState(0);
-  const [recargaCatalogo, setRecargaCatalogo] = useState(0);
-  const [recargaCartas, setRecargaCartas] = useState(0);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    cargarDefiniciones(controller.signal)
-      .then(datos => { if (!controller.signal.aborted) setCatalogo(datos); })
-      .catch((err) => {
-        if (!controller.signal.aborted) setErrorCatalogo(err.message);
-      });
-    return () => controller.abort();
-  }, [recargaCatalogo]);
-
-  useEffect(() => {
-    if (!cargarCartas) return;
-    const controller = new AbortController();
-    solicitar('/cartas?skip=' + pagina * TAMANO_PAGINA + '&limit=' + (TAMANO_PAGINA + 1), { signal: controller.signal })
-      .then(lista => { if (!controller.signal.aborted) setCartas(lista); })
-      .catch((err) => {
-        if (!controller.signal.aborted) setErrorCartas(err.message);
-      });
-    return () => controller.abort();
-  }, [pagina, recargaCartas, cargarCartas]);
+  const cargarPagina = useCallback(signal => solicitar(
+    `/cartas?skip=${pagina * TAMANO_PAGINA}&limit=${TAMANO_PAGINA + 1}`, {signal}), [pagina]);
+  const {datos: cartas, error: errorCartas, recargar: recargarCartas} = useCarga(cargarPagina, {
+    habilitada: cargarCartas, borrarAlRecargar: true,
+  });
 
   function abrirEditor(carta = null) {
     setErrorGuardado('');
@@ -52,15 +32,8 @@ export function useEdicionShooter({ seccion, cargarCartas }) {
   }
 
   function actualizar(paginaDestino = pagina) {
-    setErrorCartas('');
-    setCartas(null);
-    if (paginaDestino === pagina) setRecargaCartas((anterior) => anterior + 1);
-    else setPagina(paginaDestino);
-  }
-
-  function reintentarCatalogo() {
-    setErrorCatalogo('');
-    setRecargaCatalogo((anterior) => anterior + 1);
+    recargarCartas();
+    setPagina(paginaDestino);
   }
 
   async function guardar(event) {

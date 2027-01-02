@@ -1,3 +1,5 @@
+import {CampoSelector} from '../../compartido/autoria/CamposShooter';
+import {Boton, Casilla, Panel} from '../../compartido/ui/Panel';
 import React, {useEffect, useId, useRef, useState} from 'react';
 import LienzoMapa from './LienzoMapa';
 import {avisoMapa, useBibliotecaMapas, useEditorMapa} from './useMapa';
@@ -58,29 +60,21 @@ function Rango({titulo, valor, min, max, step, formato, ayuda, detalle, disabled
     </div>;
 }
 
-function Opcion({checked, cambiar, className, children}) {
-    return <label className={className}>
-        <input className="form-check-input" type="checkbox" checked={checked} onChange={evento => cambiar(evento.target.checked)}/> {children}
-    </label>;
-}
-
 function Aviso({children}) {
     return <p className="notice estado-vacio alert alert-warning p-2" role="status">{children}</p>;
 }
 
 function Biblioteca({lista, nombre, setNombre, seleccion, seleccionar, mensaje, ocupado, guardar, cargar}) {
-    return <section className="panel library card d-flex flex-row flex-wrap align-items-end gap-2 p-3 mb-3" aria-label="Biblioteca de heatmaps">
+    return <Panel className="panel library d-flex flex-row flex-wrap align-items-end gap-2 mb-3" aria-label="Biblioteca de heatmaps">
         <label>Nombre del heatmap<input className="form-control" value={nombre} onChange={e => setNombre(e.target.value)}
             maxLength="100" placeholder="Ej. Búnker norte"/></label>
-        <button type="button" className="btn btn-primary" disabled={ocupado} onClick={guardar}>Guardar como plantilla</button>
-        <label>Heatmaps guardados<select className="form-select" value={seleccion} disabled={ocupado} onChange={e => seleccionar(e.target.value)}>
-            <option value="">Elegí una plantilla</option>
-            {lista.map(({nombre, lado, id}) => <option key={id} value={id}>{nombre} · {dimensiones(lado)}</option>)}
-        </select></label>
-        <button type="button" className="btn btn-secondary" disabled={ocupado || !seleccion} onClick={() => cargar(false)}>Cargar para editar</button>
-        <button type="button" className="btn btn-primary" disabled={ocupado || !seleccion} onClick={() => cargar(true)}>Generar y jugar</button>
+        <Boton principal disabled={ocupado} onClick={guardar}>Guardar como plantilla</Boton>
+        <CampoSelector titulo="Heatmaps guardados" claseCampo="" value={seleccion} disabled={ocupado} onChange={seleccionar}
+            opciones={[['', 'Elegí una plantilla'], ...lista.map(({nombre, lado, id}) => [id, `${nombre} · ${dimensiones(lado)}`])]}/>
+        <Boton disabled={ocupado || !seleccion} onClick={() => cargar(false)}>Cargar para editar</Boton>
+        <Boton principal disabled={ocupado || !seleccion} onClick={() => cargar(true)}>Generar y jugar</Boton>
         <Aviso>{mensaje}</Aviso>
-    </section>;
+    </Panel>;
 }
 
 function Gris({id, nombre, valor, cambiar, boton}) {
@@ -97,60 +91,60 @@ function Gris({id, nombre, valor, cambiar, boton}) {
     </div>;
 }
 
-function Pintura({estado, herramienta, ajustarHerramienta, zoom, zoomCambiar, exportar, trazando}) {
-    const {editor, historial} = estado;
-    const botonTono = (tono, nombre) => <button type="button" className="btn btn-secondary"
+function Pintura({
+    tamano, probabilidades, generacionAutomatica, puedeDeshacer, puedeRehacer, herramienta, zoom,
+    onCambiarHerramienta, onZoom, onTamano, onProbabilidad, onAutomatico, onDeshacer, onRehacer,
+    onLimpiar, onGenerar, onExportar,
+}) {
+    const botonTono = (tono, nombre) => <Boton
         aria-pressed={herramienta.tono === tono} aria-label={nombre && `Pintar ${nombre}`}
-        onClick={() => ajustarHerramienta('tono', tono)}><i style={{background: tonos[tono]}}/>{nombre ? null : porcentaje(tono)}</button>;
-    return <section className="panel paint card p-3">
-        <h2>Mapa de probabilidad</h2>
+        onClick={() => onCambiarHerramienta('tono', tono)}><i style={{background: tonos[tono]}}/>{nombre ? null : porcentaje(tono)}</Boton>;
+    return <Panel className="panel paint" titulo="Mapa de probabilidad">
         <div className="paint-sliders">
-            <Rango titulo="Tamaño de la grilla" min={8} max={50} valor={editor.size} formato={dimensiones} confirmar={estado.tamano}/>
-            <Rango titulo="Zoom del mapa" min={50} max={150} step={5} valor={zoom} formato={porcentaje} cambiar={zoomCambiar}/>
+            <Rango titulo="Tamaño de la grilla" min={8} max={50} valor={tamano} formato={dimensiones} confirmar={onTamano}/>
+            <Rango titulo="Zoom del mapa" min={50} max={150} step={5} valor={zoom} formato={porcentaje} cambiar={onZoom}/>
         </div>
         <div className="palette">
             {botonTono(0)}
-            {grises.map(([id, nombre]) => <Gris key={id} id={id} nombre={nombre} valor={editor.chance[id]}
-                cambiar={estado.probabilidad} boton={botonTono(id, nombre)}/>)}
+            {grises.map(([id, nombre]) => <Gris key={id} id={id} nombre={nombre} valor={probabilidades[id]}
+                cambiar={onProbabilidad} boton={botonTono(id, nombre)}/>)}
             {botonTono(100)}
         </div>
         <div className="paint-sliders">
             <Rango titulo="Radio" min={0} max={10} valor={herramienta.radio} formato={n => n || 'Punto'}
-                cambiar={valor => ajustarHerramienta('radio', valor)}/>
+                cambiar={valor => onCambiarHerramienta('radio', valor)}/>
             <Rango titulo="Borde gradual" min={0} max={6} valor={herramienta.halo} disabled={herramienta.tono >= 20}
-                cambiar={valor => ajustarHerramienta('halo', valor)}/>
+                cambiar={valor => onCambiarHerramienta('halo', valor)}/>
         </div>
         <div className="tools">
-            <button type="button" className="btn btn-secondary" disabled={!editor.past.length} onClick={() => !trazando() && historial(true)}>Deshacer</button>
-            <button type="button" className="btn btn-secondary" disabled={!editor.future.length} onClick={() => !trazando() && historial(false)}>Rehacer</button>
-            <button type="button" className="btn btn-secondary wide" style={{gridColumn: '1/-1'}} onClick={estado.limpiar}>Limpiar lienzo</button>
+            <Boton disabled={!puedeDeshacer} onClick={onDeshacer}>Deshacer</Boton>
+            <Boton disabled={!puedeRehacer} onClick={onRehacer}>Rehacer</Boton>
+            <Boton className="wide" style={{gridColumn: '1/-1'}} onClick={onLimpiar}>Limpiar lienzo</Boton>
         </div>
         <p className="hint">Hacé clic en el porcentaje para editarlo. El cambio también se aplica a los grises que ya pintaste. Usá el blanco o el botón derecho para borrar.</p>
         <hr/>
-        <Opcion className="d-block mb-3" checked={editor.live} cambiar={estado.live}>Generar al soltar el pincel</Opcion>
-        <button type="button" className="btn btn-primary wide" onClick={() => estado.generar()}>Generar caminos</button>
-        <button type="button" className="btn btn-secondary wide" onClick={exportar}>Exportar PNG</button>
+        <Casilla className="d-block mb-3" marcada={generacionAutomatica} onCambiar={onAutomatico}>Generar al soltar el pincel</Casilla>
+        <Boton principal className="wide" onClick={onGenerar}>Generar caminos</Boton>
+        <Boton className="wide" onClick={onExportar}>Exportar PNG</Boton>
         <p className="hint">Si no hay paso, se prueban hasta 64 sorteos. Los porcentajes se aplican en cada intento. El negro siempre bloquea.</p>
-    </section>;
+    </Panel>;
 }
 
-function Ajustes({editor, parametro, esquinas, generar}) {
-    const detalles = {spread: editor.spreadInfo, turns: editor.turnInfo};
-    return <section className="panel settings card p-3">
-        <h2>Parámetros de generación</h2>
+function Ajustes({valores, detalles, entrada, salida, onParametro, onEsquinas, onSortear}) {
+    return <Panel className="panel settings" titulo="Parámetros de generación">
         <div className="control">
             <div className="control-head d-flex justify-content-between gap-2 mb-1"><strong>Entrada y salida</strong></div>
             <div className="point-buttons d-flex gap-2 my-2">
-                <button type="button" className="btn btn-primary" onClick={() => generar(true)}>Sortear puntos</button>
-                <button type="button" className="btn btn-secondary" onClick={esquinas}>Volver a esquinas</button>
+                <Boton principal onClick={onSortear}>Sortear puntos</Boton>
+                <Boton onClick={onEsquinas}>Volver a esquinas</Boton>
             </div>
-            <Opcion className="hint" checked={editor.parametros.autoPoints} cambiar={valor => parametro('autoPoints', valor)}>Sortear en cada mapa</Opcion>
-            <Opcion className="hint d-block" checked={editor.parametros.relocate} cambiar={valor => parametro('relocate', valor)}>Reubicar puntos si no hay paso</Opcion>
-            <div className="hint" role="status">Verde {punto(editor.entry)} · Rojo {punto(editor.exit)} · Columna, fila</div>
+            <Casilla className="hint" marcada={valores.autoPoints} onCambiar={valor => onParametro('autoPoints', valor)}>Sortear en cada mapa</Casilla>
+            <Casilla className="hint d-block" marcada={valores.relocate} onCambiar={valor => onParametro('relocate', valor)}>Reubicar puntos si no hay paso</Casilla>
+            <div className="hint" role="status">Verde {punto(entrada)} · Rojo {punto(salida)} · Columna, fila</div>
         </div>
         {parametros.map(([id, titulo, min, max, formato, ayuda]) => <Rango key={id} titulo={titulo} min={min} max={max}
-            formato={formato} ayuda={ayuda} detalle={detalles[id]} valor={editor.parametros[id]} confirmar={valor => parametro(id, valor)}/>)}
-    </section>;
+            formato={formato} ayuda={ayuda} detalle={detalles[id]} valor={valores[id]} confirmar={valor => onParametro(id, valor)}/>)}
+    </Panel>;
 }
 
 export default function Mapas({abrirMapa}) {
@@ -159,7 +153,7 @@ export default function Mapas({abrirMapa}) {
     const [herramienta, setHerramienta] = useState({tono: 0, radio: 1, halo: 2});
     const [zoom, setZoom] = useState(100);
     const canvas = useRef(null);
-    const trazo = useRef(null);
+    const trazando = useRef(false);
     const {editor} = estado;
 
     function exportar() {
@@ -169,11 +163,15 @@ export default function Mapas({abrirMapa}) {
         link.click();
     }
 
+    function recorrerHistorial(deshacer) {
+        if (!trazando.current) estado.historial(deshacer);
+    }
+
     function tecla(e) {
         if (e.target.matches('input, textarea, [contenteditable]')) return;
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
             e.preventDefault();
-            if (!trazo.current) estado.historial(!e.shiftKey);
+            recorrerHistorial(!e.shiftKey);
         }
     }
 
@@ -181,17 +179,24 @@ export default function Mapas({abrirMapa}) {
         <p className="subtitle">Pintá un heatmap, guardalo como plantilla y generá distintos mapas jugables a partir de él.</p>
         <Biblioteca {...biblioteca}/>
         <div className="layout">
-            <Pintura estado={estado} herramienta={herramienta} zoom={zoom} zoomCambiar={setZoom} exportar={exportar}
-                trazando={() => Boolean(trazo.current)} ajustarHerramienta={(campo, valor) => setHerramienta(h => ({...h, [campo]: valor}))}/>
-            <Ajustes {...estado}/>
-            <section className="visual-panel card p-3">
+            <Pintura tamano={editor.size} probabilidades={editor.chance} generacionAutomatica={editor.live}
+                puedeDeshacer={editor.past.length > 0} puedeRehacer={editor.future.length > 0}
+                herramienta={herramienta} zoom={zoom} onZoom={setZoom} onExportar={exportar}
+                onCambiarHerramienta={(campo, valor) => setHerramienta(h => ({...h, [campo]: valor}))}
+                onTamano={estado.tamano} onProbabilidad={estado.probabilidad} onAutomatico={estado.live}
+                onDeshacer={() => recorrerHistorial(true)} onRehacer={() => recorrerHistorial(false)}
+                onLimpiar={estado.limpiar} onGenerar={() => estado.generar()}/>
+            <Ajustes valores={editor.parametros} detalles={{spread: editor.spreadInfo, turns: editor.turnInfo}}
+                entrada={editor.entry} salida={editor.exit}
+                onParametro={estado.parametro} onEsquinas={estado.esquinas} onSortear={() => estado.generar(true)}/>
+            <Panel className="visual-panel">
                 <div className="visual-head d-flex justify-content-between align-items-center gap-2 mb-3">
                     <h2>Mapa</h2>
-                    <Opcion checked={editor.show} cambiar={estado.mostrar}>Ver caminos</Opcion>
+                    <Casilla marcada={editor.show} onCambiar={estado.mostrar}>Ver caminos</Casilla>
                     <span className="hint">{dimensiones(editor.size)}</span>
                 </div>
                 <LienzoMapa editor={editor} herramienta={herramienta} zoom={zoom}
-                    onPintar={estado.pintar} onFin={estado.terminarTrazo} referencia={canvas} trazo={trazo}/>
+                    onPintar={estado.pintar} onFin={estado.terminarTrazo} referencia={canvas} onTrazando={activo => { trazando.current = activo; }}/>
                 <Aviso>{avisoMapa(editor)}</Aviso>
                 <div className="legend d-flex flex-wrap justify-content-center gap-2 mt-3">
                     {leyenda.map(([tipo, etiqueta]) => <span key={tipo}><i className="swatch" style={{background: colores[tipo]}}/> {etiqueta}</span>)}
@@ -201,7 +206,7 @@ export default function Mapas({abrirMapa}) {
                         <strong>{editor.stats?.[i] ?? '–'}</strong><small>{etiqueta}</small>
                     </div>)}
                 </div>
-            </section>
+            </Panel>
         </div>
     </div>;
 }

@@ -1,13 +1,12 @@
 import React, {useId, useLayoutEffect, useMemo, useRef, useState} from 'react';
 
+import {Boton} from '../ui/Panel';
 import {conexion, disposicion} from './disposicionGrafo';
 import './grafo.css';
 const tipos = {proceso:'Proceso', decision:'Decisión', evento:'Evento', subgrafo:'Subgrafo', fin:'Fin'};
 
-function centrarEnLienzo(lienzo, id) {
-    if (!lienzo || !id) return;
-    const nodo = [...lienzo.querySelectorAll('[data-node]')].find(elemento => elemento.dataset.node === id);
-    if (!nodo) return;
+function centrarEnLienzo(lienzo, nodo) {
+    if (!lienzo || !nodo) return;
     const area = lienzo.getBoundingClientRect(), tarjeta = nodo.getBoundingClientRect();
     lienzo.scrollTo({
         left: lienzo.scrollLeft + tarjeta.left - area.left - (lienzo.clientWidth - tarjeta.width) / 2,
@@ -15,9 +14,44 @@ function centrarEnLienzo(lienzo, id) {
     });
 }
 
+function NavegacionGrafo({nodos, seleccionado, inicio, activo, onElegir, zoom, onZoom, ampliado, onAmpliar}) {
+    return <div className="ge-navigation d-flex flex-wrap align-items-end gap-2">
+            <label className="ge-jump">Ir a un nodo
+                <select className="form-select" value={seleccionado ?? ''} onChange={e => onElegir(e.target.value)}>
+                    <option value="" disabled>Elegí un nodo</option>
+                    {nodos.map(n => <option key={n.id} value={n.id}>{n.etiqueta} · {n.id}</option>)}
+                </select>
+            </label>
+            <div className="ge-nav-actions d-flex align-items-center gap-2">
+                <Boton onClick={() => onElegir(inicio)}>Inicio</Boton>
+                <Boton disabled={!activo} onClick={() => onElegir(activo)}>Paso actual</Boton>
+            </div>
+            <div className="ge-zoom d-flex align-items-center border rounded-3 overflow-hidden" aria-label="Zoom del grafo">
+                <Boton aria-label="Alejar" disabled={zoom <= .5} onClick={() => onZoom(Math.max(.5, Math.round((zoom - .1) * 10) / 10))}>−</Boton>
+                <Boton aria-label="Restablecer zoom" onClick={() => onZoom(1)}>{Math.round(zoom*100)}%</Boton>
+                <Boton aria-label="Acercar" disabled={zoom >= 1.4} onClick={() => onZoom(Math.min(1.4, Math.round((zoom + .1) * 10) / 10))}>+</Boton>
+            </div>
+            <Boton seleccionado={ampliado} onClick={onAmpliar}>
+                {ampliado ? 'Reducir vista' : 'Ampliar vista'}
+            </Boton>
+        </div>;
+}
+
+function Conexiones({titulo, aristas, nodos, destino, onElegir}) {
+    return <div><small>{titulo}</small><div className="ge-links d-flex flex-wrap gap-2">
+        {aristas.length ? aristas.map(({rama, ...arista}, i) => {
+            const id = arista[destino];
+            return <Boton className="ge-link btn-sm" key={`${id}-${i}`} onClick={() => onElegir(id)}>
+                {rama && <span>{rama} · </span>}{nodos.get(id)?.etiqueta || id}
+            </Boton>;
+        }) : <span className="ge-muted">Sin conexiones</span>}
+    </div></div>;
+}
+
 export default function DiagramaNodos({grafo, seleccionado, onSeleccionar, activo, visitados, centro, etiqueta = 'Diagrama de nodos del shooter'}) {
     const flecha = useId().replace(/[^a-zA-Z0-9_-]/g, '');
     const lienzo = useRef(null);
+    const elementosNodo = useRef(new Map());
     const arrastre = useRef(null);
     const [arrastrando, setArrastrando] = useState(false);
     const [ampliado, setAmpliado] = useState(false);
@@ -32,11 +66,11 @@ export default function DiagramaNodos({grafo, seleccionado, onSeleccionar, activ
     })).sort((a, b) => Number(a.enfocada) - Number(b.enfocada));
 
     useLayoutEffect(() => {
-        centrarEnLienzo(lienzo.current, seleccionado || grafo.inicio);
+        centrarEnLienzo(lienzo.current, elementosNodo.current.get(seleccionado || grafo.inicio));
     }, [seleccionado, grafo.inicio, zoom]);
 
     useLayoutEffect(() => {
-        if (centro) centrarEnLienzo(lienzo.current, centro.id);
+        if (centro) centrarEnLienzo(lienzo.current, elementosNodo.current.get(centro.id));
     }, [centro]);
 
     function iniciarArrastre(evento) {
@@ -78,41 +112,14 @@ export default function DiagramaNodos({grafo, seleccionado, onSeleccionar, activ
     }
 
     function elegir(id) {
-        if (id === seleccionado) centrarEnLienzo(lienzo.current, id);
+        if (id === seleccionado) centrarEnLienzo(lienzo.current, elementosNodo.current.get(id));
         else onSeleccionar(id);
     }
 
-    function enlaces(lista, entrada) {
-        if (!lista.length) return <span className="ge-muted">Sin conexiones</span>;
-        return lista.map((a, i) => {
-            const id = entrada ? a.desde : a.hasta;
-            return <button type="button" className="ge-link btn btn-secondary btn-sm" key={`${id}-${i}`} onClick={() => elegir(id)}>
-                {a.rama && <span>{a.rama} · </span>}{nodos.get(id)?.etiqueta || id}
-            </button>;
-        });
-    }
-
     return <div className="ge-viewer">
-        <div className="ge-navigation d-flex flex-wrap align-items-end gap-2">
-            <label className="ge-jump">Ir a un nodo
-                <select className="form-select" value={actual ? seleccionado : ''} onChange={e => elegir(e.target.value)}>
-                    <option value="" disabled>Elegí un nodo</option>
-                    {grafo.nodos.map(n => <option key={n.id} value={n.id}>{n.etiqueta} · {n.id}</option>)}
-                </select>
-            </label>
-            <div className="ge-nav-actions d-flex align-items-center gap-2">
-                <button className="btn btn-secondary" type="button" onClick={() => elegir(grafo.inicio)}>Inicio</button>
-                <button className="btn btn-secondary" type="button" disabled={!activo || !nodos.has(activo)} onClick={() => elegir(activo)}>Paso actual</button>
-            </div>
-            <div className="ge-zoom d-flex align-items-center border rounded-3 overflow-hidden" aria-label="Zoom del grafo">
-                <button className="btn btn-secondary" type="button" aria-label="Alejar" disabled={zoom <= .5} onClick={() => setZoom(z => Math.max(.5, Math.round((z-.1)*10)/10))}>−</button>
-                <button className="btn btn-secondary" type="button" aria-label="Restablecer zoom" onClick={() => setZoom(1)}>{Math.round(zoom*100)}%</button>
-                <button className="btn btn-secondary" type="button" aria-label="Acercar" disabled={zoom >= 1.4} onClick={() => setZoom(z => Math.min(1.4, Math.round((z+.1)*10)/10))}>+</button>
-            </div>
-            <button className="btn btn-secondary" type="button" aria-pressed={ampliado} onClick={() => setAmpliado(valor => !valor)}>
-                {ampliado ? 'Reducir vista' : 'Ampliar vista'}
-            </button>
-        </div>
+        <NavegacionGrafo nodos={grafo.nodos} seleccionado={actual?.id} inicio={grafo.inicio}
+            activo={nodos.has(activo) ? activo : undefined} onElegir={elegir}
+            zoom={zoom} onZoom={setZoom} ampliado={ampliado} onAmpliar={() => setAmpliado(valor => !valor)}/>
         <div className="ge-legend">
             {Object.entries(tipos).map(([tipo, nombre]) => <span key={tipo} data-type={tipo}>{nombre}</span>)}
             <span className="ge-legend-help">Arrastrá para recorrer el grafo. Seleccioná un nodo para ver sus conexiones.</span>
@@ -140,7 +147,11 @@ export default function DiagramaNodos({grafo, seleccionado, onSeleccionar, activ
                 </svg>
                 {grafo.nodos.map(n => {
                     const p = posiciones.get(n.id);
-                    return <button type="button" key={n.id} data-node={n.id} data-type={n.tipo} aria-pressed={n.id === seleccionado}
+                    return <button type="button" key={n.id} data-node={n.id} data-type={n.tipo}
+                        ref={elemento => {
+                            if (elemento) elementosNodo.current.set(n.id, elemento);
+                            else elementosNodo.current.delete(n.id);
+                        }} aria-pressed={n.id === seleccionado}
                         aria-current={n.id === activo ? 'step' : undefined}
                         className={`btn ge-node ${n.id === activo ? 'ge-active' : ''} ${visitados?.has(n.id) ? 'ge-visited' : ''}`}
                         style={{left:p.x, top:p.y}} onClick={() => elegir(n.id)} title={`${n.etiqueta} · ${n.id}`}>
@@ -152,8 +163,8 @@ export default function DiagramaNodos({grafo, seleccionado, onSeleccionar, activ
         </div>
         {actual && <div className="ge-connections" aria-live="polite">
             <div className="ge-selection"><small>Nodo seleccionado</small><strong>{actual.etiqueta}</strong><span>{actual.id}</span></div>
-            <div><small>Entradas</small><div className="ge-links d-flex flex-wrap gap-2">{enlaces(entrantes, true)}</div></div>
-            <div><small>Salidas</small><div className="ge-links d-flex flex-wrap gap-2">{enlaces(salientes, false)}</div></div>
+            <Conexiones titulo="Entradas" aristas={entrantes} nodos={nodos} destino="desde" onElegir={elegir}/>
+            <Conexiones titulo="Salidas" aristas={salientes} nodos={nodos} destino="hasta" onElegir={elegir}/>
         </div>}
     </div>;
 }

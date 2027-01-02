@@ -1,3 +1,4 @@
+import {Panel} from '../../compartido/ui/Panel';
 import React, {useCallback, useEffect, useLayoutEffect, useRef, useState} from 'react';
 import {request} from '../../compartido/datos/api.js';
 import {dibujarRecorrido} from './mapasDibujo';
@@ -96,15 +97,14 @@ export default function Exploracion({id, href, volver}) {
         <a className="btn btn-secondary" href={href} onClick={volver}>Volver a Mapas</a>
         <div className="shooter-exploracion d-grid gap-3 align-items-start mt-3">
             <canvas ref={canvas} aria-label="Mapa de la instancia jugable"/>
-            <section className="card p-3">
-                <h2>{mapa?.nombre ?? 'Recorrido'}</h2>
+            <Panel titulo={mapa?.nombre ?? 'Recorrido'}>
                 <p role="status">{mensaje || estadoPosicion(mapa)}</p>
                 <div className="shooter-direcciones d-grid">
                     {direcciones.map(([tecla, label, flecha, dx, dy]) => <button type="button" className="btn btn-secondary"
                         key={tecla} aria-label={label} disabled={ocupado || destino(mapa, dx, dy) === null} onClick={() => mover(dx, dy)}>{flecha}</button>)}
                 </div>
                 <p>Usá las flechas para llegar a la salida roja. La entrada es verde y tu posición es amarilla.</p>
-            </section>
+            </Panel>
         </div>
     </section>;
 }

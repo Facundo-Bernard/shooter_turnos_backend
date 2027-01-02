@@ -33,21 +33,10 @@ export default function SelectorMano({
             <div className="mesa-hand mesa-oferta" role="list" aria-label="Cartas para elegir">
                 {cartas.map(carta => {
                     const marcada = seleccion.has(carta.instancia);
-                    return (
-                        <div key={carta.instancia} role="listitem">
-                            <button
-                                type="button"
-                                className="mesa-card btn btn-secondary"
-                                style={{ touchAction: 'pan-x pan-y' }}
-                                aria-pressed={marcada}
-                                disabled={ocupado || (!marcada && seleccion.size >= cantidad)}
-                                onClick={() => alternar(carta.instancia)}
-                            >
-                                <FichaCarta carta={carta} enBoton mostrarArte mostrarRareza/>
-                                {marcada ? <em aria-hidden="true">Elegida</em> : null}
-                            </button>
-                        </div>
-                    );
+                    return <FichaCarta key={carta.instancia} carta={carta} formato="oferta"
+                        aria-pressed={marcada} indicacion={marcada && 'Elegida'}
+                        disabled={ocupado || (!marcada && seleccion.size >= cantidad)}
+                        onClick={() => alternar(carta.instancia)}/>;
                 })}
             </div>
             {onConfirmar && <button

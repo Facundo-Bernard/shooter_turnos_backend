@@ -1,6 +1,7 @@
+import {CampoSelector} from '../../compartido/autoria/CamposShooter';
 import React, {useState} from 'react';
 import {request} from '../../compartido/datos/api';
-import {Boton} from '../../compartido/ui/Panel';
+import {Boton, PanelDesplegable} from '../../compartido/ui/Panel';
 import {cargarPaginas} from '../../compartido/datos/catalogo';
 import {evitarEnvioConEnter, limiteMazo, minimoMazo, omitirReferencias} from '../../compartido/autoria/edicion';
 import {useListaEditable} from '../../compartido/autoria/useListaEditable';
@@ -50,15 +51,11 @@ export default function PresetsMazo({mazo, cambiar, ocupado, idsCatalogo, childr
             <p role="status">{mensaje}</p>
         </div>
         {children}
-        <details className="presets-mazo border rounded p-3">
-            <summary className="fw-bold">Plantillas de mazo</summary>
+        <PanelDesplegable className="presets-mazo border rounded p-3" titulo="Plantillas de mazo" resumenClase="fw-bold">
             <div className="presets-mazo-contenido d-flex flex-column gap-2 mt-2 small">
-                <label className="d-grid gap-1">Plantilla guardada
-                    <select className="form-select" value={seleccion} disabled={bloqueado || !presets.length} onChange={e => setSeleccion(e.target.value)}>
-                        <option value="">Elegí una plantilla</option>
-                        {presets.map(preset => <option key={preset.id} value={preset.id}>{preset.nombre} ({preset.cartas.length} cartas)</option>)}
-                    </select>
-                </label>
+                <CampoSelector titulo="Plantilla guardada" claseCampo="d-grid gap-1" value={seleccion}
+                    disabled={bloqueado || !presets.length} onChange={setSeleccion}
+                    opciones={[['', 'Elegí una plantilla'], ...presets.map(p => [p.id, `${p.nombre} (${p.cartas.length} cartas)`])]}/>
                 <div className="presets-mazo-acciones d-flex flex-wrap gap-2">
                     <Boton disabled={bloqueado || !elegido} onClick={() => {
                         const {vigentes, omitidas} = omitirReferencias(elegido.cartas, idsCatalogo);
@@ -72,6 +69,6 @@ export default function PresetsMazo({mazo, cambiar, ocupado, idsCatalogo, childr
                 {errorCarga && <p className="alert alert-danger mb-0" role="alert">{errorCarga}</p>}
                 {!cargando && !errorCarga && presets.length === 0 && <p>No hay plantillas guardadas todavía.</p>}
             </div>
-        </details>
+        </PanelDesplegable>
     </>;
 }

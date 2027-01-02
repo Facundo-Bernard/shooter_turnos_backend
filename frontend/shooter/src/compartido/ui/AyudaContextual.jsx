@@ -23,7 +23,7 @@ export function useAyudaContextual() {
     return {activo, abrir, cerrar, cancelarCierre, programarCierre};
 }
 
-export function Tooltip({ancla, id, color, alEntrar, alSalir, cerrar, children}) {
+export function Tooltip({ancla, id, color, alEntrar, alSalir, cerrar, className = '', children}) {
     const flotante = useRef(null);
     useLayoutEffect(() => {
         function ubicar() {
@@ -56,14 +56,14 @@ export function Tooltip({ancla, id, color, alEntrar, alSalir, cerrar, children})
         };
     }, [ancla, cerrar]);
     return createPortal(
-        <div className="glosario-flotante shooter-tooltip" role="tooltip" id={id} ref={flotante}
+        <div className={`glosario-flotante shooter-tooltip ${className}`.trim()} role="tooltip" id={id} ref={flotante}
             style={{'--tooltip-color': color}} onPointerEnter={alEntrar} onPointerLeave={alSalir}>
             {children}
         </div>, document.body,
     );
 }
 
-export function AyudaContextual({titulo, descripcion, children}) {
+export function AyudaContextual({titulo, descripcion, contenido, claseFlotante, children}) {
     const id = useId();
     const {activo, abrir, cerrar, cancelarCierre, programarCierre} = useAyudaContextual();
     const disparador = {
@@ -80,8 +80,8 @@ export function AyudaContextual({titulo, descripcion, children}) {
     };
     const ayuda = <>
         <span id={id} hidden>{descripcion}</span>
-        {activo && <Tooltip ancla={activo.ancla} cerrar={cerrar} alEntrar={cancelarCierre} alSalir={programarCierre}>
-            {titulo && <strong>{titulo}</strong>}<span>{descripcion}</span>
+        {activo && <Tooltip ancla={activo.ancla} cerrar={cerrar} alEntrar={cancelarCierre} alSalir={programarCierre} className={claseFlotante}>
+            {contenido ?? <>{titulo && <strong>{titulo}</strong>}<span>{descripcion}</span></>}
         </Tooltip>}
     </>;
     return children(disparador, ayuda);

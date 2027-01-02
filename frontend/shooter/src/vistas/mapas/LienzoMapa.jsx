@@ -2,8 +2,9 @@ import React, {useLayoutEffect, useRef} from 'react';
 import {dibujarHeatmap} from './mapasDibujo.js';
 import {pintar} from './mapasModelo.js';
 
-export default function LienzoMapa({editor, herramienta, zoom, onPintar, onFin, referencia, trazo}) {
+export default function LienzoMapa({editor, herramienta, zoom, onPintar, onFin, referencia, onTrazando}) {
     const cursor = useRef(null);
+    const trazo = useRef(null);
     const {size} = editor;
 
     useLayoutEffect(() => dibujarHeatmap(referencia.current, editor, editor.show && Boolean(editor.stats)), [editor, referencia]);
@@ -30,6 +31,7 @@ export default function LienzoMapa({editor, herramienta, zoom, onPintar, onFin, 
         evento.currentTarget.setPointerCapture(evento.pointerId);
         trazo.current = {id: evento.pointerId, before: editor.mask, mask: editor.mask,
             tono: evento.button === 2 ? 100 : herramienta.tono};
+        onTrazando(true);
         mover(evento);
     }
 
@@ -37,6 +39,7 @@ export default function LienzoMapa({editor, herramienta, zoom, onPintar, onFin, 
         if (trazo.current?.id === evento.pointerId) {
             onFin(trazo.current.before);
             trazo.current = null;
+            onTrazando(false);
         }
         ocultarCursor();
     }

@@ -7,7 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from app.core.database import get_database
 from app.core.dependencies import get_current_admin
-from app.features.narrative.admin.image_service import procesar_y_guardar_imagen_narrativa
+from .imagenes_armas import guardar_imagen_arma
 
 router = APIRouter(prefix="/api/admin/shooter/armas", tags=["Shooter por turnos - Administración"],
                    dependencies=[Depends(get_current_admin)])
@@ -39,8 +39,7 @@ def resultado(doc):
 
 @router.post("/upload-imagen")
 async def subir_imagen(file: UploadFile = File(...)):
-    # Mismo procesamiento WebP y almacenamiento que Kings Court.
-    return await procesar_y_guardar_imagen_narrativa(file=file, categoria="armas")
+    return await guardar_imagen_arma(file)
 
 
 @router.get("", response_model=list[ArmaResultado])

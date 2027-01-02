@@ -5,8 +5,7 @@ import {defineConfig} from 'vite';
 
 const scope = ':where(.shooter-bootstrap)';
 const source = fileURLToPath(new URL('./src/', import.meta.url));
-const pages = ['admin/test-narrativo.html', 'demo-narrativo.html', 'admin/narrativo-presentacion.js']
-  .map(path => fileURLToPath(new URL(`../../app/static/${path}`, import.meta.url)));
+const page = fileURLToPath(new URL('../../app/static/admin/index.html', import.meta.url));
 
 const scopedBootstrap = {
   postcssPlugin: 'scoped-bootstrap',
@@ -15,7 +14,7 @@ const scopedBootstrap = {
     const scripts = readdirSync(source, {recursive: true})
       .filter(path => /(?<!\.test)\.jsx?$/.test(path))
       .map(path => resolve(source, path));
-    const files = [...scripts, ...pages];
+    const files = [...scripts, page];
     const tokens = new Set(files.flatMap(file => readFileSync(file, 'utf8').match(/[\w-]+/g) ?? []));
     for (const file of files) result.messages.push({type: 'dependency', plugin: 'scoped-bootstrap', file});
 

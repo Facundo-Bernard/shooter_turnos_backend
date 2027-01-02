@@ -5,7 +5,6 @@ import React, {useId, useMemo} from 'react';
 import SelectorMano from './SelectorMano';
 import HistorialMesa from './HistorialMesa';
 import ManoMesa from './ManoMesa';
-import DescripcionGlosario from '../../../compartido/glosario/DescripcionGlosario';
 import {descargarHistorial} from '../historialSimulacion';
 import './mesa.css';
 
@@ -30,19 +29,6 @@ export function SelectorModoJuego({modo, ocupado, onCambiar}) {
             </label>)}
         </fieldset>
     </PanelDesplegable>;
-}
-
-function RecompensaItems({items, ocupado, onElegir}) {
-    return <section className="mesa-recompensa" aria-label="Recompensa de la mano">
-        <h3>Elegí un ítem para el jugador 1</h3>
-        <div className="mesa-oferta-items">{items.map(item => <button key={item.id} type="button"
-            className="btn btn-secondary mesa-card mesa-item" disabled={ocupado} onClick={() => onElegir(item.id)}>
-            {item.imagen && <img src={item.imagen} alt="" referrerPolicy="no-referrer"/>}
-            {item.rareza && <small>{item.rareza}</small>}
-            <strong>{item.nombre}</strong>
-            {item.descripcion && <DescripcionGlosario texto={item.descripcion} enBoton/>}
-        </button>)}</div>
-    </section>;
 }
 
 export default function Mesa({completa, activa, sesion, onIniciar, onExplorarTurno}) {
@@ -97,7 +83,11 @@ export default function Mesa({completa, activa, sesion, onIniciar, onExplorarTur
         {motivoCierre && <p className="ge-hint">{motivoCierre}</p>}
         {ambosPasaron && <p role="status">Ambos pasaron y conservaron sus cartas. {ultimo.motivoEnemigo}</p>}
         {esperando && <p className="ge-hint">{automatico?'Elegí tu carta. El rival juega automáticamente.':'Elegí una carta por jugador.'} Podés arrastrarla, hacer clic o usar el teclado.</p>}
-        {premiando && <RecompensaItems items={resultado.oferta_items} ocupado={ocupado} onElegir={confirmarItem}/>}
+        {premiando && <section className="mesa-recompensa" aria-label="Recompensa de la mano">
+            <h3>Elegí un ítem para el jugador 1</h3>
+            <div className="mesa-oferta-items">{resultado.oferta_items.map(item =>
+                <FichaCarta key={item.id} carta={item} formato="recompensa" disabled={ocupado} onClick={() => confirmarItem(item.id)}/>)}</div>
+        </section>}
         {repartiendo && <div className="mesa-reparto" key={resultado.numero_mano}>
             {resultado.mano_anterior_bloqueada && <p role="status">Ninguno tenía jugadas válidas. Se descartaron las manos y se repartieron otras cartas.</p>}
             {automatico && <p className="ge-hint">El jugador 2 arma su mano automáticamente.</p>}
@@ -117,6 +107,7 @@ export default function Mesa({completa, activa, sesion, onIniciar, onExplorarTur
                 onTurno={setTurnoExplorado} onExplorar={onExplorarTurno} personalidad={resultado.personalidad_enemigo}/>
 
         </>}
-        {arrastre&&<div className="mesa-drag" style={{left:arrastre.x+12,top:arrastre.y+12}} aria-hidden="true"><FichaCarta carta={arrastre.carta} enBoton/></div>}
+        {arrastre && <FichaCarta carta={arrastre.carta} formato="arrastre"
+            style={{left: arrastre.x + 12, top: arrastre.y + 12}} aria-hidden="true"/>}
     </section>;
 }

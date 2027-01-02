@@ -1,6 +1,6 @@
 import React from 'react';
-import { Boton, ControlesOrden, Panel } from '../../compartido/ui/Panel';
-import { Campo, CampoParametro, EditorCondicion, Entrada, Selector } from '../../compartido/autoria/CamposShooter';
+import { Boton, Casilla, ControlesOrden, Panel } from '../../compartido/ui/Panel';
+import { Campo, CampoParametro, CampoSelector, EditorCondicion, Entrada, Selector } from '../../compartido/autoria/CamposShooter';
 import { conClave, habilitado, inicializarParametros, nuevaAccion, nuevaCondicion, requerido } from '../../compartido/autoria/definicion';
 import { moverEn, quitarEn, reemplazarEn } from '../../compartido/autoria/edicion';
 
@@ -22,18 +22,12 @@ function EditorAccion({ accion, catalogo, onChange }) {
   return (
     <div className="d-flex flex-column gap-3">
       <div className="row g-3 row-cols-1 row-cols-md-3">
-        <Campo titulo="Acción">
-          <Selector value={accion.accion_id} opciones={catalogo.acciones.map(({ id, etiqueta: label }) => ({ value: id, label }))}
+        <CampoSelector titulo="Acción" value={accion.accion_id} opciones={catalogo.acciones.map(({ id, etiqueta: label }) => ({ value: id, label }))}
             onChange={cambiarAccion} />
-        </Campo>
-        <Campo titulo="Disparador">
-          <Selector value={accion.disparador} opciones={catalogo.momentos.map(({ id, etiqueta }) => ({ value: id, label: etiqueta }))}
+        <CampoSelector titulo="Disparador" value={accion.disparador} opciones={catalogo.momentos.map(({ id, etiqueta }) => ({ value: id, label: etiqueta }))}
             onChange={(disparador) => onChange({ ...accion, disparador })} />
-        </Campo>
-        <Campo titulo="Duración">
-          <Selector value={accion.duracion} opciones={catalogo.duraciones}
+        <CampoSelector titulo="Duración" value={accion.duracion} opciones={catalogo.duraciones}
             onChange={(duracion) => onChange({ ...accion, duracion, turnos: duracion === 'n_turnos' ? 1 : null })} />
-        </Campo>
         {accion.duracion === 'n_turnos' && (
           <Campo titulo="Cantidad de turnos">
             <Entrada type="number" min={1} max={1000} required value={accion.turnos}
@@ -57,15 +51,10 @@ function EditorAccion({ accion, catalogo, onChange }) {
         ))}
       </div>
       <div className="d-flex flex-wrap gap-3">
-        <label className="form-check small">
-          <input className="form-check-input" type="checkbox" checked={accion.recurrente} onChange={(event) => onChange({ ...accion, recurrente: event.target.checked })} />
-          Repetir mientras dure
-        </label>
-        <label className="form-check small">
-          <input className="form-check-input" type="checkbox" checked={Boolean(accion.condicion)}
-            onChange={(event) => onChange({ ...accion, condicion: event.target.checked ? nuevaCondicion(catalogo) : null })} />
-          Agregar condición
-        </label>
+        <Casilla className="form-check small" marcada={accion.recurrente}
+          onCambiar={recurrente => onChange({...accion, recurrente})}>Repetir mientras dure</Casilla>
+        <Casilla className="form-check small" marcada={Boolean(accion.condicion)}
+          onCambiar={activa => onChange({...accion, condicion: activa ? nuevaCondicion(catalogo) : null})}>Agregar condición</Casilla>
       </div>
       {accion.condicion && (
         <EditorCondicion condicion={accion.condicion} catalogo={catalogo}
@@ -94,22 +83,16 @@ export default function EditorCarta({ carta, catalogo, onChange, onSubmit, onCan
             <Entrada required maxLength={160} value={carta.nombre} onChange={(event) => cambiarCampo('nombre', event.target.value)} />
           </Campo>
           {efecto ? (
-            <Campo titulo="Tipo">
-              <Selector opciones={['efecto', 'pasiva']} value={carta.tipo} onChange={(tipo) => cambiarCampo('tipo', tipo)} />
-            </Campo>
+            <CampoSelector titulo="Tipo" opciones={['efecto', 'pasiva']} value={carta.tipo} onChange={(tipo) => cambiarCampo('tipo', tipo)} />
           ) : <>
-          <Campo titulo="Categoría">
-            <Selector opciones={catalogo.categorias} value={carta.categoria}
+          <CampoSelector titulo="Categoría" opciones={catalogo.categorias} value={carta.categoria}
               onChange={(categoria) => cambiarCampo('categoria', categoria)} />
-          </Campo>
           <Campo titulo="Grupo de arma (opcional)">
             <Entrada maxLength={160} value={carta.grupo_arma ?? ''}
               onChange={(event) => cambiarCampo('grupo_arma', event.target.value || null)} />
           </Campo>
-          <Campo titulo="Rareza (opcional)">
-            <Selector optional opciones={[1, 2, 3, 4].map(value => ({ value, label: '★'.repeat(value) }))}
+          <CampoSelector titulo="Rareza (opcional)" optional opciones={[1, 2, 3, 4].map(value => ({ value, label: '★'.repeat(value) }))}
               value={carta.rareza} onChange={valor => cambiarCampo('rareza', valor ? Number(valor) : null)} />
-          </Campo>
           </>}
           <Campo titulo={efecto ? 'Imagen pequeña (URL o ruta)' : 'Arte (URL o ruta)'}>
             <Entrada maxLength={2048} value={efecto ? carta.imagen : carta.arte} onChange={(event) => cambiarCampo(efecto ? 'imagen' : 'arte', event.target.value)} />

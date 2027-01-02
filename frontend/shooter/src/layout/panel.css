@@ -34,6 +34,11 @@
 .shooter-bootstrap .form-range::-webkit-slider-thumb { background-color: #ecd098; }
 .shooter-bootstrap .form-range::-moz-range-thumb { background-color: #ecd098; }
 
+.shooter-admin {
+    margin: 0;
+    background: #151e2b;
+}
+
 shooter-panel {
     --bg: var(--bs-body-bg);
     --panel: var(--bs-tertiary-bg);
@@ -44,8 +49,16 @@ shooter-panel {
     --border: var(--bs-border-color);
     display: block;
     min-width: 0;
+    min-height: 100vh;
+    background: var(--bg);
     color: var(--text);
+    font-family: var(--bs-body-font-family);
 }
+
+.shooter-admin *, .shooter-admin *::before, .shooter-admin *::after { box-sizing: border-box; }
+.shooter-admin-bar { background: var(--panel); border-bottom: 1px solid var(--border); }
+.shooter-admin-main { max-width: 100rem; }
+.shooter-acceso { max-width: 28rem; }
 
 .shooter-page-title { font-size: 24px; font-weight: 800; line-height: 1.25; }
 .shooter-tabs {
@@ -56,7 +69,7 @@ shooter-panel {
     font-weight: 700;
 }
 .shooter-tabs .nav-link { border: 1px solid var(--border); }
-shooter-panel :is(.perfiles-guardados, .personalidad-acciones, .sim-modes, .ge-navigation) .btn[aria-pressed=true] {
+.shooter-bootstrap .shooter-toggle[aria-pressed=true] {
     color: var(--accent);
     border-color: var(--accent);
     background: var(--panel2);

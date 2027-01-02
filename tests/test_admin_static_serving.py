@@ -23,7 +23,8 @@ async def test_admin_entry_sirve_el_index_y_conserva_query():
 
     assert response.status_code == 200
     assert response.headers["content-type"].startswith("text/html")
-    assert 'id="root"' in response.text
+    assert "<shooter-panel></shooter-panel>" in response.text
+    assert "/admin/assets/" not in response.text
 
 
 @pytest.mark.asyncio
@@ -32,15 +33,15 @@ async def test_admin_deep_link_cae_al_index():
         response = await client.get("/admin/login")
 
     assert response.status_code == 200
-    assert 'id="root"' in response.text
+    assert "<shooter-panel></shooter-panel>" in response.text
 
 
 @pytest.mark.asyncio
 async def test_admin_sirve_assets_compilados():
-    asset = next((ADMIN_DIR / "assets").glob("*.js"))
+    asset = ADMIN_DIR / "grafo-editor" / "editor.js"
 
     async with _client() as client:
-        response = await client.get(f"/admin/assets/{asset.name}")
+        response = await client.get(f"/admin/grafo-editor/{asset.name}")
 
     assert response.status_code == 200
     assert "javascript" in response.headers["content-type"]
@@ -49,33 +50,39 @@ async def test_admin_sirve_assets_compilados():
 @pytest.mark.asyncio
 async def test_admin_asset_faltante_es_404_y_no_index():
     async with _client() as client:
-        response = await client.get("/admin/assets/no-existe.js")
+        response = await client.get("/admin/grafo-editor/no-existe.js")
 
     assert response.status_code == 404
 
 
 @pytest.mark.asyncio
-async def test_admin_conserva_test_narrativo():
+@pytest.mark.parametrize("ruta", [
+    "/admin/test-narrativo.html",
+    "/admin/assets/index-C8W0HO4S.js",
+    "/admin/economia",
+    "/demo-narrativo",
+    "/assets/narrative/characters/default.webp",
+    "/api/narrative/v2",
+    "/api/economy/me",
+    "/api/challenges/today",
+    "/api/games/attempts",
+    "/api/subscriptions/plans",
+    "/usuario",
+])
+async def test_no_se_sirven_los_apartados_retirados(ruta):
     async with _client() as client:
-        response = await client.get("/admin/test-narrativo.html")
+        response = await client.get(ruta)
 
-    assert response.status_code == 200
-    assert response.headers["content-type"].startswith("text/html")
+    assert response.status_code == 404
+
 
 @pytest.mark.asyncio
-async def test_narrative_asset_aliases_sirven_archivos_en_espanol_e_ingles():
+@pytest.mark.parametrize("ruta", ["/api/auth/register", "/api/auth/ingresar-codigo", "/api/auth/guest-credential"])
+async def test_no_se_aceptan_altas_o_accesos_de_alumnos(ruta):
     async with _client() as client:
-        for path in [
-            "/assets/narrative/characters/default.webp",
-            "/assets/narrative/personajes/default.webp",
-            "/assets/narrative/conversations/default.webp",
-            "/assets/narrative/conversaciones/default.webp",
-            "/assets/narrative/events/default.webp",
-            "/assets/narrative/eventos/default.webp",
-        ]:
-            res = await client.get(path)
-            assert res.status_code == 200, f"Fallo al servir {path}: {res.status_code}"
-            assert res.headers["content-type"].startswith("image/")
+        response = await client.post(ruta, json={})
+
+    assert response.status_code == 404
 
 
 @pytest.mark.asyncio
@@ -83,7 +90,7 @@ async def test_pestanas_del_shooter_sirven_el_mismo_panel():
     async with _client() as client:
         panel = await client.get("/admin/juegos?seccion=shooter&tab=variables")
         assert panel.status_code == 200
-        assert 'id="root"' in panel.text
+        assert "<shooter-panel></shooter-panel>" in panel.text
         assert "/admin/grafo-editor/editor.js" in panel.text
         for anterior, destino in (
             ("armas.html", "armas"),

@@ -48,14 +48,10 @@ export default function PanelShooter() {
         {catalogoActivo && <Vista id="catalogos" visible={vista === 'catalogos'}>
             <Catalogos seccion={catalogoActivo} cargarCartas={visitadas.has('cartas')}/>
         </Vista>}
-        {visitadas.has('armas') && <Vista id="armas" className="shooter-weapons" visible={vista === 'armas'}>
-            <Armas/>
-        </Vista>}
+        {[['armas', Armas], ['items', Items]].map(([id, Catalogo]) => visitadas.has(id) &&
+            <Vista key={id} id={id} className="shooter-weapons" visible={vista === id}><Catalogo/></Vista>)}
         {visitadas.has('jugadores') && <Vista id="jugadores" visible={vista === 'jugadores'}>
             <Jugadores onGuardado={() => setRevisionPerfiles(revision => revision + 1)}/>
-        </Vista>}
-        {visitadas.has('items') && <Vista id="items" className="shooter-weapons" visible={vista === 'items'}>
-            <Items/>
         </Vista>}
         {visitadas.has('mapas') && <Vista id="mapas" className="shooter-maps" visible={vista === 'mapas' && !ruta.mapa}>
             <Mapas abrirMapa={id => navegar('mapas', id)}/>

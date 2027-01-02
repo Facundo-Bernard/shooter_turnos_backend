@@ -1,99 +1,92 @@
+from unittest.mock import AsyncMock
+
 import pytest
+from fastapi.testclient import TestClient
+
+from app.core.config import settings
+from app.core.rate_limit import rate_limiter
 from app.core.security import create_access_token
+from app.main import app
+from docker_local.server import app as app_local, puerto
 
-pytestmark = pytest.mark.asyncio
+
+@pytest.fixture
+def operador(monkeypatch):
+    user = {"id": 900001, "name": "Operador de prueba", "email": "admin@example.com",
+            "tipo_usuario": 2, "activo": True}
+    store = {"usuarios": type("Usuarios", (), {"find_one": AsyncMock(return_value=user)})()}
+    monkeypatch.setattr("app.core.dependencies.get_database", lambda: store)
+    return user
 
 
-async def test_auth_via_cookie_and_logout(client, seeded_user):
-    # 1. Sin token ni cookie -> 200 en modo invitado sin emitir 401 en consola
-    res = await client.get("/api/auth/session")
-    assert res.status_code == 200
-    assert res.json() == {
-        "success": True,
-        "authenticated": False,
-        "user": None,
-        "racha": 0,
-        "racha_ultima_fecha": None,
-        "racha_hoy_ingresada": False,
-    }
+def test_acceso_por_password_y_cierre_de_sesion(monkeypatch, operador):
+    token = create_access_token(operador)
+    remote = AsyncMock(return_value={
+        "token": token, "user": {**operador, "tipoUsuario": 2},
+    })
+    sync = AsyncMock(return_value=operador)
+    monkeypatch.setattr("app.features.auth.service._post_auth", remote)
+    monkeypatch.setattr("app.features.auth.service.sync_local_user_from_auth_service", sync)
+    rate_limiter.reset()
+    client = TestClient(app, base_url="https://testserver")
+    catalogo = "/api/admin/shooter/catalogo"
+    assert client.get(catalogo).status_code == 401
 
-    # 2. Con cookie HttpOnly 'access_token'
-    user = await seeded_user(tipo_usuario=2, name="Operador Test")
-    token = create_access_token(
-        {"id": user["id"], "tipo_usuario": 2, "name": "Operador Test", "email": user["email"]}
+    credenciales = {"email": operador["email"], "password": "clave-de-prueba"}
+    login = client.post("/api/auth/login-sistemas", json=credenciales)
+    assert login.status_code == 200
+    remote.assert_awaited_once_with(
+        "/auth/login", {**credenciales, "servicio": settings.SERVICE_KEY},
+        default_error="Credenciales incorrectas",
     )
-    client.cookies.set("access_token", token)
-    res = await client.get("/api/auth/session")
-    assert res.status_code == 200
-    data = res.json()
-    assert data["authenticated"] is True
-    assert data["user"]["name"] == "Operador Test"
+    sync.assert_awaited_once()
+    assert "httponly" in login.headers["set-cookie"].lower()
+    assert "secure" in login.headers["set-cookie"].lower()
+    assert client.get(catalogo).status_code == 200
+    sesion = client.get("/api/auth/session").json()
+    assert sesion["authenticated"] is True
+    assert sesion["user"]["id"] == operador["id"]
+    assert "codigoAcceso" not in sesion["user"]
 
-    # 3. Logout -> Borra cookie de sesión
-    res_logout = await client.post("/api/auth/logout")
-    assert res_logout.status_code == 200
-    # Verificar que la cookie fue eliminada o expirada
-    cookie_header = res_logout.headers.get("set-cookie", "")
-    assert "access_token" in cookie_header
-    assert "max-age=0" in cookie_header.lower() or "expires=" in cookie_header.lower()
-
-async def test_verificar_token_sets_httponly_cookie(client, monkeypatch, seeded_user):
-    user = await seeded_user(tipo_usuario=1, name="Alumno Token")
-    jwt_emitido = create_access_token(
-        {"id": user["id"], "tipo_usuario": 1, "name": "Alumno Token", "email": user["email"]}
-    )
-
-    async def fake_verificar(req):
-        return {
-            "success": True,
-            "valid": True,
-            "token": jwt_emitido,
-            "message": "Token verificado con éxito",
-            "user": {"id": user["id"], "name": "Alumno Token", "email": user["email"], "tipoUsuario": 1},
-        }
-
-    monkeypatch.setattr("app.features.auth.router.verificar_token", fake_verificar)
-
-    res = await client.post("/api/auth/verificar-token", json={"token": "token-externo"})
-    assert res.status_code == 200
-    cookie_header = res.headers.get("set-cookie", "")
-    assert "access_token=" in cookie_header
-    assert "httponly" in cookie_header.lower()
+    logout = client.post("/api/auth/logout")
+    assert logout.status_code == 200
+    assert client.get(catalogo).status_code == 401
+    assert client.get(catalogo, headers={"Authorization": f"Bearer {token}"}).status_code == 200
+    operador["tipo_usuario"] = 1
+    assert client.get(catalogo, headers={"Authorization": f"Bearer {token}"}).status_code == 403
 
 
-async def test_session_clears_invalid_cookie_without_401(client):
-    client.cookies.set("access_token", "token-invalido-o-expirado")
+def test_acceso_y_retorno_sso(monkeypatch, operador):
+    token = create_access_token(operador)
 
-    res = await client.get("/api/auth/session")
-    assert res.status_code == 200
-    data = res.json()
-    assert data["authenticated"] is False
-    assert data["user"] is None
-    assert data["racha"] == 0
+    async def autenticador(endpoint, payload, **kwargs):
+        if endpoint == "/auth/sso/consume-ticket":
+            assert payload == {"ticket": "ticket-entrada", "servicio": settings.SERVICE_KEY}
+            return {"token": token, "user": operador}
+        assert endpoint == "/auth/sso/create-ticket"
+        assert payload == {"servicio": "autenticador"}
+        assert kwargs["headers"] == {"Authorization": f"Bearer {token}"}
+        return {"success": True, "ticket": "ticket-retorno", "servicio": "autenticador"}
 
-    cookie_header = res.headers.get("set-cookie", "")
-    assert "access_token" in cookie_header
-    assert "max-age=0" in cookie_header.lower() or "expires=" in cookie_header.lower()
+    monkeypatch.setattr("app.features.sso.service.post_to_auth_service", autenticador)
+    monkeypatch.setattr("app.features.sso.service.sync_local_user_from_auth_service", AsyncMock(return_value=operador))
+    client = TestClient(app)
+    entrada = client.post("/api/auth/sso/canjear-ticket", json={"ticket": "ticket-entrada"})
+    assert entrada.status_code == 200
+    assert "httponly" in entrada.headers["set-cookie"].lower()
+    assert client.get("/api/admin/shooter/catalogo").status_code == 200
+    assert client.post("/api/auth/sso/crear-ticket-retorno", json={}).json()["ticket"] == "ticket-retorno"
 
-    # Los endpoints privados sí siguen exigiendo autenticación con 401
-    eco_res = await client.get("/api/economy/me")
-    assert eco_res.status_code == 401
 
-
-async def test_session_authenticated_omits_codigo_acceso(client, seeded_user, test_db):
-    user = await seeded_user(tipo_usuario=1, name="Usuario Sesion")
-    await test_db["usuarios"].update_one(
-        {"id": user["id"]},
-        {"$set": {"codigo_acceso": "654321"}},
-    )
-    token = create_access_token(
-        {"id": user["id"], "tipo_usuario": 1, "name": "Usuario Sesion", "email": user["email"]}
-    )
-    client.cookies.set("access_token", token)
-
-    res = await client.get("/api/auth/session")
-    assert res.status_code == 200
-    data = res.json()
-    assert data["authenticated"] is True
-    assert data["user"]["email"] == user["email"]
-    assert "codigoAcceso" not in data["user"]
+def test_docker_local_restaura_el_enlace_y_abre_el_catalogo(operador):
+    client = TestClient(app_local, base_url=f"http://127.0.0.1:{puerto}")
+    acceso = client.get("/admin/juegos?tab=armas", headers={
+        "sec-fetch-mode": "navigate",
+        "sec-fetch-dest": "document",
+        "sec-fetch-site": "none",
+    })
+    assert acceso.status_code == 200
+    assert 'location.replace("/admin/juegos?tab=armas")' in acceso.text
+    assert "httponly" in acceso.headers["set-cookie"].lower()
+    assert "<shooter-panel>" in client.get("/admin/juegos?tab=armas").text
+    assert client.get("/api/admin/shooter/catalogo").status_code == 200

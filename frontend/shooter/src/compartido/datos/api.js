@@ -20,7 +20,15 @@ export function erroresPorCampo(error) {
         .map(({loc, msg}) => [loc.slice(1).join('.'), msg]));
 }
 
-export async function request(path, body, method = 'POST', signal) {
+export function request(path, body, method = 'POST', signal) {
+    return enviar(base + path, body, method, signal, globalThis.shooterSession?.headers());
+}
+
+export function requestAuth(path, body, signal) {
+    return enviar('/api/auth' + path, body, 'POST', signal);
+}
+
+async function enviar(url, body, method, signal, headers) {
     const controller = new AbortController();
     const cancelar = () => controller.abort();
     if (signal?.aborted) cancelar();
@@ -28,10 +36,10 @@ export async function request(path, body, method = 'POST', signal) {
     const timer = setTimeout(() => controller.abort(), 15000);
     try {
         const multipart = body instanceof globalThis.FormData;
-        const response = await fetch(base + path, {
+        const response = await fetch(url, {
             signal: controller.signal,
             method: body === undefined ? 'GET' : method,
-            headers: {...(multipart ? {} : {'Content-Type': 'application/json'}), ...globalThis.shooterSession?.headers()},
+            headers: {...(multipart ? {} : {'Content-Type': 'application/json'}), ...headers},
             ...(body === undefined ? {} : {body: multipart ? body : JSON.stringify(body)}),
         });
         if (!response.ok) {

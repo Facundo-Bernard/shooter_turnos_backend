@@ -1,3 +1,4 @@
+import {useCarga} from '../../../compartido/datos/useCarga';
 import React, {useEffect, useState} from 'react';
 import DiagramaNodos from '../../../compartido/grafos/DiagramaNodos';
 import {Boton, EstadoVista} from '../../../compartido/ui/Panel';
@@ -57,27 +58,17 @@ export function Editor({recorrido, ...controles}) {
     </section>;
 }
 
-export function GrafoMano({grafo, alCargar, recorrido}) {
-    const [error, setError] = useState('');
-    const [intento, setIntento] = useState(0);
-    const [seleccionado, setSeleccionado] = useState(null);
+const cargarGrafoMano = signal => request('/simulador/grafo-mano', undefined, 'GET', signal);
 
-    useEffect(() => {
-        const ciclo = new AbortController();
-        request('/simulador/grafo-mano', undefined, 'GET', ciclo.signal).then(data => {
-            if (ciclo.signal.aborted) return;
-            alCargar(data);
-            setSeleccionado(data.inicio);
-        }).catch(error => {
-            if (!ciclo.signal.aborted) setError(error.message);
-        });
-        return () => ciclo.abort();
-    }, [alCargar, intento]);
+export function GrafoMano({grafo, alCargar, recorrido}) {
+    const {datos, error, recargar} = useCarga(cargarGrafoMano, {habilitada: !grafo});
+    const [seleccionado, setSeleccionado] = useState(null);
+    useEffect(() => { if (datos && !grafo) alCargar(datos); }, [datos, grafo, alCargar]);
 
     return <div className="ge-editor">
-        {grafo ? <DiagramaNodos grafo={grafo} seleccionado={seleccionado} onSeleccionar={setSeleccionado}
+        {grafo ? <DiagramaNodos grafo={grafo} seleccionado={seleccionado ?? grafo.inicio} onSeleccionar={setSeleccionado}
             {...recorrido} etiqueta="Diagrama de la mano"/>
             : <EstadoVista estado={error ? 'error' : 'cargando'} mensaje={error || 'Cargando grafo…'}
-                onReintentar={error ? () => { setError(''); setIntento(prev => prev + 1); } : undefined}/>}
+                onReintentar={error ? recargar : undefined}/>}
     </div>;
 }
