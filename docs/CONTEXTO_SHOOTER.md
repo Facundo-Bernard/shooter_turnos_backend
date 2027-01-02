@@ -106,6 +106,14 @@ Después de construir el laberinto, una búsqueda en anchura calcula la profundi
 
 Con **Unir bloque 2×2**, el tipo requiere cuatro celdas conectadas entre sí, sin incluir entrada o salida. El patrón se evalúa en la celda central del dibujo y sus marcas presentes favorecen el cuadrante que se une. La profundidad cero permite empezar en el camino principal. Al guardar la instancia se abren las paredes interiores del bloque.
 
+**Incluir intersecciones del camino principal** permite ubicar habitaciones simples o 2×2 en celdas azules con tres o más pasajes conectados. La profundidad mínima sigue aplicándose a las ramificaciones. En las intersecciones azules se siguen comprobando el patrón de vecinos, la probabilidad y el máximo por mapa.
+
+La ubicación **Final de pasillo** combina la profundidad mínima con el requisito de un único pasaje hacia el resto del mapa. Todas las celdas de la habitación deben estar en una ramificación. Para un cuarto 2×2, la profundidad se mide en la celda que se usa para evaluar el patrón de vecinos y el límite de un pasaje exterior se evalúa sobre el bloque completo antes de abrir las paredes interiores.
+
+El parámetro **Probabilidad de ensanchar cruces a 2×2** actúa sobre intersecciones con tres o más pasajes, tanto azules como naranjas. Un cruce elegible puede completar un cuadrante 2×2 con celdas transitables y abrir sus conexiones internas. El ensanche hereda el color del cruce y sus celdas quedan reservadas al colocar habitaciones. La plantilla guarda el porcentaje y cada instancia guarda los ensanches que se generaron.
+
+Cambiar ese porcentaje en el editor mantiene el trazado base y los sorteos de los cruces del mapa que se está viendo. Con 0 % se recupera el trazado original. Volver al mismo porcentaje restaura los mismos ensanches.
+
 En un encuentro narrativo, filtrar eventos por sus condiciones de aparición. Si ninguno es elegible, continuar explorando. Si hay candidatos, sortear uno, mostrar el nodo y evaluar la visibilidad de cada opción. Una tercera opción puede permanecer secreta hasta cumplir su requisito. Repetir la evaluación en cada nodo anidado. La decisión terminal determina las acciones, actualiza la partida y registra el evento resuelto (pp. 15–16, 24–25).
 
 ## Qué existe en SLOP

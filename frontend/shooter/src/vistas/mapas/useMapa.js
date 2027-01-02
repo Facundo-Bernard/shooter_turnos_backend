@@ -1,6 +1,6 @@
 import {useEffect, useRef, useState} from 'react';
 import {request} from '../../compartido/datos/api.js';
-import {generarHabitaciones, generarMapa} from './mapasGenerador.js';
+import {aplicarEnsanches, generarHabitaciones, generarMapa} from './mapasGenerador.js';
 import {esquinas, leerHeatmap, limpios, parametrosIniciales, redimensionar, serializarHeatmap, serializarMapa} from './mapasModelo.js';
 
 const inicial = () => generar({
@@ -8,14 +8,25 @@ const inicial = () => generar({
     parametros: parametrosIniciales, tipos_habitacion: [], ...esquinas(20), live: true, past: [], future: [],
 });
 
+function distribuirHabitaciones(editor) {
+    if (!editor.stats) return {...editor, habitaciones: []};
+    let semilla = editor.semillaHabitaciones;
+    const azar = () => {
+        semilla = (Math.imul(semilla, 1664525) + 1013904223) >>> 0;
+        return semilla / 2 ** 32;
+    };
+    return {...editor, habitaciones: generarHabitaciones(editor, azar)};
+}
+
 function generar(editor, roll) {
     const resultado = generarMapa(editor, roll);
-    const siguiente = {...editor, ...resultado, show: Boolean(resultado.stats), generado: true};
-    return {...siguiente, habitaciones: resultado.stats ? generarHabitaciones(siguiente) : []};
+    return distribuirHabitaciones({...editor, ...resultado, show: Boolean(resultado.stats), generado: true,
+        semillaHabitaciones: Math.floor(Math.random() * 2 ** 32)});
 }
 
 function invalidar(editor) {
-    return {...editor, stats: undefined, habitaciones: [], show: false, generado: false, spreadInfo: '', turnInfo: ''};
+    return {...editor, mapaBase: null, stats: undefined, ensanches: [], habitaciones: [], show: false,
+        generado: false, spreadInfo: '', turnInfo: ''};
 }
 
 export function avisoMapa({generado, stats, moved, tries, parametros}) {
@@ -46,6 +57,9 @@ export function useEditorMapa() {
     function parametro(campo, valor) {
         setEditor(actual => {
             const siguiente = {...actual, parametros: {...actual.parametros, [campo]: valor}};
+            if (campo === 'intersecciones2x2') {
+                return actual.mapaBase ? distribuirHabitaciones({...siguiente, ...aplicarEnsanches(actual.mapaBase, valor)}) : siguiente;
+            }
             if (campo === 'autoPoints' && !valor) return siguiente;
             return generar(siguiente, campo === 'autoPoints');
         });
@@ -73,7 +87,7 @@ export function useEditorMapa() {
         editor, parametro, historial, cargar,
         cambiarTipos: (cambiar, redistribuir = true) => setEditor(actual => {
             const siguiente = {...actual, tipos_habitacion: cambiar(actual.tipos_habitacion)};
-            return redistribuir && siguiente.stats ? {...siguiente, habitaciones: generarHabitaciones(siguiente)} : siguiente;
+            return redistribuir ? distribuirHabitaciones(siguiente) : siguiente;
         }),
         generar: roll => setEditor(actual => generar(actual, roll)),
         tamano: size => setEditor(actual => size === actual.size ? actual :

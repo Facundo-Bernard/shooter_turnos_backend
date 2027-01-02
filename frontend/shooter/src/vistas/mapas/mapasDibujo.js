@@ -15,7 +15,7 @@ function dibujarCuarto(ctx, habitacion, size, unidad, color) {
         color, unidad * (celdas ? 1.75 : .75));
 }
 
-export function dibujarHeatmap(canvas, {size, mask, entry, exit, grid, links, habitaciones, tipos_habitacion}, visible) {
+export function dibujarHeatmap(canvas, {size, mask, entry, exit, grid, links, habitaciones, tipos_habitacion, ensanches}, visible) {
     const ctx = canvas.getContext('2d');
     const unidad = 32;
     if (canvas.width !== size * unidad || canvas.height !== size * unidad)
@@ -37,8 +37,14 @@ export function dibujarHeatmap(canvas, {size, mask, entry, exit, grid, links, ha
                 cy + (dy < 0 ? -16 : dy ? 0 : -ancho / 2), dx ? 16 : ancho, dy ? 16 : ancho);
         }
     }
-    if (visible) for (const habitacion of habitaciones ?? []) {
-        dibujarCuarto(ctx, habitacion, size, unidad, tipos_habitacion[habitacion.tipo].color);
+    if (visible) {
+        for (const ensanche of ensanches ?? []) {
+            const tipo = grid[Math.floor(ensanche.celda / size)][ensanche.celda % size];
+            dibujarCuarto(ctx, ensanche, size, unidad, colores[tipo]);
+        }
+        for (const habitacion of habitaciones ?? []) {
+            dibujarCuarto(ctx, habitacion, size, unidad, tipos_habitacion[habitacion.tipo].color);
+        }
     }
     for (const p of [entry, exit]) {
         ctx.beginPath();
@@ -70,6 +76,9 @@ export function dibujarRecorrido(canvas, mapa) {
             contexto.lineTo(...centro(b));
         }
         contexto.stroke();
+    }
+    for (const ensanche of mapa.ensanches ?? []) {
+        dibujarCuarto(contexto, ensanche, mapa.lado, unidad, camino.has(ensanche.celda) ? colores.white : colores.gray);
     }
     for (const habitacion of mapa.habitaciones ?? []) {
         dibujarCuarto(contexto, habitacion, mapa.lado, unidad, habitacion.color);

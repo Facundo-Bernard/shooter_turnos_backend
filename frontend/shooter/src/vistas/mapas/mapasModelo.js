@@ -4,7 +4,7 @@ export const tonos = {0: '#000', 5: '#555', 20: '#aaa', 100: '#fff'};
 export const colores = {white: '#008acb', gray: '#ff953d', start: '#27c46b', end: '#ef4545'};
 export const parametrosIniciales = {
     whitePaths: 3, separation: 2, gap: 1, spread: 50, turns: 40, variation: 55,
-    branches: 35, branchLength: 8, reconnect: 25, autoPoints: false, relocate: true,
+    branches: 35, branchLength: 8, reconnect: 25, intersecciones2x2: 0, autoPoints: false, relocate: true,
 };
 
 export const limpios = size => new Uint8Array(size * size).fill(100);
@@ -55,11 +55,12 @@ export function leerHeatmap({lado: size, tonos, gris_oscuro, gris_claro, paramet
     };
 }
 
-export function serializarMapa(heatmap_id, {size, links, entry, exit, grid, tipos_habitacion = [], habitaciones = []}) {
+export function serializarMapa(heatmap_id, {size, links, entry, exit, grid, tipos_habitacion = [], habitaciones = [], ensanches = []}) {
     return {
         heatmap_id, entrada: indice(entry, size), salida: indice(exit, size),
         pasajes: links.flatMap((vecinos, a) => vecinos.map(p => indice(p, size)).filter(b => b > a).map(b => [a, b])),
-        ...(tipos_habitacion.length && {camino_principal: caminoPrincipal(grid),
+        ...((tipos_habitacion.length || ensanches.length) && {camino_principal: caminoPrincipal(grid),
             habitaciones: habitaciones.map(({celda, tipo, celdas}) => ({celda, tipo, ...(celdas && {celdas})}))}),
+        ...(ensanches.length && {ensanches}),
     };
 }

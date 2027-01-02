@@ -27,9 +27,11 @@ class TipoHabitacion(BaseModel):
     nombre: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)]
     color: Annotated[str, StringConstraints(pattern=r"^#[0-9a-fA-F]{6}$")]
     profundidad_minima: int = Field(strict=True, ge=0, le=2499)
+    ubicacion: Literal["profundidad", "final_pasillo"] = "profundidad"
     probabilidad: Porcentaje
     maximo: int = Field(strict=True, ge=0, le=2500)
     intersecciones: Literal["permitidas", "solo", "excluidas"] = "permitidas"
+    incluir_intersecciones_principales: bool = False
     vecinos: list[FormaVecinos] | None = Field(default=None, max_length=5)
     patron_vecinos: PatronVecinos | None = None
     unir_2x2: bool = False
@@ -56,6 +58,11 @@ class UbicacionHabitacion(BaseModel):
     celdas: tuple[Celda, Celda, Celda, Celda] | None = None
 
 
+class EnsancheCruce(BaseModel):
+    celda: Celda
+    celdas: tuple[Celda, Celda, Celda, Celda]
+
+
 class ParametrosMapa(BaseModel):
     whitePaths: int = Field(ge=1, le=8)
     separation: int = Field(ge=1, le=6)
@@ -63,6 +70,7 @@ class ParametrosMapa(BaseModel):
     branches: Porcentaje
     branchLength: int = Field(ge=2, le=30)
     reconnect: Porcentaje
+    intersecciones2x2: Porcentaje = 0
     gap: int = Field(ge=0, le=6)
     spread: Porcentaje
     turns: Porcentaje
@@ -98,6 +106,7 @@ class NuevoMapa(BaseModel):
     pasajes: list[tuple[Celda, Celda]] = Field(min_length=1, max_length=4900)
     camino_principal: list[Celda] | None = Field(default=None, max_length=2500)
     habitaciones: list[UbicacionHabitacion] = Field(default_factory=list, max_length=2500)
+    ensanches: list[EnsancheCruce] = Field(default_factory=list, max_length=625)
 
 
 class Movimiento(BaseModel):
@@ -172,8 +181,26 @@ def cumple_patron(celda: int, lado: int, vecinos: dict[int, set[int]], patron: P
     return True
 
 
-def resolver_habitaciones(mapa: NuevoMapa, heatmap: Heatmap, vecinos):
-    if mapa.camino_principal is None and not mapa.habitaciones:
+def validar_ensanches(mapa: NuevoMapa, heatmap: Heatmap, vecinos):
+    if mapa.ensanches and not heatmap.parametros.intersecciones2x2:
+        raise HTTPException(422, "La plantilla no permite ensanchar intersecciones")
+    lado = heatmap.lado
+    ocupadas = set()
+    for ensanche in mapa.ensanches:
+        a, b, c, d = sorted(ensanche.celdas)
+        bloque = {a, b, c, d}
+        if (a % lado == lado - 1 or (b, c, d) != (a + 1, a + lado, a + lado + 1)
+                or ensanche.celda not in bloque or bloque & {mapa.entrada, mapa.salida}
+                or not bloque <= vecinos.keys() or bloque & ocupadas
+                or len(vecinos[ensanche.celda]) < 3
+                or any(fin not in vecinos[inicio] for inicio, fin in ((a, b), (a, c), (b, d), (c, d)))):
+            raise HTTPException(422, "El cruce ensanchado debe ocupar un bloque 2×2 libre y abierto por dentro")
+        ocupadas.update(bloque)
+    return ocupadas
+
+
+def resolver_habitaciones(mapa: NuevoMapa, heatmap: Heatmap, vecinos, ocupadas=None):
+    if mapa.camino_principal is None and not (mapa.habitaciones or mapa.ensanches):
         return []
     camino = set(mapa.camino_principal or [])
     if not {mapa.entrada, mapa.salida} <= camino <= vecinos.keys() or len(
@@ -182,7 +209,7 @@ def resolver_habitaciones(mapa: NuevoMapa, heatmap: Heatmap, vecinos):
         raise HTTPException(422, "El camino principal debe ser continuo y conectar la entrada con la salida")
 
     distancias = distancias_desde(camino, vecinos, vecinos)
-    ocupadas = set()
+    ocupadas = set(ocupadas or ())
     tipos = heatmap.tipos_habitacion
     cantidades = [0] * len(tipos)
     habitaciones = []
@@ -191,6 +218,9 @@ def resolver_habitaciones(mapa: NuevoMapa, heatmap: Heatmap, vecinos):
         if indice >= len(tipos) or celda in ocupadas or celda not in distancias:
             raise HTTPException(422, "La habitación debe tener un tipo válido y una celda transitable única")
         tipo = tipos[indice]
+        final_pasillo = tipo.ubicacion == "final_pasillo"
+        interseccion_principal = (not final_pasillo and tipo.incluir_intersecciones_principales and celda in camino
+                                 and celda not in {mapa.entrada, mapa.salida} and len(vecinos[celda]) >= 3)
         bloque = set(ubicacion.celdas or ())
         if tipo.unir_2x2:
             lado = heatmap.lado
@@ -201,10 +231,16 @@ def resolver_habitaciones(mapa: NuevoMapa, heatmap: Heatmap, vecinos):
                     or bloque & {mapa.entrada, mapa.salida} or bloque & ocupadas
                     or len(distancias_desde([celda], vecinos, bloque)) != 4):
                 raise HTTPException(422, "El cuarto grande debe ocupar un bloque 2×2 conectado y libre")
-        elif ubicacion.celdas is not None or celda in camino:
-            raise HTTPException(422, "El cuarto simple debe ocupar una celda de ramificación")
+        elif ubicacion.celdas is not None or (celda in camino and not interseccion_principal):
+            raise HTTPException(422, "El cuarto simple requiere una ramificación o una intersección principal habilitada")
         profundidad = distancias[celda]
-        if profundidad < tipo.profundidad_minima or tipo.probabilidad == 0 or cantidades[indice] >= tipo.maximo:
+        if final_pasillo:
+            huella = bloque or {celda}
+            conexiones_exteriores = sum(len(vecinos[interior] - huella) for interior in huella)
+            if huella & camino or conexiones_exteriores != 1:
+                raise HTTPException(422, "La habitación al final de un pasillo requiere una sola conexión exterior y estar fuera del camino principal")
+        if ((profundidad < tipo.profundidad_minima and not interseccion_principal)
+                or tipo.probabilidad == 0 or cantidades[indice] >= tipo.maximo):
             raise HTTPException(422, "La habitación no cumple las reglas de aparición de su tipo")
         if tipo.patron_vecinos is not None:
             cumple_vecinos = cumple_patron(celda, heatmap.lado, vecinos, tipo.patron_vecinos)
@@ -249,7 +285,8 @@ async def crear_mapa(mapa: NuevoMapa, db=Depends(get_database)):
     origen = await cargar_heatmap(mapa.heatmap_id, db)
     heatmap = Heatmap.model_validate(origen)
     vecinos = validar_mapa(mapa, heatmap)
-    habitaciones = resolver_habitaciones(mapa, heatmap, vecinos)
+    ocupadas = validar_ensanches(mapa, heatmap, vecinos)
+    habitaciones = resolver_habitaciones(mapa, heatmap, vecinos, ocupadas)
     documento = {"_id": uuid4().hex, **mapa.model_dump(mode="json", exclude={"habitaciones"}, exclude_none=True),
                  "habitaciones": habitaciones,
                  "lado": heatmap.lado, "nombre": heatmap.nombre, "posicion": mapa.entrada, "version": 1}

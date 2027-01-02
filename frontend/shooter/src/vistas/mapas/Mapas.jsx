@@ -21,6 +21,8 @@ const parametros = [
     ['branches', 'Cantidad de ramificaciones', 0, 100, null, 'Cada rama nace en un cruce distinto. Los tramos separados por un espacio no se conectan.'],
     ['branchLength', 'Longitud máxima de ramificaciones', 2, 30, celdas],
     ['reconnect', 'Probabilidad de reconexión', 0, 100, porcentaje, 'Las ramas pueden terminar en callejones o reconectarse con otros caminos.'],
+    ['intersecciones2x2', 'Probabilidad de ensanchar cruces a 2×2', 0, 100, porcentaje,
+        'Ajustá el porcentaje para comparar los ensanches sobre el mismo mapa. Solo se aplican donde cabe el bloque.'],
 ];
 
 const grises = [[5, 'gris oscuro'], [20, 'gris claro']];
@@ -128,13 +130,27 @@ function TiposHabitacion({tipos, cambiarTipos}) {
                     onChange={e => editar(i, 'nombre', e.target.value)}/></label>
                 <label>Color<input className="form-control form-control-color" type="color" value={tipo.color}
                     onChange={e => editar(i, 'color', e.target.value)}/></label>
+                <label>Ubicación<select className="form-select" value={tipo.ubicacion ?? 'profundidad'}
+                    onChange={e => editar(i, 'ubicacion', e.target.value)}>
+                    <option value="profundidad">Por profundidad</option>
+                    <option value="final_pasillo">Final de pasillo</option>
+                </select></label>
                 <EnteroHabitacion etiqueta="Profundidad mínima" valor={tipo.profundidad_minima} min={tipo.unir_2x2 ? 0 : 1} max={2499}
                     cambiar={valor => editar(i, 'profundidad_minima', valor)}/>
+                {tipo.ubicacion === 'final_pasillo' &&
+                    <p className="hint">La habitación debe cumplir la profundidad indicada y tener una sola conexión hacia el resto del mapa.</p>}
                 <EnteroHabitacion etiqueta="Probabilidad por celda (%)" valor={tipo.probabilidad} min={0} max={100}
                     cambiar={valor => editar(i, 'probabilidad', valor)}/>
                 <EnteroHabitacion etiqueta="Máximo por mapa" valor={tipo.maximo} min={0} max={2500}
                     cambiar={valor => editar(i, 'maximo', valor)}/>
                 <PatronVecinos tipo={tipo} cambiar={valor => editar(i, 'patron_vecinos', valor)}/>
+                {tipo.ubicacion !== 'final_pasillo' && <div>
+                    <Casilla marcada={tipo.incluir_intersecciones_principales ?? false}
+                        onCambiar={valor => editar(i, 'incluir_intersecciones_principales', valor)}>
+                        Incluir intersecciones del camino principal
+                    </Casilla>
+                    <div className="hint">Incluye celdas azules con tres o más pasajes. La profundidad mínima se aplica a las ramificaciones.</div>
+                </div>}
                 <div>
                     <label className="d-flex align-items-center gap-2">
                         <input type="checkbox" checked={tipo.unir_2x2 ?? false} onChange={e => {
@@ -145,7 +161,7 @@ function TiposHabitacion({tipos, cambiarTipos}) {
                                 : actual));
                         }}/> Unir bloque 2×2
                     </label>
-                    {tipo.unir_2x2 && <div className="hint">Usá profundidad 0 para permitir el camino principal.</div>}
+                    {tipo.unir_2x2 && tipo.ubicacion !== 'final_pasillo' && <div className="hint">Usá profundidad 0 para incluir también tramos azules sin intersección.</div>}
                 </div>
                 <Boton aria-label={`Quitar tipo ${tipo.nombre || i + 1}`}
                     onClick={() => cambiarTipos(actuales => actuales.filter((_, indice) => indice !== i))}>Quitar</Boton>
@@ -290,6 +306,8 @@ export default function Mapas({abrirMapa}) {
                 <LienzoMapa editor={editor} herramienta={herramienta} zoom={zoom}
                     onPintar={estado.pintar} onFin={estado.terminarTrazo} referencia={canvas} onTrazando={activo => { trazando.current = activo; }}/>
                 <Aviso>{avisoMapa(editor)}</Aviso>
+                {editor.stats && editor.parametros.intersecciones2x2 > 0 &&
+                    <p className="hint">Cruces ensanchados a 2×2 · {editor.ensanches.length}</p>}
                 <div className="legend d-flex flex-wrap justify-content-center gap-2 mt-3">
                     {leyenda.map(([tipo, etiqueta]) => <span key={tipo}><i className="swatch" style={{background: colores[tipo]}}/> {etiqueta}</span>)}
                     {editor.tipos_habitacion.map((tipo, i) => <span key={i}>

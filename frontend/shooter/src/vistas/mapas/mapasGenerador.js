@@ -14,6 +14,79 @@ export function caminoPrincipal(grid) {
     return grid.flat().flatMap((tipo, i) => ['white', 'start', 'end'].includes(tipo) ? [i] : []);
 }
 
+function planificarEnsanches({size, grid, links, disponible}, azar) {
+    const transitable = tipo => tipo === 'white' || tipo === 'gray';
+    const cruces = grid.flat().flatMap((tipo, celda) => transitable(tipo) && links[celda].length >= 3 ? [celda] : []);
+    const ocupadas = new Set();
+    const ensanches = [];
+    for (const celda of mezclar(cruces, azar)) {
+        if (ocupadas.has(celda)) continue;
+        const {x, y} = coordenadas(celda, size);
+        const tipo = grid[y][x];
+        const horizontales = links[celda].filter(p => p.y === y);
+        const verticales = links[celda].filter(p => p.x === x);
+        const opciones = horizontales.flatMap(a => verticales.flatMap(b => {
+            const esquina = {x: a.x, y: b.y};
+            const diagonal = indice(esquina, size);
+            const celdas = [celda, indice(a, size), indice(b, size), diagonal];
+            if (celdas.some(i => ocupadas.has(i)) || ![a, b].every(p => transitable(grid[p.y][p.x]))) return [];
+            const colorEsquina = grid[esquina.y][esquina.x];
+            const utilizable = colorEsquina === 'empty' ? disponible(esquina) : transitable(colorEsquina) &&
+                [a, b].some(p => links[indice(p, size)].some(q => indice(q, size) === diagonal));
+            if (!utilizable) return [];
+            return [{a, b, esquina, celdas}];
+        }));
+        if (!opciones.length) continue;
+        const {a, b, esquina, celdas} = opciones[Math.floor(azar() * opciones.length)];
+        const colorEsquina = tipo === 'white' && [a, b].some(p => grid[p.y][p.x] === 'white') ? 'white' : 'gray';
+        ensanches.push({celda, celdas, a, b, esquina, colorEsquina, tirada: azar() * 100});
+        celdas.forEach(i => ocupadas.add(i));
+    }
+    return ensanches;
+}
+
+function contarRutas({links, size, entry, exit, caminos}, limite = 1000, limiteNodos = 200000) {
+    const inicio = indice(entry, size), meta = indice(exit, size);
+    const visitadas = new Set([inicio]);
+    let rutas = 0, nodos = 0;
+    function recorrer(celda) {
+        if (celda === meta) {
+            rutas++;
+            return;
+        }
+        for (const punto of links[celda]) {
+            if (rutas >= limite || ++nodos > limiteNodos) return;
+            const siguiente = indice(punto, size);
+            if (visitadas.has(siguiente)) continue;
+            visitadas.add(siguiente);
+            recorrer(siguiente);
+            visitadas.delete(siguiente);
+        }
+    }
+    recorrer(inicio);
+    return rutas >= limite || nodos > limiteNodos ? Math.max(rutas, caminos) + '+' : String(rutas);
+}
+
+export function aplicarEnsanches(base, porcentaje) {
+    const {size, entry, exit, caminos, ramas, reconexiones, longitud, planEnsanches} = base;
+    const activos = planEnsanches.filter(ensanche => ensanche.tirada < porcentaje);
+    const grid = activos.length ? base.grid.map(fila => fila.slice()) : base.grid;
+    const links = activos.length ? base.links.map(vecinos => vecinos.slice()) : base.links;
+    for (const {a, b, esquina, colorEsquina} of activos) {
+        if (grid[esquina.y][esquina.x] === 'empty') grid[esquina.y][esquina.x] = colorEsquina;
+        const idEsquina = indice(esquina, size);
+        for (const punto of [a, b]) {
+            const id = indice(punto, size);
+            if (links[id].some(vecino => indice(vecino, size) === idEsquina)) continue;
+            links[id].push(esquina);
+            links[idEsquina].push(punto);
+        }
+    }
+    const extremos = grid.flat().filter((tipo, i) => tipo === 'gray' && links[i].length === 1).length;
+    return {grid, links, ensanches: activos.map(({celda, celdas}) => ({celda, celdas})),
+        stats: [caminos, ramas, reconexiones, extremos, longitud, contarRutas({links, size, entry, exit, caminos})]};
+}
+
 function vecinosPermitidos(tipo) {
     if (tipo.vecinos != null) return tipo.vecinos;
     if (tipo.intersecciones === 'solo') return ['t', 'cruce'];
@@ -64,7 +137,7 @@ function bloquesHabitacion(celda, size, grid, links, patron) {
     return bloques.sort((a, b) => b.prioridad - a.prioridad).map(bloque => bloque.celdas);
 }
 
-export function generarHabitaciones({grid, links, size, tipos_habitacion}, azar = Math.random) {
+export function generarHabitaciones({grid, links, size, tipos_habitacion, ensanches = []}, azar = Math.random) {
     if (!tipos_habitacion?.some(tipo => tipo.probabilidad && tipo.maximo)) return [];
     const pendientes = caminoPrincipal(grid);
     const distancias = new Map(pendientes.map(celda => [celda, 0]));
@@ -85,22 +158,33 @@ export function generarHabitaciones({grid, links, size, tipos_habitacion}, azar 
         });
     const reglas = tipos_habitacion.flatMap((regla, tipo) => {
         if (!regla.probabilidad || !regla.maximo) return [];
+        const finalPasillo = regla.ubicacion === 'final_pasillo';
         const formas = vecinosPermitidos(regla);
         const coincide = regla.patron_vecinos
             ? ({patron}) => regla.patron_vecinos.every((fila, y) =>
                 fila.every((valor, x) => valor === null || valor === patron[y][x]))
             : ({forma}) => !formas.length || formas.includes(forma);
         const compatibles = candidatas.flatMap(candidata => {
-            if (candidata.profundidad < regla.profundidad_minima || !coincide(candidata)) return [];
             const {celda} = candidata;
+            const interseccionPrincipal = !finalPasillo && regla.incluir_intersecciones_principales && colores[celda] === 'white'
+                && links[celda].length >= 3;
+            if ((finalPasillo && colores[celda] !== 'gray') ||
+                (candidata.profundidad < regla.profundidad_minima && !interseccionPrincipal)
+                || !coincide(candidata)) return [];
             const bloques = regla.unir_2x2 ? bloquesHabitacion(celda, size, grid, links, regla.patron_vecinos)
-                : colores[celda] === 'gray' ? [[celda]] : [];
-            return bloques.length ? [{...candidata, bloques}] : [];
+                : (colores[celda] === 'gray' || interseccionPrincipal) ? [[celda]] : [];
+            const elegibles = finalPasillo ? bloques.filter(bloque => {
+                if (!bloque.every(interior => colores[interior] === 'gray')) return false;
+                const salidas = bloque.flatMap(interior => links[interior])
+                    .filter(punto => !bloque.includes(indice(punto, size)));
+                return salidas.length === 1;
+            }) : bloques;
+            return elegibles.length ? [{...candidata, bloques: elegibles}] : [];
         });
         return [{...regla, tipo, compatibles}];
     });
     const habitaciones = [];
-    const ocupadas = new Set();
+    const ocupadas = new Set(ensanches.flatMap(ensanche => ensanche.celdas));
     for (const regla of mezclar(reglas, azar).sort((a, b) => a.compatibles.length - b.compatibles.length)) {
         let restantes = regla.maximo;
         for (const {celda, profundidad, bloques} of mezclar(regla.compatibles, azar)) {
@@ -122,7 +206,6 @@ export function generarMapa({size, mask, chance, parametros, entry, exit, pinned
     const index = p => indice(p, size);
     const point = i => coordenadas(i, size);
     const can = p => inside(p) && !!allowed[index(p)];
-    const key = p => `${p.x},${p.y}`;
     const same = (a, b) => a.x === b.x && a.y === b.y;
     const inside = p => p.x >= 0 && p.y >= 0 && p.x < size && p.y < size;
     const neighbors = p => [{x:p.x+1,y:p.y},{x:p.x-1,y:p.y},{x:p.x,y:p.y+1},{x:p.x,y:p.y-1}].filter(inside);
@@ -347,38 +430,6 @@ export function generarMapa({size, mask, chance, parametros, entry, exit, pinned
         }
     }
 
-    function countGrayDeadEnds() {
-        let count = 0;
-        for (let y=0; y<size; y++) for (let x=0; x<size; x++) {
-            if (grid[y][x] !== "gray") continue;
-            const degree = passages({x,y}).length;
-            if (degree <= 1) count++;
-        }
-        return count;
-    }
-
-    function countCompleteRoutes(limit=1000, nodeLimit=200000) {
-        const start = entry, goal = exit;
-        const visited = new Set([key(start)]);
-        let count = 0, nodes = 0, exceeded = false;
-        function dfs(p) {
-            if (exceeded) return;
-            if (same(p, goal)) { count++; if (count >= limit) exceeded = true; return; }
-            for (const n of passages(p)) {
-                nodes++;
-                if (nodes > nodeLimit) { exceeded = true; return; }
-                const type = grid[n.y][n.x];
-                if (!["white","gray","start","end"].includes(type) || visited.has(key(n))) continue;
-                visited.add(key(n));
-                dfs(n);
-                visited.delete(key(n));
-                if (exceeded) return;
-            }
-        }
-        dfs(start);
-        return exceeded ? Math.max(count,generatedPaths.length) + "+" : String(count);
-    }
-
     function routes(requested,sep){
         if(!can(entry)||!can(exit)||same(entry,exit))return [];
         const candidates=createWhitePaths(requested,sep,variation);
@@ -466,7 +517,7 @@ export function generarMapa({size, mask, chance, parametros, entry, exit, pinned
         }
     }
     generatedPaths=success?routes(requested,separation):[];
-    if (!generatedPaths.length) return {entry, exit, pinnedSize, grid, links, stats: undefined, spreadInfo: "", turnInfo: ""};
+    if (!generatedPaths.length) return {entry, exit, pinnedSize, grid, links, mapaBase: null, ensanches: [], stats: undefined, spreadInfo: "", turnInfo: ""};
     markWhitePaths(generatedPaths);
     const base = grid.map(row => row.slice());
     const baseLinks = links.map(list => list.slice());
@@ -480,9 +531,9 @@ export function generarMapa({size, mask, chance, parametros, entry, exit, pinned
         if (branchCount === desired || !grid.some(row=>row.includes("empty"))) break;
     }
     ({grid,links,branchCount,reconnectCount} = bestMap);
-    const stats = [
-        generatedPaths.length, branchCount, reconnectCount, countGrayDeadEnds(),
-        generatedPaths.reduce((sum, path) => sum + path.length, 0), countCompleteRoutes(),
-    ];
-    return {entry, exit, pinnedSize, grid, links, stats, spreadInfo, turnInfo, moved, tries};
+    const mapaBase = {size, entry, exit, grid, links, caminos: generatedPaths.length, ramas: branchCount,
+        reconexiones: reconnectCount, longitud: generatedPaths.reduce((sum, path) => sum + path.length, 0),
+        planEnsanches: planificarEnsanches({size, grid, links, disponible: can}, azar)};
+    return {entry, exit, pinnedSize, mapaBase, ...aplicarEnsanches(mapaBase, parametros.intersecciones2x2),
+        spreadInfo, turnInfo, moved, tries};
 }
