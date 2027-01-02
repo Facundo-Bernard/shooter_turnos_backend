@@ -24,7 +24,7 @@ function estadoPosicion(mapa) {
     if (!mapa) return 'Cargando instancia…';
     if (mapa.posicion === mapa.salida) return 'Llegaste a la salida.';
     const coordenadas = `Columna ${mapa.posicion % mapa.lado + 1}, fila ${Math.floor(mapa.posicion / mapa.lado) + 1}`;
-    const habitacion = mapa.habitaciones?.find(item => item.celda === mapa.posicion);
+    const habitacion = mapa.habitaciones?.find(item => (item.celdas ?? [item.celda]).includes(mapa.posicion));
     return habitacion ? `${habitacion.nombre} · ${coordenadas}` : coordenadas;
 }
 

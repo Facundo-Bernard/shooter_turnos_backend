@@ -7,6 +7,14 @@ function dibujarHabitacion(ctx, x, y, color, lado) {
     ctx.strokeRect(x - lado / 2, y - lado / 2, lado, lado);
 }
 
+function dibujarCuarto(ctx, habitacion, size, unidad, color) {
+    const celdas = habitacion.celdas;
+    const base = celdas ? Math.min(...celdas) : habitacion.celda;
+    const centro = celdas ? 1 : .5;
+    dibujarHabitacion(ctx, (base % size + centro) * unidad, (Math.floor(base / size) + centro) * unidad,
+        color, unidad * (celdas ? 1.75 : .75));
+}
+
 export function dibujarHeatmap(canvas, {size, mask, entry, exit, grid, links, habitaciones, tipos_habitacion}, visible) {
     const ctx = canvas.getContext('2d');
     const unidad = 32;
@@ -29,9 +37,8 @@ export function dibujarHeatmap(canvas, {size, mask, entry, exit, grid, links, ha
                 cy + (dy < 0 ? -16 : dy ? 0 : -ancho / 2), dx ? 16 : ancho, dy ? 16 : ancho);
         }
     }
-    if (visible) for (const {celda, tipo} of habitaciones ?? []) {
-        const x = (celda % size + .5) * unidad, y = (Math.floor(celda / size) + .5) * unidad;
-        dibujarHabitacion(ctx, x, y, tipos_habitacion[tipo].color, 24);
+    if (visible) for (const habitacion of habitaciones ?? []) {
+        dibujarCuarto(ctx, habitacion, size, unidad, tipos_habitacion[habitacion.tipo].color);
     }
     for (const p of [entry, exit]) {
         ctx.beginPath();
@@ -64,8 +71,8 @@ export function dibujarRecorrido(canvas, mapa) {
         }
         contexto.stroke();
     }
-    for (const {celda, color} of mapa.habitaciones ?? []) {
-        dibujarHabitacion(contexto, ...centro(celda), color, 18);
+    for (const habitacion of mapa.habitaciones ?? []) {
+        dibujarCuarto(contexto, habitacion, mapa.lado, unidad, habitacion.color);
     }
     for (const [celda, color, radio] of [
         [mapa.entrada, colores.start, 9], [mapa.salida, colores.end, 9], [mapa.posicion, '#ffe08a', 5],

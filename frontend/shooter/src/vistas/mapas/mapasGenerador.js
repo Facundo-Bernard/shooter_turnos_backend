@@ -14,6 +14,56 @@ export function caminoPrincipal(grid) {
     return grid.flat().flatMap((tipo, i) => ['white', 'start', 'end'].includes(tipo) ? [i] : []);
 }
 
+function vecinosPermitidos(tipo) {
+    if (tipo.vecinos != null) return tipo.vecinos;
+    if (tipo.intersecciones === 'solo') return ['t', 'cruce'];
+    if (tipo.intersecciones === 'excluidas') return ['callejon', 'recta', 'esquina'];
+    return [];
+}
+
+function patronVecinos(celda, size, links) {
+    const {x, y} = coordenadas(celda, size);
+    return [-1, 0, 1].map(dy => [-1, 0, 1].map(dx => {
+        if (!dx && !dy) return true;
+        const nx = x + dx, ny = y + dy;
+        if (nx < 0 || nx >= size || ny < 0 || ny >= size) return false;
+        if (dx && dy) return links[ny * size + nx].length > 0;
+        return links[celda].some(p => p.x === nx && p.y === ny);
+    }));
+}
+
+function formaVecinos([[, norte], [oeste, , este], [, sur]]) {
+    const cantidad = Number(norte) + Number(sur) + Number(oeste) + Number(este);
+    if (cantidad === 4) return 'cruce';
+    if (cantidad === 3) return 't';
+    if (cantidad === 2) return norte === sur ? 'recta' : 'esquina';
+    if (cantidad === 1) return 'callejon';
+    return null;
+}
+
+function bloquesHabitacion(celda, size, grid, links, patron) {
+    const {x, y} = coordenadas(celda, size);
+    const bloques = [];
+    for (const dy of [-1, 1]) for (const dx of [-1, 1]) {
+        const fila = y + dy, columna = x + dx;
+        if (fila < 0 || fila >= size || columna < 0 || columna >= size) continue;
+        const esquina = Math.min(y, fila) * size + Math.min(x, columna);
+        const celdas = [esquina, esquina + 1, esquina + size, esquina + size + 1];
+        if (!celdas.every(i => ['white', 'gray'].includes(grid[Math.floor(i / size)][i % size]))) continue;
+        const pendientes = [celda];
+        for (const actual of pendientes) {
+            for (const punto of links[actual]) {
+                const otra = indice(punto, size);
+                if (celdas.includes(otra) && !pendientes.includes(otra)) pendientes.push(otra);
+            }
+        }
+        if (pendientes.length !== 4) continue;
+        const marcas = [patron?.[1 + dy]?.[1], patron?.[1]?.[1 + dx], patron?.[1 + dy]?.[1 + dx]];
+        bloques.push({celdas, prioridad: marcas.filter(valor => valor === true).length});
+    }
+    return bloques.sort((a, b) => b.prioridad - a.prioridad).map(bloque => bloque.celdas);
+}
+
 export function generarHabitaciones({grid, links, size, tipos_habitacion}, azar = Math.random) {
     if (!tipos_habitacion?.some(tipo => tipo.probabilidad && tipo.maximo)) return [];
     const pendientes = caminoPrincipal(grid);
@@ -27,20 +77,39 @@ export function generarHabitaciones({grid, links, size, tipos_habitacion}, azar 
         }
     }
 
-    const reglas = tipos_habitacion.map((regla, tipo) => ({...regla, tipo, restantes: regla.maximo}));
+    const colores = grid.flat();
+    const candidatas = pendientes.filter(celda => ['gray', 'white'].includes(colores[celda]))
+        .map(celda => {
+            const patron = patronVecinos(celda, size, links);
+            return {celda, profundidad: distancias.get(celda), patron, forma: formaVecinos(patron)};
+        });
+    const reglas = tipos_habitacion.flatMap((regla, tipo) => {
+        if (!regla.probabilidad || !regla.maximo) return [];
+        const formas = vecinosPermitidos(regla);
+        const coincide = regla.patron_vecinos
+            ? ({patron}) => regla.patron_vecinos.every((fila, y) =>
+                fila.every((valor, x) => valor === null || valor === patron[y][x]))
+            : ({forma}) => !formas.length || formas.includes(forma);
+        const compatibles = candidatas.flatMap(candidata => {
+            if (candidata.profundidad < regla.profundidad_minima || !coincide(candidata)) return [];
+            const {celda} = candidata;
+            const bloques = regla.unir_2x2 ? bloquesHabitacion(celda, size, grid, links, regla.patron_vecinos)
+                : colores[celda] === 'gray' ? [[celda]] : [];
+            return bloques.length ? [{...candidata, bloques}] : [];
+        });
+        return [{...regla, tipo, compatibles}];
+    });
     const habitaciones = [];
-    const ramificaciones = grid.flat().flatMap((tipo, celda) => tipo === 'gray' ? [celda] : []);
-    for (const celda of mezclar(ramificaciones, azar)) {
-        const profundidad = distancias.get(celda);
-        const esInterseccion = links[celda].length >= 3;
-        for (const regla of mezclar(reglas, azar)) {
-            if (regla.intersecciones === 'solo' && !esInterseccion ||
-                regla.intersecciones === 'excluidas' && esInterseccion) continue;
-            if (!regla.restantes || !regla.probabilidad || profundidad === undefined ||
-                profundidad < regla.profundidad_minima || azar() * 100 >= regla.probabilidad) continue;
-            habitaciones.push({celda, tipo: regla.tipo, profundidad});
-            regla.restantes--;
-            break;
+    const ocupadas = new Set();
+    for (const regla of mezclar(reglas, azar).sort((a, b) => a.compatibles.length - b.compatibles.length)) {
+        let restantes = regla.maximo;
+        for (const {celda, profundidad, bloques} of mezclar(regla.compatibles, azar)) {
+            if (!restantes) break;
+            const celdas = bloques.find(bloque => bloque.every(i => !ocupadas.has(i)));
+            if (!celdas || azar() * 100 >= regla.probabilidad) continue;
+            habitaciones.push({celda, tipo: regla.tipo, profundidad, ...(regla.unir_2x2 && {celdas})});
+            celdas.forEach(i => ocupadas.add(i));
+            restantes--;
         }
     }
     return habitaciones;

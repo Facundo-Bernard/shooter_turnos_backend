@@ -60,6 +60,6 @@ export function serializarMapa(heatmap_id, {size, links, entry, exit, grid, tipo
         heatmap_id, entrada: indice(entry, size), salida: indice(exit, size),
         pasajes: links.flatMap((vecinos, a) => vecinos.map(p => indice(p, size)).filter(b => b > a).map(b => [a, b])),
         ...(tipos_habitacion.length && {camino_principal: caminoPrincipal(grid),
-            habitaciones: habitaciones.map(({celda, tipo}) => ({celda, tipo}))}),
+            habitaciones: habitaciones.map(({celda, tipo, celdas}) => ({celda, tipo, ...(celdas && {celdas})}))}),
     };
 }

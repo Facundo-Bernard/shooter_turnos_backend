@@ -75,5 +75,10 @@ shooter-panel .shooter-maps .gray input[type=number] {
 .regla-habitacion { min-width: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 12px; border: 1px solid var(--bs-border-color); border-radius: 8px; }
 .regla-habitacion legend { float: none; width: auto; max-width: 100%; padding: 0 6px; margin: 0; font-size: 1rem; overflow-wrap: anywhere; }
 .regla-habitacion label { display: grid; align-content: start; gap: 4px; }
+.patron-vecinos { display: grid; grid-template-columns: repeat(3, 2.25rem); gap: 3px; margin-top: 4px; }
+.patron-vecinos > * { display: grid; place-items: center; height: 2.25rem; border: 1px solid var(--bs-border-color); border-radius: 4px; background: var(--bs-body-bg); color: var(--bs-body-color); }
+.patron-vecinos > span, .patron-vecinos [data-estado="presente"] { background: var(--bs-primary-bg-subtle); color: var(--bs-primary-text-emphasis); }
+.patron-vecinos [data-estado="ausente"] { background: var(--bs-danger-bg-subtle); color: var(--bs-danger-text-emphasis); }
+.patron-vecinos button:focus-visible { outline: 2px solid var(--bs-primary); outline-offset: 1px; }
 .regla-habitacion i.swatch, .leyenda-habitaciones i.swatch { display: inline-block; width: .85em; height: .85em; border-radius: 3px; border: 1px solid var(--bs-border-color); }
 .leyenda-habitaciones { list-style: none; margin: 0; padding: 0; }

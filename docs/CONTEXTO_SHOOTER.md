@@ -102,7 +102,9 @@ El apartado **Shooter · Mapas** del panel adapta el editor de grilla para guard
 
 Cada heatmap puede guardar tipos de habitación con nombre, color, profundidad mínima, probabilidad por celda y máximo por mapa. Una habitación ocupa una celda de ramificación. Su profundidad es la menor cantidad de pasos transitables desde cualquiera de los caminos principales. El mapa generado conserva el nombre y el color de las habitaciones ubicadas para mostrar los mismos tipos durante la exploración.
 
-Cada tipo puede permitir intersecciones, exigirlas o evitarlas. Una celda de ramificación cuenta como intersección si tiene al menos tres pasajes conectados. La regla se aplica junto con la profundidad, la probabilidad y el máximo del tipo.
+Después de construir el laberinto, una búsqueda en anchura calcula la profundidad de las celdas de ramificación. El parámetro **Vecinos** guarda un patrón de 3 × 3 con el cuarto en el centro. Cada posición admite presente, ausente o indiferente. Los lados representan pasajes abiertos y las diagonales representan celdas transitables. El patrón se compara en la orientación dibujada. Los tipos con menos celdas elegibles se colocan primero y cada celda admite una habitación.
+
+Con **Unir bloque 2×2**, el tipo requiere cuatro celdas conectadas entre sí, sin incluir entrada o salida. El patrón se evalúa en la celda central del dibujo y sus marcas presentes favorecen el cuadrante que se une. La profundidad cero permite empezar en el camino principal. Al guardar la instancia se abren las paredes interiores del bloque.
 
 En un encuentro narrativo, filtrar eventos por sus condiciones de aparición. Si ninguno es elegible, continuar explorando. Si hay candidatos, sortear uno, mostrar el nodo y evaluar la visibilidad de cada opción. Una tercera opción puede permanecer secreta hasta cumplir su requisito. Repetir la evaluación en cada nodo anidado. La decisión terminal determina las acciones, actualiza la partida y registra el evento resuelto (pp. 15–16, 24–25).
 

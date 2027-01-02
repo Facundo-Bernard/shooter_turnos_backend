@@ -80,19 +80,47 @@ function EnteroHabitacion({etiqueta, valor, min, max, cambiar}) {
         }}/></label>;
 }
 
+const patronLibre = [[null, null, null], [null, true, null], [null, null, null]];
+const direccionesVecinos = [
+    ['Noroeste', 'Norte', 'Noreste'], ['Oeste', 'Cuarto', 'Este'], ['Suroeste', 'Sur', 'Sureste'],
+];
+
+function PatronVecinos({tipo, cambiar}) {
+    const patron = tipo.patron_vecinos ?? patronLibre;
+    const reglaAnterior = !tipo.patron_vecinos && (tipo.vecinos?.length ||
+        (tipo.intersecciones && tipo.intersecciones !== 'permitidas'));
+    return <div role="group" aria-label="Vecinos">
+        <div>Vecinos</div>
+        <div className="patron-vecinos">
+            {patron.flatMap((fila, y) => fila.map((valor, x) => {
+                const nombre = direccionesVecinos[y][x];
+                if (y === 1 && x === 1) return <span key={nombre} aria-label={nombre}>◆</span>;
+                const estado = valor === null ? 'indiferente' : valor ? 'presente' : 'ausente';
+                return <button type="button" key={nombre} aria-label={`${nombre}, ${estado}`}
+                    title={`${nombre}: ${estado}`} data-estado={estado}
+                    onClick={() => cambiar(patron.map((filaActual, fy) => filaActual.map((valorActual, fx) =>
+                        fy === y && fx === x ? (valor === null ? true : valor ? false : null) : valorActual)))}>
+                    {valor === null ? '·' : valor ? '✓' : '×'}
+                </button>;
+            }))}
+        </div>
+        {Boolean(reglaAnterior) && <p className="hint">Se aplica el filtro anterior hasta que dibujes un patrón.</p>}
+        <button type="button" className="btn btn-sm btn-link px-0" onClick={() => cambiar(patronLibre)}>Limpiar patrón</button>
+    </div>;
+}
+
 function TiposHabitacion({tipos, cambiarTipos}) {
     function agregar() {
         cambiarTipos(actuales => [...actuales, {nombre: `Habitación ${actuales.length + 1}`,
             color: coloresHabitacion[actuales.length % coloresHabitacion.length], profundidad_minima: 2,
-            probabilidad: 25, maximo: 3, intersecciones: 'permitidas'}]);
+            probabilidad: 25, maximo: 3, patron_vecinos: patronLibre}]);
     }
     function editar(i, campo, valor) {
         cambiarTipos(actuales => actuales.map((tipo, indice) => indice === i ? {...tipo, [campo]: valor} : tipo),
             campo !== 'nombre' && campo !== 'color');
     }
     return <Panel id="tipos-habitacion" className="panel mt-3" titulo="Tipos de habitación">
-        <p className="hint">Las habitaciones ocupan una celda naranja. La profundidad es la cantidad mínima de pasos por pasillos desde el camino principal. Cada celda elegible tiene una tirada por tipo hasta que uno se ubique o se agoten las opciones.</p>
-        <p className="hint">Una intersección tiene tres o más pasajes conectados a la misma celda.</p>
+        <p className="hint">La profundidad se mide en pasos desde el camino principal. En Vecinos, cada clic alterna entre indiferente (·), presente (✓) y ausente (×). Los lados representan pasajes y las diagonales representan celdas transitables. El dibujo conserva su orientación.</p>
         <div className="reglas-habitacion">
             {tipos.map((tipo, i) => <fieldset key={i} className="regla-habitacion">
                 <legend><i className="swatch" style={{backgroundColor: tipo.color}}/> {tipo.nombre || `Tipo ${i + 1}`}</legend>
@@ -100,18 +128,25 @@ function TiposHabitacion({tipos, cambiarTipos}) {
                     onChange={e => editar(i, 'nombre', e.target.value)}/></label>
                 <label>Color<input className="form-control form-control-color" type="color" value={tipo.color}
                     onChange={e => editar(i, 'color', e.target.value)}/></label>
-                <EnteroHabitacion etiqueta="Profundidad mínima" valor={tipo.profundidad_minima} min={1} max={2499}
+                <EnteroHabitacion etiqueta="Profundidad mínima" valor={tipo.profundidad_minima} min={tipo.unir_2x2 ? 0 : 1} max={2499}
                     cambiar={valor => editar(i, 'profundidad_minima', valor)}/>
                 <EnteroHabitacion etiqueta="Probabilidad por celda (%)" valor={tipo.probabilidad} min={0} max={100}
                     cambiar={valor => editar(i, 'probabilidad', valor)}/>
                 <EnteroHabitacion etiqueta="Máximo por mapa" valor={tipo.maximo} min={0} max={2500}
                     cambiar={valor => editar(i, 'maximo', valor)}/>
-                <label>Intersecciones<select className="form-select" value={tipo.intersecciones ?? 'permitidas'}
-                    onChange={e => editar(i, 'intersecciones', e.target.value)}>
-                    <option value="permitidas">Permitir intersecciones</option>
-                    <option value="solo">Solo en intersecciones</option>
-                    <option value="excluidas">Evitar intersecciones</option>
-                </select></label>
+                <PatronVecinos tipo={tipo} cambiar={valor => editar(i, 'patron_vecinos', valor)}/>
+                <div>
+                    <label className="d-flex align-items-center gap-2">
+                        <input type="checkbox" checked={tipo.unir_2x2 ?? false} onChange={e => {
+                            const unir = e.target.checked;
+                            cambiarTipos(actuales => actuales.map((actual, indice) => indice === i
+                                ? {...actual, unir_2x2: unir, profundidad_minima: unir
+                                    ? actual.profundidad_minima : Math.max(1, actual.profundidad_minima)}
+                                : actual));
+                        }}/> Unir bloque 2×2
+                    </label>
+                    {tipo.unir_2x2 && <div className="hint">Usá profundidad 0 para permitir el camino principal.</div>}
+                </div>
                 <Boton aria-label={`Quitar tipo ${tipo.nombre || i + 1}`}
                     onClick={() => cambiarTipos(actuales => actuales.filter((_, indice) => indice !== i))}>Quitar</Boton>
             </fieldset>)}

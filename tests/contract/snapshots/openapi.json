@@ -1637,6 +1637,14 @@
           "parametros": {
             "$ref": "#/components/schemas/ParametrosMapa"
           },
+          "tipos_habitacion": {
+            "items": {
+              "$ref": "#/components/schemas/TipoHabitacion"
+            },
+            "maxItems": 20,
+            "title": "Tipos Habitacion",
+            "type": "array"
+          },
           "tonos": {
             "items": {
               "enum": [
@@ -2112,11 +2120,36 @@
       },
       "NuevoMapa": {
         "properties": {
+          "camino_principal": {
+            "anyOf": [
+              {
+                "items": {
+                  "exclusiveMaximum": 2500.0,
+                  "minimum": 0.0,
+                  "type": "integer"
+                },
+                "maxItems": 2500,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Camino Principal"
+          },
           "entrada": {
             "exclusiveMaximum": 2500.0,
             "minimum": 0.0,
             "title": "Entrada",
             "type": "integer"
+          },
+          "habitaciones": {
+            "items": {
+              "$ref": "#/components/schemas/UbicacionHabitacion"
+            },
+            "maxItems": 2500,
+            "title": "Habitaciones",
+            "type": "array"
           },
           "heatmap_id": {
             "pattern": "^[a-f0-9]{32}$",
@@ -2745,6 +2778,262 @@
           "enemigo"
         ],
         "title": "Simulacion",
+        "type": "object"
+      },
+      "TipoHabitacion": {
+        "properties": {
+          "color": {
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Color",
+            "type": "string"
+          },
+          "intersecciones": {
+            "default": "permitidas",
+            "enum": [
+              "permitidas",
+              "solo",
+              "excluidas"
+            ],
+            "title": "Intersecciones",
+            "type": "string"
+          },
+          "maximo": {
+            "maximum": 2500.0,
+            "minimum": 0.0,
+            "title": "Maximo",
+            "type": "integer"
+          },
+          "nombre": {
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Nombre",
+            "type": "string"
+          },
+          "patron_vecinos": {
+            "anyOf": [
+              {
+                "maxItems": 3,
+                "minItems": 3,
+                "prefixItems": [
+                  {
+                    "maxItems": 3,
+                    "minItems": 3,
+                    "prefixItems": [
+                      {
+                        "anyOf": [
+                          {
+                            "type": "boolean"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      {
+                        "anyOf": [
+                          {
+                            "type": "boolean"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      {
+                        "anyOf": [
+                          {
+                            "type": "boolean"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    ],
+                    "type": "array"
+                  },
+                  {
+                    "maxItems": 3,
+                    "minItems": 3,
+                    "prefixItems": [
+                      {
+                        "anyOf": [
+                          {
+                            "type": "boolean"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      {
+                        "const": true,
+                        "type": "boolean"
+                      },
+                      {
+                        "anyOf": [
+                          {
+                            "type": "boolean"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    ],
+                    "type": "array"
+                  },
+                  {
+                    "maxItems": 3,
+                    "minItems": 3,
+                    "prefixItems": [
+                      {
+                        "anyOf": [
+                          {
+                            "type": "boolean"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      {
+                        "anyOf": [
+                          {
+                            "type": "boolean"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      {
+                        "anyOf": [
+                          {
+                            "type": "boolean"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    ],
+                    "type": "array"
+                  }
+                ],
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Patron Vecinos"
+          },
+          "probabilidad": {
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Probabilidad",
+            "type": "integer"
+          },
+          "profundidad_minima": {
+            "maximum": 2499.0,
+            "minimum": 0.0,
+            "title": "Profundidad Minima",
+            "type": "integer"
+          },
+          "unir_2x2": {
+            "default": false,
+            "title": "Unir 2X2",
+            "type": "boolean"
+          },
+          "vecinos": {
+            "anyOf": [
+              {
+                "items": {
+                  "enum": [
+                    "callejon",
+                    "recta",
+                    "esquina",
+                    "t",
+                    "cruce"
+                  ],
+                  "type": "string"
+                },
+                "maxItems": 5,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vecinos"
+          }
+        },
+        "required": [
+          "nombre",
+          "color",
+          "profundidad_minima",
+          "probabilidad",
+          "maximo"
+        ],
+        "title": "TipoHabitacion",
+        "type": "object"
+      },
+      "UbicacionHabitacion": {
+        "properties": {
+          "celda": {
+            "exclusiveMaximum": 2500.0,
+            "minimum": 0.0,
+            "title": "Celda",
+            "type": "integer"
+          },
+          "celdas": {
+            "anyOf": [
+              {
+                "maxItems": 4,
+                "minItems": 4,
+                "prefixItems": [
+                  {
+                    "exclusiveMaximum": 2500.0,
+                    "minimum": 0.0,
+                    "type": "integer"
+                  },
+                  {
+                    "exclusiveMaximum": 2500.0,
+                    "minimum": 0.0,
+                    "type": "integer"
+                  },
+                  {
+                    "exclusiveMaximum": 2500.0,
+                    "minimum": 0.0,
+                    "type": "integer"
+                  },
+                  {
+                    "exclusiveMaximum": 2500.0,
+                    "minimum": 0.0,
+                    "type": "integer"
+                  }
+                ],
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Celdas"
+          },
+          "tipo": {
+            "exclusiveMaximum": 20.0,
+            "minimum": 0.0,
+            "title": "Tipo",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "celda",
+          "tipo"
+        ],
+        "title": "UbicacionHabitacion",
         "type": "object"
       },
       "ValidarGrafo": {

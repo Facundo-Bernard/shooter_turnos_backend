@@ -4,7 +4,7 @@ from typing import Annotated, Literal
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field, StringConstraints, model_validator
+from pydantic import BaseModel, Field, StrictBool, StringConstraints, model_validator
 from pymongo import ReturnDocument
 
 from app.core.database import get_database
@@ -17,20 +17,43 @@ Celda = Annotated[int, Field(strict=True, ge=0, lt=2500)]
 Porcentaje = Annotated[int, Field(strict=True, ge=0, le=100)]
 Id = Annotated[str, StringConstraints(pattern=r"^[a-f0-9]{32}$")]
 MAX_TIPOS_HABITACION = 20
+FormaVecinos = Literal["callejon", "recta", "esquina", "t", "cruce"]
+MarcaVecino = StrictBool | None
+FilaVecinos = tuple[MarcaVecino, MarcaVecino, MarcaVecino]
+PatronVecinos = tuple[FilaVecinos, tuple[MarcaVecino, Literal[True], MarcaVecino], FilaVecinos]
 
 
 class TipoHabitacion(BaseModel):
     nombre: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)]
     color: Annotated[str, StringConstraints(pattern=r"^#[0-9a-fA-F]{6}$")]
-    profundidad_minima: int = Field(strict=True, ge=1, le=2499)
+    profundidad_minima: int = Field(strict=True, ge=0, le=2499)
     probabilidad: Porcentaje
     maximo: int = Field(strict=True, ge=0, le=2500)
     intersecciones: Literal["permitidas", "solo", "excluidas"] = "permitidas"
+    vecinos: list[FormaVecinos] | None = Field(default=None, max_length=5)
+    patron_vecinos: PatronVecinos | None = None
+    unir_2x2: bool = False
+
+    @model_validator(mode="after")
+    def validar_profundidad(self):
+        if self.profundidad_minima == 0 and not self.unir_2x2:
+            raise ValueError("La profundidad cero requiere un bloque 2×2")
+        return self
+
+    def formas_permitidas(self):
+        if self.vecinos is not None:
+            return self.vecinos
+        if self.intersecciones == "solo":
+            return ["t", "cruce"]
+        if self.intersecciones == "excluidas":
+            return ["callejon", "recta", "esquina"]
+        return []
 
 
 class UbicacionHabitacion(BaseModel):
     celda: Celda
     tipo: int = Field(strict=True, ge=0, lt=MAX_TIPOS_HABITACION)
+    celdas: tuple[Celda, Celda, Celda, Celda] | None = None
 
 
 class ParametrosMapa(BaseModel):
@@ -122,6 +145,33 @@ def distancias_desde(origenes, vecinos, permitidas):
     return distancias
 
 
+def forma_vecinos(celda: int, lado: int, pasajes: set[int]) -> FormaVecinos | None:
+    columna = celda % lado
+    salidas = [
+        dx
+        for otra in pasajes
+        if abs(dx := otra % lado - columna) + abs(otra // lado - celda // lado) == 1
+    ]
+    if len(salidas) == 2:
+        return "recta" if sum(salidas) == 0 else "esquina"
+    return {1: "callejon", 3: "t", 4: "cruce"}.get(len(salidas))
+
+
+def cumple_patron(celda: int, lado: int, vecinos: dict[int, set[int]], patron: PatronVecinos) -> bool:
+    fila, columna = divmod(celda, lado)
+    for dy, marcas in enumerate(patron, start=-1):
+        for dx, marca in enumerate(marcas, start=-1):
+            if marca is None or (dx == 0 and dy == 0):
+                continue
+            x, y = columna + dx, fila + dy
+            otra = y * lado + x
+            conexiones = vecinos if dx and dy else vecinos[celda]
+            presente = 0 <= x < lado and 0 <= y < lado and otra in conexiones
+            if presente != marca:
+                return False
+    return True
+
+
 def resolver_habitaciones(mapa: NuevoMapa, heatmap: Heatmap, vecinos):
     if mapa.camino_principal is None and not mapa.habitaciones:
         return []
@@ -141,16 +191,35 @@ def resolver_habitaciones(mapa: NuevoMapa, heatmap: Heatmap, vecinos):
         if indice >= len(tipos) or celda in ocupadas or celda not in distancias:
             raise HTTPException(422, "La habitación debe tener un tipo válido y una celda transitable única")
         tipo = tipos[indice]
+        bloque = set(ubicacion.celdas or ())
+        if tipo.unir_2x2:
+            lado = heatmap.lado
+            esquina = min(bloque, default=lado**2)
+            if (esquina % lado == lado - 1
+                    or bloque != {esquina, esquina + 1, esquina + lado, esquina + lado + 1}
+                    or celda not in bloque or not bloque <= vecinos.keys()
+                    or bloque & {mapa.entrada, mapa.salida} or bloque & ocupadas
+                    or len(distancias_desde([celda], vecinos, bloque)) != 4):
+                raise HTTPException(422, "El cuarto grande debe ocupar un bloque 2×2 conectado y libre")
+        elif ubicacion.celdas is not None or celda in camino:
+            raise HTTPException(422, "El cuarto simple debe ocupar una celda de ramificación")
         profundidad = distancias[celda]
         if profundidad < tipo.profundidad_minima or tipo.probabilidad == 0 or cantidades[indice] >= tipo.maximo:
             raise HTTPException(422, "La habitación no cumple las reglas de aparición de su tipo")
-        es_interseccion = len(vecinos[celda]) >= 3
-        if tipo.intersecciones != "permitidas" and es_interseccion != (tipo.intersecciones == "solo"):
-            raise HTTPException(422, "La habitación no cumple la regla de intersecciones de su tipo")
+        if tipo.patron_vecinos is not None:
+            cumple_vecinos = cumple_patron(celda, heatmap.lado, vecinos, tipo.patron_vecinos)
+        else:
+            formas = tipo.formas_permitidas()
+            cumple_vecinos = not formas or forma_vecinos(celda, heatmap.lado, vecinos[celda]) in formas
+        if not cumple_vecinos:
+            raise HTTPException(422, "La habitación no cumple la regla de vecinos de su tipo")
         cantidades[indice] += 1
-        ocupadas.add(celda)
-        habitaciones.append({"celda": celda, "tipo": indice, "nombre": tipo.nombre,
-                             "color": tipo.color, "profundidad": profundidad})
+        ocupadas.update(bloque or {celda})
+        habitacion = {"celda": celda, "tipo": indice, "nombre": tipo.nombre,
+                      "color": tipo.color, "profundidad": profundidad}
+        if bloque:
+            habitacion["celdas"] = sorted(bloque)
+        habitaciones.append(habitacion)
     return habitaciones
 
 
@@ -184,6 +253,13 @@ async def crear_mapa(mapa: NuevoMapa, db=Depends(get_database)):
     documento = {"_id": uuid4().hex, **mapa.model_dump(mode="json", exclude={"habitaciones"}, exclude_none=True),
                  "habitaciones": habitaciones,
                  "lado": heatmap.lado, "nombre": heatmap.nombre, "posicion": mapa.entrada, "version": 1}
+    # Validar el patrón sobre el laberinto original antes de abrir los pasos interiores.
+    for habitacion in habitaciones:
+        if "celdas" not in habitacion:
+            continue
+        a, b, c, d = habitacion["celdas"]
+        documento["pasajes"].extend([origen, destino] for origen, destino in ((a, b), (a, c), (b, d), (c, d))
+                                     if destino not in vecinos[origen])
     await db.shooter_mapas.insert_one(documento)
     return respuesta(documento)
 
