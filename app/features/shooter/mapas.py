@@ -16,6 +16,21 @@ router = APIRouter(prefix="/api/admin/shooter", tags=["Shooter por turnos - Mapa
 Celda = Annotated[int, Field(strict=True, ge=0, lt=2500)]
 Porcentaje = Annotated[int, Field(strict=True, ge=0, le=100)]
 Id = Annotated[str, StringConstraints(pattern=r"^[a-f0-9]{32}$")]
+MAX_TIPOS_HABITACION = 20
+
+
+class TipoHabitacion(BaseModel):
+    nombre: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)]
+    color: Annotated[str, StringConstraints(pattern=r"^#[0-9a-fA-F]{6}$")]
+    profundidad_minima: int = Field(strict=True, ge=1, le=2499)
+    probabilidad: Porcentaje
+    maximo: int = Field(strict=True, ge=0, le=2500)
+    intersecciones: Literal["permitidas", "solo", "excluidas"] = "permitidas"
+
+
+class UbicacionHabitacion(BaseModel):
+    celda: Celda
+    tipo: int = Field(strict=True, ge=0, lt=MAX_TIPOS_HABITACION)
 
 
 class ParametrosMapa(BaseModel):
@@ -40,6 +55,7 @@ class Heatmap(BaseModel):
     gris_claro: Porcentaje
     extremos: tuple[Celda, Celda] | None = None
     parametros: ParametrosMapa
+    tipos_habitacion: list[TipoHabitacion] = Field(default_factory=list, max_length=MAX_TIPOS_HABITACION)
 
     @model_validator(mode="after")
     def validar_grilla(self):
@@ -57,6 +73,8 @@ class NuevoMapa(BaseModel):
     entrada: Celda
     salida: Celda
     pasajes: list[tuple[Celda, Celda]] = Field(min_length=1, max_length=4900)
+    camino_principal: list[Celda] | None = Field(default=None, max_length=2500)
+    habitaciones: list[UbicacionHabitacion] = Field(default_factory=list, max_length=2500)
 
 
 class Movimiento(BaseModel):
@@ -90,6 +108,50 @@ def validar_mapa(mapa: NuevoMapa, heatmap: Heatmap):
                 pendientes.append(otra)
     if mapa.entrada == mapa.salida or mapa.salida not in visitadas or len(visitadas) != len(vecinos):
         raise HTTPException(422, "El mapa debe conectar la entrada y la salida con todos sus pasajes")
+    return vecinos
+
+
+def distancias_desde(origenes, vecinos, permitidas):
+    pendientes = list(origenes)
+    distancias = dict.fromkeys(pendientes, 0)
+    for celda in pendientes:
+        for otra in vecinos[celda]:
+            if otra in permitidas and otra not in distancias:
+                distancias[otra] = distancias[celda] + 1
+                pendientes.append(otra)
+    return distancias
+
+
+def resolver_habitaciones(mapa: NuevoMapa, heatmap: Heatmap, vecinos):
+    if mapa.camino_principal is None and not mapa.habitaciones:
+        return []
+    camino = set(mapa.camino_principal or [])
+    if not {mapa.entrada, mapa.salida} <= camino <= vecinos.keys() or len(
+        distancias_desde([mapa.entrada], vecinos, camino)
+    ) != len(camino):
+        raise HTTPException(422, "El camino principal debe ser continuo y conectar la entrada con la salida")
+
+    distancias = distancias_desde(camino, vecinos, vecinos)
+    ocupadas = set()
+    tipos = heatmap.tipos_habitacion
+    cantidades = [0] * len(tipos)
+    habitaciones = []
+    for ubicacion in mapa.habitaciones:
+        celda, indice = ubicacion.celda, ubicacion.tipo
+        if indice >= len(tipos) or celda in ocupadas or celda not in distancias:
+            raise HTTPException(422, "La habitación debe tener un tipo válido y una celda transitable única")
+        tipo = tipos[indice]
+        profundidad = distancias[celda]
+        if profundidad < tipo.profundidad_minima or tipo.probabilidad == 0 or cantidades[indice] >= tipo.maximo:
+            raise HTTPException(422, "La habitación no cumple las reglas de aparición de su tipo")
+        es_interseccion = len(vecinos[celda]) >= 3
+        if tipo.intersecciones != "permitidas" and es_interseccion != (tipo.intersecciones == "solo"):
+            raise HTTPException(422, "La habitación no cumple la regla de intersecciones de su tipo")
+        cantidades[indice] += 1
+        ocupadas.add(celda)
+        habitaciones.append({"celda": celda, "tipo": indice, "nombre": tipo.nombre,
+                             "color": tipo.color, "profundidad": profundidad})
+    return habitaciones
 
 
 @router.get("/heatmaps")
@@ -117,8 +179,10 @@ async def cargar_heatmap(heatmap_id: Id, db=Depends(get_database)):
 async def crear_mapa(mapa: NuevoMapa, db=Depends(get_database)):
     origen = await cargar_heatmap(mapa.heatmap_id, db)
     heatmap = Heatmap.model_validate(origen)
-    validar_mapa(mapa, heatmap)
-    documento = {"_id": uuid4().hex, **mapa.model_dump(mode="json"),
+    vecinos = validar_mapa(mapa, heatmap)
+    habitaciones = resolver_habitaciones(mapa, heatmap, vecinos)
+    documento = {"_id": uuid4().hex, **mapa.model_dump(mode="json", exclude={"habitaciones"}, exclude_none=True),
+                 "habitaciones": habitaciones,
                  "lado": heatmap.lado, "nombre": heatmap.nombre, "posicion": mapa.entrada, "version": 1}
     await db.shooter_mapas.insert_one(documento)
     return respuesta(documento)

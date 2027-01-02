@@ -100,6 +100,10 @@ Los valores son una configuración ilustrativa. El prototipo de recorrido usa un
 
 El apartado **Shooter · Mapas** del panel adapta el editor de grilla para guardar heatmaps en `shooter_heatmaps`. Cada plantilla conserva la pintura, las probabilidades y los parámetros de generación. **Generar y jugar** reutiliza la plantilla seleccionada para producir una instancia independiente en `shooter_mapas`. Se guardan los pasajes explícitos y la posición del jugador. La vista jugable actual permite recorrer esa instancia en 2D y retomar el recorrido al recargar su URL.
 
+Cada heatmap puede guardar tipos de habitación con nombre, color, profundidad mínima, probabilidad por celda y máximo por mapa. Una habitación ocupa una celda de ramificación. Su profundidad es la menor cantidad de pasos transitables desde cualquiera de los caminos principales. El mapa generado conserva el nombre y el color de las habitaciones ubicadas para mostrar los mismos tipos durante la exploración.
+
+Cada tipo puede permitir intersecciones, exigirlas o evitarlas. Una celda de ramificación cuenta como intersección si tiene al menos tres pasajes conectados. La regla se aplica junto con la profundidad, la probabilidad y el máximo del tipo.
+
 En un encuentro narrativo, filtrar eventos por sus condiciones de aparición. Si ninguno es elegible, continuar explorando. Si hay candidatos, sortear uno, mostrar el nodo y evaluar la visibilidad de cada opción. Una tercera opción puede permanecer secreta hasta cumplir su requisito. Repetir la evaluación en cada nodo anidado. La decisión terminal determina las acciones, actualiza la partida y registra el evento resuelto (pp. 15–16, 24–25).
 
 ## Qué existe en SLOP

@@ -1,6 +1,51 @@
 export const indice = (point, size) => point.y * size + point.x;
 export const coordenadas = (index, size) => ({x: index % size, y: Math.floor(index / size)});
 
+function mezclar(valores, azar) {
+    const copia = valores.slice();
+    for (let i = copia.length - 1; i > 0; i--) {
+        const j = Math.floor(azar() * (i + 1));
+        [copia[i], copia[j]] = [copia[j], copia[i]];
+    }
+    return copia;
+}
+
+export function caminoPrincipal(grid) {
+    return grid.flat().flatMap((tipo, i) => ['white', 'start', 'end'].includes(tipo) ? [i] : []);
+}
+
+export function generarHabitaciones({grid, links, size, tipos_habitacion}, azar = Math.random) {
+    if (!tipos_habitacion?.some(tipo => tipo.probabilidad && tipo.maximo)) return [];
+    const pendientes = caminoPrincipal(grid);
+    const distancias = new Map(pendientes.map(celda => [celda, 0]));
+    for (const celda of pendientes) {
+        for (const punto of links[celda]) {
+            const otra = indice(punto, size);
+            if (distancias.has(otra)) continue;
+            distancias.set(otra, distancias.get(celda) + 1);
+            pendientes.push(otra);
+        }
+    }
+
+    const reglas = tipos_habitacion.map((regla, tipo) => ({...regla, tipo, restantes: regla.maximo}));
+    const habitaciones = [];
+    const ramificaciones = grid.flat().flatMap((tipo, celda) => tipo === 'gray' ? [celda] : []);
+    for (const celda of mezclar(ramificaciones, azar)) {
+        const profundidad = distancias.get(celda);
+        const esInterseccion = links[celda].length >= 3;
+        for (const regla of mezclar(reglas, azar)) {
+            if (regla.intersecciones === 'solo' && !esInterseccion ||
+                regla.intersecciones === 'excluidas' && esInterseccion) continue;
+            if (!regla.restantes || !regla.probabilidad || profundidad === undefined ||
+                profundidad < regla.profundidad_minima || azar() * 100 >= regla.probabilidad) continue;
+            habitaciones.push({celda, tipo: regla.tipo, profundidad});
+            regla.restantes--;
+            break;
+        }
+    }
+    return habitaciones;
+}
+
 export function generarMapa({size, mask, chance, parametros, entry, exit, pinnedSize}, roll = false, azar = Math.random) {
     const {whitePaths: requested, separation: minSeparation, gap, spread, turns: turnProbability,
         variation, branches: desired, branchLength, reconnect, autoPoints, relocate} = parametros;
@@ -12,14 +57,7 @@ export function generarMapa({size, mask, chance, parametros, entry, exit, pinned
     const same = (a, b) => a.x === b.x && a.y === b.y;
     const inside = p => p.x >= 0 && p.y >= 0 && p.x < size && p.y < size;
     const neighbors = p => [{x:p.x+1,y:p.y},{x:p.x-1,y:p.y},{x:p.x,y:p.y+1},{x:p.x,y:p.y-1}].filter(inside);
-    const shuffle = array => {
-        const a = array.slice();
-        for (let i = a.length - 1; i > 0; i--) {
-            const j = Math.floor(azar() * (i + 1));
-            [a[i], a[j]] = [a[j], a[i]];
-        }
-        return a;
-    };
+    const shuffle = array => mezclar(array, azar);
 
     // En cada diagonal x+y=t, las rutas avanzan en paralelo.
     // Al tocar los bordes comparten un tronco de entrada o salida.

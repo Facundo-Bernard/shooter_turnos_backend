@@ -1,6 +1,13 @@
 import {colores, tonos} from './mapasModelo.js';
 
-export function dibujarHeatmap(canvas, {size, mask, entry, exit, grid, links}, visible) {
+function dibujarHabitacion(ctx, x, y, color, lado) {
+    ctx.fillStyle = color;
+    ctx.fillRect(x - lado / 2, y - lado / 2, lado, lado);
+    ctx.strokeStyle = '#15202b';
+    ctx.strokeRect(x - lado / 2, y - lado / 2, lado, lado);
+}
+
+export function dibujarHeatmap(canvas, {size, mask, entry, exit, grid, links, habitaciones, tipos_habitacion}, visible) {
     const ctx = canvas.getContext('2d');
     const unidad = 32;
     if (canvas.width !== size * unidad || canvas.height !== size * unidad)
@@ -22,6 +29,10 @@ export function dibujarHeatmap(canvas, {size, mask, entry, exit, grid, links}, v
                 cy + (dy < 0 ? -16 : dy ? 0 : -ancho / 2), dx ? 16 : ancho, dy ? 16 : ancho);
         }
     }
+    if (visible) for (const {celda, tipo} of habitaciones ?? []) {
+        const x = (celda % size + .5) * unidad, y = (Math.floor(celda / size) + .5) * unidad;
+        dibujarHabitacion(ctx, x, y, tipos_habitacion[tipo].color, 24);
+    }
     for (const p of [entry, exit]) {
         ctx.beginPath();
         ctx.arc(p.x * unidad + 16, p.y * unidad + 16, 10, 0, Math.PI * 2);
@@ -40,15 +51,22 @@ export function dibujarRecorrido(canvas, mapa) {
     canvas.width = canvas.height = mapa.lado * unidad;
     const centro = celda => [celda % mapa.lado * unidad + unidad / 2,
         Math.floor(celda / mapa.lado) * unidad + unidad / 2];
-    contexto.strokeStyle = '#3a7481';
     contexto.lineWidth = 10;
     contexto.lineCap = 'round';
-    contexto.beginPath();
-    for (const [a, b] of mapa.pasajes) {
-        contexto.moveTo(...centro(a));
-        contexto.lineTo(...centro(b));
+    const camino = new Set(mapa.camino_principal ?? []);
+    for (const [principal, color] of [[false, mapa.camino_principal ? colores.gray : '#3a7481'], [true, colores.white]]) {
+        contexto.strokeStyle = color;
+        contexto.beginPath();
+        for (const [a, b] of mapa.pasajes) {
+            if ((camino.has(a) && camino.has(b)) !== principal) continue;
+            contexto.moveTo(...centro(a));
+            contexto.lineTo(...centro(b));
+        }
+        contexto.stroke();
     }
-    contexto.stroke();
+    for (const {celda, color} of mapa.habitaciones ?? []) {
+        dibujarHabitacion(contexto, ...centro(celda), color, 18);
+    }
     for (const [celda, color, radio] of [
         [mapa.entrada, colores.start, 9], [mapa.salida, colores.end, 9], [mapa.posicion, '#ffe08a', 5],
     ]) {

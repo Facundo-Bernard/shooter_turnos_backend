@@ -23,7 +23,9 @@ function destino(mapa, dx, dy) {
 function estadoPosicion(mapa) {
     if (!mapa) return 'Cargando instancia…';
     if (mapa.posicion === mapa.salida) return 'Llegaste a la salida.';
-    return `Columna ${mapa.posicion % mapa.lado + 1}, fila ${Math.floor(mapa.posicion / mapa.lado) + 1}`;
+    const coordenadas = `Columna ${mapa.posicion % mapa.lado + 1}, fila ${Math.floor(mapa.posicion / mapa.lado) + 1}`;
+    const habitacion = mapa.habitaciones?.find(item => item.celda === mapa.posicion);
+    return habitacion ? `${habitacion.nombre} · ${coordenadas}` : coordenadas;
 }
 
 export default function Exploracion({id, href, volver}) {
@@ -104,6 +106,10 @@ export default function Exploracion({id, href, volver}) {
                         key={tecla} aria-label={label} disabled={ocupado || destino(mapa, dx, dy) === null} onClick={() => mover(dx, dy)}>{flecha}</button>)}
                 </div>
                 <p>Usá las flechas para llegar a la salida roja. La entrada es verde y tu posición es amarilla.</p>
+                {Boolean(mapa?.habitaciones?.length) && <ul className="leyenda-habitaciones" aria-label="Tipos de habitación en este mapa">
+                    {[...new Map(mapa.habitaciones.map(habitacion => [habitacion.tipo, habitacion])).values()]
+                        .map(({tipo, nombre, color}) => <li key={tipo}><i className="swatch" style={{backgroundColor: color}}/> {nombre}</li>)}
+                </ul>}
             </Panel>
         </div>
     </section>;

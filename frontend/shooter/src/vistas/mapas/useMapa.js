@@ -1,20 +1,21 @@
 import {useEffect, useRef, useState} from 'react';
 import {request} from '../../compartido/datos/api.js';
-import {generarMapa} from './mapasGenerador.js';
+import {generarHabitaciones, generarMapa} from './mapasGenerador.js';
 import {esquinas, leerHeatmap, limpios, parametrosIniciales, redimensionar, serializarHeatmap, serializarMapa} from './mapasModelo.js';
 
 const inicial = () => generar({
     size: 20, mask: limpios(20), chance: {0: 0, 5: 5, 20: 20, 100: 100},
-    parametros: parametrosIniciales, ...esquinas(20), live: true, past: [], future: [],
+    parametros: parametrosIniciales, tipos_habitacion: [], ...esquinas(20), live: true, past: [], future: [],
 });
 
 function generar(editor, roll) {
     const resultado = generarMapa(editor, roll);
-    return {...editor, ...resultado, show: Boolean(resultado.stats), generado: true};
+    const siguiente = {...editor, ...resultado, show: Boolean(resultado.stats), generado: true};
+    return {...siguiente, habitaciones: resultado.stats ? generarHabitaciones(siguiente) : []};
 }
 
 function invalidar(editor) {
-    return {...editor, stats: undefined, show: false, generado: false, spreadInfo: '', turnInfo: ''};
+    return {...editor, stats: undefined, habitaciones: [], show: false, generado: false, spreadInfo: '', turnInfo: ''};
 }
 
 export function avisoMapa({generado, stats, moved, tries, parametros}) {
@@ -70,6 +71,10 @@ export function useEditorMapa() {
 
     return {
         editor, parametro, historial, cargar,
+        cambiarTipos: (cambiar, redistribuir = true) => setEditor(actual => {
+            const siguiente = {...actual, tipos_habitacion: cambiar(actual.tipos_habitacion)};
+            return redistribuir && siguiente.stats ? {...siguiente, habitaciones: generarHabitaciones(siguiente)} : siguiente;
+        }),
         generar: roll => setEditor(actual => generar(actual, roll)),
         tamano: size => setEditor(actual => size === actual.size ? actual :
             generar({...actual, size, mask: redimensionar(actual.mask, actual.size, size), past: [], future: []})),
@@ -127,6 +132,7 @@ export function useBibliotecaMapas(estado, abrirMapa) {
 
     const guardar = () => ejecutar(async (vigente, signal) => {
         if (!nombre.trim()) throw Error('Ingresá un nombre para guardar el heatmap.');
+        if (estado.editor.tipos_habitacion.some(tipo => !tipo.nombre.trim())) throw Error('Ingresá un nombre para cada tipo de habitación.');
         const guardado = await request('/heatmaps', serializarHeatmap(estado.editor, nombre.trim()), 'POST', signal);
         if (!vigente()) return;
         const heatmaps = await request('/heatmaps', undefined, 'GET', signal);

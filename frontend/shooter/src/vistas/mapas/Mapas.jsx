@@ -27,6 +27,7 @@ const grises = [[5, 'gris oscuro'], [20, 'gris claro']];
 const leyenda = [['start', 'Entrada'], ['end', 'Salida'], ['white', 'Camino principal'], ['gray', 'Ramificaciones']];
 const metricas = ['Caminos generados', 'Ramificaciones', 'Reconexiones', 'Extremos',
     'Longitud total principal', 'Rutas completas transitables'];
+const coloresHabitacion = ['#ad77ef', '#46cbbd', '#e275a9', '#e1c846', '#7898ef', '#f67972'];
 
 function Rango({titulo, valor, min, max, step, formato, ayuda, detalle, disabled, cambiar, confirmar}) {
     const id = useId();
@@ -62,6 +63,61 @@ function Rango({titulo, valor, min, max, step, formato, ayuda, detalle, disabled
 
 function Aviso({children}) {
     return <p className="notice estado-vacio alert alert-warning p-2" role="status">{children}</p>;
+}
+
+function EnteroHabitacion({etiqueta, valor, min, max, cambiar}) {
+    const [borrador, setBorrador] = useState(null);
+    return <label>{etiqueta}<input className="form-control" type="number" min={min} max={max} step="1"
+        value={borrador ?? valor} onChange={e => setBorrador(e.target.value)}
+        onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }}
+        onBlur={e => {
+            const numero = e.currentTarget.valueAsNumber;
+            if (Number.isFinite(numero)) {
+                const acotado = Math.max(min, Math.min(max, Math.round(numero)));
+                if (acotado !== valor) cambiar(acotado);
+            }
+            setBorrador(null);
+        }}/></label>;
+}
+
+function TiposHabitacion({tipos, cambiarTipos}) {
+    function agregar() {
+        cambiarTipos(actuales => [...actuales, {nombre: `Habitación ${actuales.length + 1}`,
+            color: coloresHabitacion[actuales.length % coloresHabitacion.length], profundidad_minima: 2,
+            probabilidad: 25, maximo: 3, intersecciones: 'permitidas'}]);
+    }
+    function editar(i, campo, valor) {
+        cambiarTipos(actuales => actuales.map((tipo, indice) => indice === i ? {...tipo, [campo]: valor} : tipo),
+            campo !== 'nombre' && campo !== 'color');
+    }
+    return <Panel id="tipos-habitacion" className="panel mt-3" titulo="Tipos de habitación">
+        <p className="hint">Las habitaciones ocupan una celda naranja. La profundidad es la cantidad mínima de pasos por pasillos desde el camino principal. Cada celda elegible tiene una tirada por tipo hasta que uno se ubique o se agoten las opciones.</p>
+        <p className="hint">Una intersección tiene tres o más pasajes conectados a la misma celda.</p>
+        <div className="reglas-habitacion">
+            {tipos.map((tipo, i) => <fieldset key={i} className="regla-habitacion">
+                <legend><i className="swatch" style={{backgroundColor: tipo.color}}/> {tipo.nombre || `Tipo ${i + 1}`}</legend>
+                <label>Nombre<input className="form-control" maxLength="60" value={tipo.nombre}
+                    onChange={e => editar(i, 'nombre', e.target.value)}/></label>
+                <label>Color<input className="form-control form-control-color" type="color" value={tipo.color}
+                    onChange={e => editar(i, 'color', e.target.value)}/></label>
+                <EnteroHabitacion etiqueta="Profundidad mínima" valor={tipo.profundidad_minima} min={1} max={2499}
+                    cambiar={valor => editar(i, 'profundidad_minima', valor)}/>
+                <EnteroHabitacion etiqueta="Probabilidad por celda (%)" valor={tipo.probabilidad} min={0} max={100}
+                    cambiar={valor => editar(i, 'probabilidad', valor)}/>
+                <EnteroHabitacion etiqueta="Máximo por mapa" valor={tipo.maximo} min={0} max={2500}
+                    cambiar={valor => editar(i, 'maximo', valor)}/>
+                <label>Intersecciones<select className="form-select" value={tipo.intersecciones ?? 'permitidas'}
+                    onChange={e => editar(i, 'intersecciones', e.target.value)}>
+                    <option value="permitidas">Permitir intersecciones</option>
+                    <option value="solo">Solo en intersecciones</option>
+                    <option value="excluidas">Evitar intersecciones</option>
+                </select></label>
+                <Boton aria-label={`Quitar tipo ${tipo.nombre || i + 1}`}
+                    onClick={() => cambiarTipos(actuales => actuales.filter((_, indice) => indice !== i))}>Quitar</Boton>
+            </fieldset>)}
+        </div>
+        <Boton principal disabled={tipos.length >= 20} onClick={agregar}>Agregar tipo de habitación</Boton>
+    </Panel>;
 }
 
 function Biblioteca({lista, nombre, setNombre, seleccion, seleccionar, mensaje, ocupado, guardar, cargar}) {
@@ -124,7 +180,7 @@ function Pintura({
         <p className="hint">Hacé clic en el porcentaje para editarlo. El cambio también se aplica a los grises que ya pintaste. Usá el blanco o el botón derecho para borrar.</p>
         <hr/>
         <Casilla className="d-block mb-3" marcada={generacionAutomatica} onCambiar={onAutomatico}>Generar al soltar el pincel</Casilla>
-        <Boton principal className="wide" onClick={onGenerar}>Generar caminos</Boton>
+        <Boton principal className="wide" onClick={onGenerar}>Generar mapa</Boton>
         <Boton className="wide" onClick={onExportar}>Exportar PNG</Boton>
         <p className="hint">Si no hay paso, se prueban hasta 64 sorteos. Los porcentajes se aplican en cada intento. El negro siempre bloquea.</p>
     </Panel>;
@@ -178,6 +234,7 @@ export default function Mapas({abrirMapa}) {
     return <div onKeyDown={tecla}>
         <p className="subtitle">Pintá un heatmap, guardalo como plantilla y generá distintos mapas jugables a partir de él.</p>
         <Biblioteca {...biblioteca}/>
+        <p><a href="#tipos-habitacion">Configurar tipos de habitación</a></p>
         <div className="layout">
             <Pintura tamano={editor.size} probabilidades={editor.chance} generacionAutomatica={editor.live}
                 puedeDeshacer={editor.past.length > 0} puedeRehacer={editor.future.length > 0}
@@ -192,7 +249,7 @@ export default function Mapas({abrirMapa}) {
             <Panel className="visual-panel">
                 <div className="visual-head d-flex justify-content-between align-items-center gap-2 mb-3">
                     <h2>Mapa</h2>
-                    <Casilla marcada={editor.show} onCambiar={estado.mostrar}>Ver caminos</Casilla>
+                    <Casilla marcada={editor.show} onCambiar={estado.mostrar}>Ver mapa generado</Casilla>
                     <span className="hint">{dimensiones(editor.size)}</span>
                 </div>
                 <LienzoMapa editor={editor} herramienta={herramienta} zoom={zoom}
@@ -200,6 +257,10 @@ export default function Mapas({abrirMapa}) {
                 <Aviso>{avisoMapa(editor)}</Aviso>
                 <div className="legend d-flex flex-wrap justify-content-center gap-2 mt-3">
                     {leyenda.map(([tipo, etiqueta]) => <span key={tipo}><i className="swatch" style={{background: colores[tipo]}}/> {etiqueta}</span>)}
+                    {editor.tipos_habitacion.map((tipo, i) => <span key={i}>
+                        <i className="swatch" style={{background: tipo.color}}/> {tipo.nombre || `Tipo ${i + 1}`}
+                        {editor.stats && ` (${editor.habitaciones.filter(habitacion => habitacion.tipo === i).length})`}
+                    </span>)}
                 </div>
                 <div className="stats">
                     {metricas.map((etiqueta, i) => <div className="stat rounded-3 p-2" key={etiqueta}>
@@ -208,5 +269,6 @@ export default function Mapas({abrirMapa}) {
                 </div>
             </Panel>
         </div>
+        <TiposHabitacion tipos={editor.tipos_habitacion} cambiarTipos={estado.cambiarTipos}/>
     </div>;
 }

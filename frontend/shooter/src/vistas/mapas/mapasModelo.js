@@ -1,4 +1,4 @@
-import {coordenadas, indice} from './mapasGenerador.js';
+import {caminoPrincipal, coordenadas, indice} from './mapasGenerador.js';
 
 export const tonos = {0: '#000', 5: '#555', 20: '#aaa', 100: '#fff'};
 export const colores = {white: '#008acb', gray: '#ff953d', start: '#27c46b', end: '#ef4545'};
@@ -37,26 +37,29 @@ export function pintar(mask, size, desde, hasta, radio, halo, tono) {
     return pintura;
 }
 
-export function serializarHeatmap({size, mask, chance, parametros, entry, exit, pinnedSize}, nombre) {
+export function serializarHeatmap({size, mask, chance, parametros, entry, exit, pinnedSize, tipos_habitacion = []}, nombre) {
     return {
         nombre, lado: size, tonos: Array.from(mask), gris_oscuro: chance[5], gris_claro: chance[20], parametros,
         extremos: pinnedSize === size && !parametros.autoPoints ? [indice(entry, size), indice(exit, size)] : null,
+        tipos_habitacion: tipos_habitacion.map(tipo => ({...tipo, nombre: tipo.nombre.trim()})),
     };
 }
 
-export function leerHeatmap({lado: size, tonos, gris_oscuro, gris_claro, parametros, extremos}) {
+export function leerHeatmap({lado: size, tonos, gris_oscuro, gris_claro, parametros, extremos, tipos_habitacion = []}) {
     const puntos = extremos
         ? {entry: coordenadas(extremos[0], size), exit: coordenadas(extremos[1], size), pinnedSize: size}
         : esquinas(size);
     return {
         size, mask: Uint8Array.from(tonos), chance: {0: 0, 5: gris_oscuro, 20: gris_claro, 100: 100},
-        parametros: {...parametrosIniciales, ...parametros}, ...puntos,
+        parametros: {...parametrosIniciales, ...parametros}, tipos_habitacion, ...puntos,
     };
 }
 
-export function serializarMapa(heatmap_id, {size, links, entry, exit}) {
+export function serializarMapa(heatmap_id, {size, links, entry, exit, grid, tipos_habitacion = [], habitaciones = []}) {
     return {
         heatmap_id, entrada: indice(entry, size), salida: indice(exit, size),
         pasajes: links.flatMap((vecinos, a) => vecinos.map(p => indice(p, size)).filter(b => b > a).map(b => [a, b])),
+        ...(tipos_habitacion.length && {camino_principal: caminoPrincipal(grid),
+            habitaciones: habitaciones.map(({celda, tipo}) => ({celda, tipo}))}),
     };
 }
